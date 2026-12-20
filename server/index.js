@@ -24,7 +24,18 @@ export function createServer(over = {}) {
   // Vite puts a hash in the names of scripts and styles, so those can be kept forever. Models and map data keep their names.
   // The build leaves a .br and a .gz next to large files. Sending those costs a small host nothing; Brotli is smaller, gzip is the fallback.
   const TYPE = { js: 'text/javascript', css: 'text/css', json: 'application/json', bin: 'application/octet-stream', wasm: 'application/wasm', html: 'text/html', glb: 'model/gltf-binary' }, packed = { gz: new Set(), br: new Set() }; const walk = d => { for (const f of fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }) : []) if (f.isDirectory()) walk(path.join(d, f.name)); else { const e = f.name.match(/\.(gz|br)$/)?.[1]; if (e) packed[e].add('/' + path.relative(dist, path.join(d, f.name)).split(path.sep).join('/').slice(0, -e.length - 1)); } }; walk(dist);
-  app.use((q, r, next) => { if (q.path === '/' || /^\/([A-Za-z]{4}|[A-Za-z]{6})$/.test(q.path)) return next(); const enc = packed.br.has(q.path) && q.acceptsEncodings('br') ? 'br' : packed.gz.has(q.path) && q.acceptsEncodings('gzip') ? 'gzip' : null; if (enc) { r.setHeader('Content-Type', TYPE[q.path.split('.').pop()] + (/\.(js|css|html)$/.test(q.path) ? '; charset=utf-8' : '')); r.setHeader('Content-Encoding', enc); r.setHeader('Vary', 'Accept-Encoding'); q.url = q.url.replace(q.path, q.path + (enc === 'br' ? '.br' : '.gz')); } next(); });
+  app.use((q, r, next) => {
+    const url = q.path; if (url === '/' || /^\/([A-Za-z]{4}|[A-Za-z]{6})$/.test(url)) return next();
+    const br = packed.br.has(url), gzip = packed.gz.has(url); if (!br && !gzip) return next();
+    r.vary('Accept-Encoding');
+    const enc = br && q.acceptsEncodings('br') ? 'br' : gzip && q.acceptsEncodings('gzip') ? 'gzip' : null;
+    if (enc) {
+      r.setHeader('Content-Type', TYPE[url.split('.').pop()] + (/\.(js|css|html)$/.test(url) ? '; charset=utf-8' : ''));
+      r.setHeader('Content-Encoding', enc);
+      q.url = q.url.replace(url, url + (enc === 'br' ? '.br' : '.gz'));
+    }
+    next();
+  });
   app.use(express.static(dist, { index: false, setHeaders: (r, p) => r.setHeader('Cache-Control', /[\\/]assets[\\/][^\\/]+-[\w-]{8}\.(js|css|wasm|woff2)(\.gz|\.br)?$/.test(p) ? 'public, max-age=31536000, immutable' : 'no-cache' /* kept, but checked for a newer version each time */) }));
   // The game, and links to a friend's campus such as /ABCD, or /ABCDEF for a private one.
   app.get(/^\/([A-Za-z]{4}|[A-Za-z]{6})?$/, (_q, r) => { r.setHeader('Cache-Control', 'no-cache'); r.sendFile(path.join(dist, 'index.html')); });
