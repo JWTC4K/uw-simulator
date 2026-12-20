@@ -1,6 +1,6 @@
 /** Every sound is a recording (sources in assets/credits.json). A sound without a recording stays silent; the one exception is the music made in code for the SAE DJ (edm.ts). */
 import { G } from '../core/ctx';
-import { EDM_LEN, renderEdmLoop } from './edm';
+import { EDM_GAIN, EDM_LEN, renderEdmLoop } from './edm';
 type N = AudioNode; const BUS = ['music', 'sfx', 'amb', 'ui'] as const;
 interface Track { n: string; a: string; f: string }
 export const TRACKS: Track[] = [{ n: 'Frolic', a: 'Purrple Cat', f: 'music0.mp3' }, { n: 'Coffee Jelly', a: 'Purrple Cat', f: 'music2.mp3' }];
@@ -132,8 +132,10 @@ export class Sound {
       s.start(0, ((phase % EDM_LEN) + EDM_LEN) % EDM_LEN);
       this.edmNode = { s, f, p, g };
     }
-    const t = c.currentTime;
-    this.edmNode.g.gain.setTargetAtTime(v * .9, t, .1);
+    const t = c.currentTime, mb = this.bus.music.gain.value;
+    // Cap pre-master gain so maxed music/master sliders and stereo-panner summing do not clip.
+    const g = mb > 0 ? Math.min(EDM_GAIN, 1.15 / (mb * (1 + Math.sin(Math.abs(pan) * Math.PI / 2)))) : 0;
+    this.edmNode.g.gain.setTargetAtTime(v * g, t, .1);
     this.edmNode.f.frequency.setTargetAtTime(cutoff, t, .12);
     this.edmNode.p.pan.setTargetAtTime(pan, t, .08);
   }

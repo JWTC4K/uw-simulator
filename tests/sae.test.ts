@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { buildSae, SAE_CENTER, SAE_DJ, SAE_DJ_LIGHTS, SAE_ID } from '../src/world/sae';
 import { REPLACED } from '../src/world/landmarks';
 import { ZONE, inside } from '../src/world/bounds';
-import { EDM_FAR, EDM_NEAR, edmMix } from '../src/audio/edm';
+import { EDM_FAR, EDM_GAIN, EDM_NEAR, edmMix } from '../src/audio/edm';
 import { Relief, Terrain, inPoly, type RegEntry, type WorldMeta } from '../src/world/types';
 
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
@@ -48,6 +48,42 @@ export function saeReplacesChunkBuildingAndIsRegistered() {
   const chunkS = JSON.parse(fs.readFileSync('public/data/c/-3_-3.json', 'utf8'));
   const sKeys = chunkS.a.map((a: unknown) => JSON.stringify(a));
   ok(new Set(sKeys).size === sKeys.length, 'duplicate surface area polygons in -3_-3.json');
+  const oldBrickWalk = chunk.a.some((a: { k: string; p: number[] }) => a.k === 'B' && a.p[0] > -292 && a.p[0] < -280);
+  ok(!oldBrickWalk, 'front walkway mask should be concrete (C), not brick (B)');
+  const cWalks = chunk.a.filter((a: { k: string; p: number[] }) => a.k === 'C' && a.p[0] > -292 && a.p[0] < -274);
+  ok(cWalks.length >= 4, `expected courtyard, side walk, curved walk, and lower-step C masks, got ${cWalks.length}`);
+
+  // East alley marked worn concrete (m=1) across all 4 adjacent chunks; no duplicate areas in -2_-4 / -2_-3
+  const chunkE = JSON.parse(fs.readFileSync('public/data/c/-2_-4.json', 'utf8'));
+  const chunkSE = JSON.parse(fs.readFileSync('public/data/c/-2_-3.json', 'utf8'));
+  for (const [name, ck] of [['-2_-4', chunkE], ['-2_-3', chunkSE]] as const) {
+    const ks = (ck.a ?? []).map((a: unknown) => JSON.stringify(a));
+    ok(new Set(ks).size === ks.length, `duplicate surface area polygons in ${name}.json`);
+  }
+  for (const [name, ck] of [['-3_-4', chunk], ['-3_-3', chunkS], ['-2_-4', chunkE], ['-2_-3', chunkSE]] as const) {
+    const alleys = (ck.r ?? []).filter((r: { c: string; sv?: string; p: number[] }) => r.c === 'ser' && r.sv === 'all' && Math.abs(r.p[0] + 255.1) < 1.0);
+    ok(alleys.length > 0 && alleys.every((r: { m?: number }) => r.m === 1), `east alley in ${name}.json must set m=1`);
+  }
+
+  // Immediate neighbor metadata fixes
+  const kd = chunk.b.find((q: { i: number }) => q.i === 2361);
+  const fiji = chunk.b.find((q: { i: number }) => q.i === 2262);
+  const sigChi = chunkE.b.find((q: { i: number }) => q.i === 2290);
+  const lav = chunkE.b.find((q: { i: number }) => q.i === 4167);
+  ok(kd?.s === 'house' && kd.f === 3 && kd.r?.t === 'g', 'expected Kappa Delta #2361 3-story gabled house');
+  ok(fiji?.s === 'tudor' && fiji.r?.t === 'g', 'expected FIJI #2262 gabled tudor');
+  ok(sigChi?.s === 'precast' && sigChi.r?.t === 'g', 'expected Sigma Chi #2290 gabled off-white precast');
+  ok(lav?.s === 'panel', 'expected Lavender #4167 modern panel');
+
+  // Key trees (SW & front-lawn Douglas firs are conifers; 4 Horse Chestnuts in 17th Ave NE east strip) & props
+  const treesOf = (t: number[]) => Array.from({ length: t.length / 5 }, (_, i) => t.slice(i * 5, i * 5 + 5));
+  const t34 = treesOf(chunk.t), t33 = treesOf(chunkS.t);
+  ok(t33.some(([x, z, , k]) => Math.hypot(x + 286.2, z + 376.2) < 1 && k === 1), 'SW corner Douglas fir must be conifer (kind=1)');
+  ok(t34.some(([x, z, , k]) => Math.hypot(x + 286.5, z + 398.5) < 1 && k === 1), 'front-lawn Douglas fir must be conifer (kind=1)');
+  const stripTrees = t34.filter(([x, z, , k]) => x > -295.6 && x < -293.3 && z > -430 && z < -384 && k === 0);
+  ok(stripTrees.length >= 4, `expected 4 Horse Chestnuts in 17th Ave NE east strip, got ${stripTrees.length}`);
+  ok(chunkS.p.some((p: [string, number, number]) => p[0] === 'hydrant' && Math.hypot(p[1] + 294.5, p[2] + 375.5) < 1), 'missing SW hydrant');
+  ok(chunkS.p.some((p: [string, number, number]) => p[0] === 'streetlamp' && Math.hypot(p[1] + 257.8, p[2] + 371.5) < 1), 'missing SE alley-mouth streetlamp');
 }
 
 export function saeGeometryAndCollidersAreValidAndInBounds() {
@@ -68,10 +104,11 @@ export function saeGeometryAndCollidersAreValidAndInBounds() {
   for (let i = 0; i < out.idx.length; i++) ok(out.idx[i] < nv, 'arch index out of range');
   // Must stay east of 17th Ave NE sidewalk (-292.4), north of NE 45th St sidewalk (-372.5), south of #2361 (-437.1), west of alley (-257.2)
   ok(minX > -291.6 && maxX < -257.3, `arch x bounds out of lot: [${minX.toFixed(2)}, ${maxX.toFixed(2)}]`);
-  ok(minZ > -436.0 && maxZ < -373.5, `arch z bounds out of lot: [${minZ.toFixed(2)}, ${maxZ.toFixed(2)}]`);
+  ok(minZ > -436.5 && maxZ < -373.5, `arch z bounds out of lot: [${minZ.toFixed(2)}, ${maxZ.toFixed(2)}]`);
   ok(minY < 70.0 && maxY > 86.5 && maxY < 90.5, `arch y bounds unexpected: [${minY.toFixed(2)}, ${maxY.toFixed(2)}]`);
-  ok(Math.hypot(minX - SAE_CENTER.x, minZ - SAE_CENTER.z) <= SAE_CENTER.r, 'NW corner exceeds culling radius');
-  ok(Math.hypot(maxX - SAE_CENTER.x, maxZ - SAE_CENTER.z) <= SAE_CENTER.r, 'SE corner exceeds culling radius');
+  for (const [cx, cz] of [[minX, minZ], [minX, maxZ], [maxX, minZ], [maxX, maxZ]]) {
+    ok(Math.hypot(cx - SAE_CENTER.x, cz - SAE_CENTER.z) <= SAE_CENTER.r, `arch corner (${cx.toFixed(1)}, ${cz.toFixed(1)}) exceeds culling radius`);
+  }
 
   const cv = col.v.length / 3;
   ok(cv > 0 && col.i.length > 0 && col.i.length % 3 === 0, 'invalid collider trimesh');
@@ -79,15 +116,25 @@ export function saeGeometryAndCollidersAreValidAndInBounds() {
   for (let i = 0; i < col.i.length; i++) ok(col.i[i] < cv, 'collider index out of range');
 
   const names = new Set<string>();
-  for (const o of extra) o.traverse(c => {
-    if (c.name) names.add(c.name);
-    const m = c as THREE.Mesh;
-    if (m.isMesh) {
-      const p = m.geometry.attributes.position;
-      ok(!!p && p.count > 0, `empty extra mesh ${c.name}`);
-      for (let i = 0; i < p.array.length; i++) ok(Number.isFinite(p.array[i]), `non-finite vertex in ${c.name}`);
-    }
-  });
+  const tmp = new THREE.Vector3();
+  let maxExtraR = 0;
+  for (const o of extra) {
+    o.updateMatrixWorld(true);
+    o.traverse(c => {
+      if (c.name) names.add(c.name);
+      const m = c as THREE.Mesh;
+      if (m.isMesh) {
+        const p = m.geometry.attributes.position;
+        ok(!!p && p.count > 0, `empty extra mesh ${c.name}`);
+        for (let i = 0; i < p.count; i++) {
+          tmp.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld);
+          ok(Number.isFinite(tmp.x) && Number.isFinite(tmp.y) && Number.isFinite(tmp.z), `non-finite vertex in ${c.name}`);
+          maxExtraR = Math.max(maxExtraR, Math.hypot(tmp.x - SAE_CENTER.x, tmp.z - SAE_CENTER.z));
+        }
+      }
+    });
+  }
+  ok(maxExtraR <= SAE_CENTER.r, `extra mesh exceeds culling radius: ${maxExtraR.toFixed(2)} > ${SAE_CENTER.r}`);
   ok(names.has('sae_lion_north') && names.has('sae_lion_south'), 'missing twin seated gold lions');
   ok(names.has('sae_parking_stripes'), 'missing parking stall stripes mesh');
   ok(SAE_DJ.y > T.at(SAE_DJ.x, SAE_DJ.z) + 5 && SAE_DJ.y < 79, `unexpected DJ deck height ${SAE_DJ.y}`);
@@ -97,10 +144,16 @@ export function saeGeometryAndCollidersAreValidAndInBounds() {
 }
 
 export function saeEdmProximityCurve() {
-  const close = edmMix(0), near = edmMix(EDM_NEAR), mid = edmMix(35), edge = edmMix(60), far = edmMix(EDM_FAR), beyond = edmMix(120);
+  const meta = JSON.parse(fs.readFileSync('public/data/world.json', 'utf8')) as WorldMeta;
+  const wSign = meta.places.find(p => p.n === 'W');
+  ok(!!wSign, 'missing W sign in world.json places');
+  const dW = Math.hypot(wSign!.x - SAE_DJ.x, wSign!.z - SAE_DJ.z);
+  const close = edmMix(0), near = edmMix(EDM_NEAR), mid = edmMix(35), atW = edmMix(dW), edge = edmMix(85), far = edmMix(EDM_FAR), beyond = edmMix(EDM_FAR + 40);
   ok(close.gain === 1 && near.gain === 1, 'expected full gain inside EDM_NEAR');
-  ok(near.cutoff === 14000, 'expected full cutoff inside EDM_NEAR');
-  ok(near.gain > mid.gain && mid.gain > edge.gain && edge.gain > 0, 'gain must decrease smoothly with distance');
-  ok(near.cutoff > mid.cutoff && mid.cutoff > edge.cutoff && edge.cutoff > 240, 'cutoff must drop smoothly with distance');
+  ok(near.cutoff === 16000, 'expected full cutoff inside EDM_NEAR');
+  ok(EDM_GAIN > 1.5 && EDM_FAR > dW + 25 && EDM_FAR < 170, `unexpected EDM_GAIN=${EDM_GAIN} or EDM_FAR=${EDM_FAR} vs W at ${dW.toFixed(1)} m`);
+  ok(atW.gain >= 0.3 && atW.cutoff >= 1800, `EDM should be clearly audible at the W sign (${dW.toFixed(1)} m): gain=${atW.gain.toFixed(3)}, cutoff=${atW.cutoff.toFixed(0)}`);
+  ok(near.gain > mid.gain && mid.gain > atW.gain && atW.gain > edge.gain && edge.gain > 0, 'gain must decrease smoothly with distance');
+  ok(near.cutoff > mid.cutoff && mid.cutoff > atW.cutoff && atW.cutoff > edge.cutoff && edge.cutoff > 320, 'cutoff must drop smoothly with distance');
   ok(far.gain === 0 && beyond.gain === 0 && edmMix(NaN).gain === 0, 'expected silence at or beyond EDM_FAR');
 }
