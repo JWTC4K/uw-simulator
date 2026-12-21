@@ -9,7 +9,7 @@ const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647, T0 = 1e6,
 /** Flat ground at LAND inside EDGE, nothing known outside. */
 const flat = { at: (x, z) => Math.abs(x) < EDGE && Math.abs(z) < EDGE ? LAND : null };
 const MODE = Object.fromEntries(CAPS.map((c, i) => [c.n, i]));
-/** One update as the game packs it (src/net/proto.ts): position as float32s, the car in byte 14, the mode in byte 16, on the ground in bit 1 of byte 17, ODM gear in bit 2 of byte 25. */
+/** One update as the game packs it (src/net/proto.ts): position as float32s, the car in byte 14, the mode in byte 16, on the ground in bit 0 of byte 17, ODM gear in bit 1 of byte 25 (bits counted from 0, as in server/move.js). */
 function st(x, z, o = {}) { const b = Buffer.alloc(STATE); b.writeFloatLE(x, 0); b.writeFloatLE(o.y ?? LAND, 4); b.writeFloatLE(z, 8); b[14] = o.car ?? 0; b[16] = MODE[o.mode ?? 'foot']; b[17] = o.ground === false ? 0 : 1; b[25] = o.gear ? 2 : 0; return b; }
 const capOf = o => o.gear ? GEAR : o.mode === 'car' && o.car === SECRET ? FAST : CAPS[MODE[o.mode ?? 'foot']];
 const fresh = (o = {}, now = T0) => { const R = new Referee(flat); assert.ok(R.check(st(0, 0, o), now)); return R; };

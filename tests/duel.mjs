@@ -55,8 +55,9 @@ const tidy = D => D.asks.size + D.games.size + D.asking.size + D.playing.size ==
   assert.equal(heard.c.length, 0); assert.equal(heard.b.length, 4, 'nothing refused was passed on');
   // again: the first one to ask tells the other; when both have, the same two play again with the colours swapped
   clear(); const w = D.games.get(id).white; assert.ok(op('a', { op: 'again', id }).ok); assert.deepEqual([heard.a, heard.b], [[], [{ op: 'msg', id, t: 'sy', k: 'again' }]]); assert.deepEqual(op('c', { op: 'again', id }), { ok: false });
-  clear(); assert.ok(op('b', { op: 'again', id }).ok); assert.deepEqual([heard.a.length, heard.b.length], [1, 1]); assert.equal(heard.a[0].white, w === 1, 'colours swapped'); assert.equal(heard.b[0].seed, heard.a[0].seed);
+  clear(); assert.ok(op('b', { op: 'again', id }).ok); assert.deepEqual([heard.a.length, heard.b.length], [1, 1]); assert.deepEqual([heard.a[0].white, heard.b[0].white], [w === 1, w === 0], 'colours swapped'); assert.equal(heard.b[0].seed, heard.a[0].seed);
   assert.equal(D.games.get(id).again.size, 0, 'and the next again starts over'); clear(); assert.ok(op('b', { op: 'again', id }).ok); assert.deepEqual(heard.a, [{ op: 'msg', id, t: 'sy', k: 'again' }]);
+  clear(); assert.ok(op('a', { op: 'again', id }).ok); assert.deepEqual([heard.a[0].white, heard.b[0].white], [w === 0, w === 1], 'and back on the next rematch');
   // the end: whoever stops tells the other, and the game is gone
   clear(); assert.deepEqual(op('c', { op: 'end', id }), { ok: false }); assert.ok(op('b', { op: 'end', id }).ok); assert.deepEqual([heard.a, heard.b], [[{ op: 'end', id, why: 'quit' }], []]); assert.ok(tidy(D) && D.free('a') && D.free('b'));
   for (const o of ['end', 'again', 'msg']) assert.deepEqual(op('a', { op: o, id, t: 'mv', n: 1 }), { ok: false }, o + ' after the end'); }

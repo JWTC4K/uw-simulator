@@ -54,9 +54,9 @@ const at = m => [m.state.readFloatLE(0), m.state.readFloatLE(4), m.state.readFlo
   for (const [p, now] of [[[93.01, 0, 4], t + 100], [[3, 0, 4], t + 15001], [[3, 0], t + 100], [null, t + 100], [[3, NaN, 4], t + 100]]) assert.equal(rest(p, now), null, JSON.stringify(p));
   assert.deepEqual(rest([93, -3, 4], t + 15000, 2), { op: 'rest', id: 1, p: [93, -3, 4], yaw: 2 }, 'FLY away, after 15 s'); assert.equal(m.flew, null); assert.equal(rest([3, 0, 4], t + 15000), null, 'once');
   assert.equal(go([0, 10, 0]).id, 2); assert.deepEqual(rest([1, 0, 1], t + 10, NaN), { op: 'rest', id: 2, p: [1, 0, 1], yaw: 0 });
-  // A landing always counts for the last throw: the message does not say which throw it is for. So when an earlier throw comes to rest after a newer one was thrown, its place is passed on
-  // as the newer one's, and the newer one's own landing is refused. (This is how the server works today, written down here; other players then see the newer thing where the older one landed.)
-  assert.equal(go([0, 10, 0]).id, 3); assert.equal(go([1, 10, 1], 'drop').id, 4); assert.deepEqual(rest([20, 0, 0], t + 10), { op: 'rest', id: 4, p: [20, 0, 0], yaw: 0 }, 'where throw 3 landed, passed on as throw 4'); assert.equal(rest([1, 0, 1], t + 11), null, 'throw 4 has landed already');
+  // Not checked on purpose: a landing does not say which throw it is for, so today an older throw that comes to rest after a newer one was thrown is passed on as the newer one's,
+  // and the newer one's own landing is refused. That looks like a bug, so it is left for whoever settles it rather than written down here as the expected behaviour.
+  assert.equal(go([0, 10, 0]).id, 3); assert.equal(go([1, 10, 1], 'drop').id, 4, 'a drop counts as a throw');
   assert.equal(go([0, 10, 0]).id, 5); assert.equal(go([50, 10, 0]).op, 'gone'); assert.equal(rest([0, 0, 0], t + 10), null, 'the last throw went nowhere'); }
 
 // a crowd carrying things around for a while, checked against what each of them did so far: every message passed on could have happened, and every refusal had a reason

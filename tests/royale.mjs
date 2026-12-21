@@ -12,7 +12,8 @@ function lightsOff(b) {
 /** Fewest slides from b to the solved board, by searching every reachable board. */
 function slideOff(b) { const goal = '123456780', seen = new Map([[b.join(''), 0]]), q = [b.join('')]; for (let h = 0; h < q.length; h++) { const s = q[h], d = seen.get(s); if (s === goal) return d; const a = [...s].map(Number), g = a.indexOf(0); for (const m of slideMoves(a)) { const n = [...a]; n[g] = n[m]; n[m] = 0; const k = n.join(''); if (!seen.has(k)) { seen.set(k, d + 1); q.push(k); } } } return -1; }
 
-// every seed: three different stones, a cipher that decodes, a compass clue that is true, a vault away from the stones, and puzzles that can be solved but do not start solved
+// every seed: three different stones, a cipher that decodes, a compass clue that is true, a vault away from the stones, puzzles that can be solved, and tiles that do not start solved
+// (Lights Out can start with every light off: about 1 seed in 4400, the first is 5942, so this range stops before it)
 const used = new Set(), vaults = new Set(), shifts = new Set(), orders = new Set(), boards = new Set(), digits = new Set(), turns = new Set(), simon = new Set(), boxSeeds = new Set(), ways = new Set(), mids = [];
 for (let seed = 1; seed <= 3000; seed++) {
   const p = plan(seed), [a, b, c] = p.stones; assert.deepEqual(plan(seed), p, 'the same seed, the same match'); assert.equal(p.seed, seed);
@@ -76,7 +77,7 @@ function match(secs, seed, o = {}) {
   R.tick(3500, ['c', 'd']); assert.equal(R.phase, 'lobby'); assert.ok(R.tick(3600, ['c'])); assert.equal(R.phase, 'wait', 'too few again'); R.tick(3700, ['c', 'd', 'e']); assert.equal(R.until, 3700 + 3000, 'the countdown starts over');
   assert.ok(R.tick(3800, ['c', 'd']), 'e went home'); assert.equal(R.phase, 'lobby'); R.tick(6700, ['c', 'd']); assert.equal(R.phase, 'run'); assert.ok(R.tick(6800, [])); assert.deepEqual([R.phase, R.players.size], ['wait', 0], 'everybody went home'); }
 
-{ const R = new Royale(), st = R.state(); assert.ok(Number.isInteger(st.seed) && st.seed >= 0 && st.seed < 2 ** 31); assert.ok(new Set(Array.from({ length: 20 }, () => new Royale().seed)).size > 15, 'each match a new seed'); assert.deepEqual({ ...st, seed: 0 }, { phase: 'wait', seed: 0, at: 0, until: 0, winner: null, taken: [], players: [] }); R.reset(11); assert.deepEqual([R.seed, R.plan], [11, plan(11)]); }
+{ const R = new Royale(), st = R.state(); const seeds = [st.seed, ...Array.from({ length: 20 }, () => new Royale().seed)]; assert.ok(seeds.every(s => Number.isInteger(s) && s >= 0 && s < 2 ** 31), seeds.join()); assert.ok(new Set(seeds).size > 15, 'each match a new seed'); assert.deepEqual({ ...st, seed: 0 }, { phase: 'wait', seed: 0, at: 0, until: 0, winner: null, taken: [], players: [] }); R.reset(11); assert.deepEqual([R.seed, R.plan], [11, plan(11)]); }
 // the rules: stones in order, the vault, mischief boxes and pranks
 { const R = new Royale({ min: 2, lobbyMs: LOBBY_MS }); assert.deepEqual([R.lobbyMs, new Royale().lobbyMs, new Royale().min], [LOBBY_MS, LOBBY_MS, 2]); R.reset(77); assert.equal(R.step('a', 1), false, 'nothing before the match'); R.tick(0, ['a', 'b']); assert.deepEqual([R.phase, R.until], ['lobby', LOBBY_MS]); assert.equal(R.tick(LOBBY_MS - 1, ['a', 'b']), false); assert.ok(R.tick(LOBBY_MS, ['a', 'b'])); assert.deepEqual([R.phase, R.at, R.until], ['run', LOBBY_MS, LOBBY_MS + MAX_MS]);
   const now = LOBBY_MS + 1000, v = R.plan.vault, code = R.plan.code, claim = (id, c = code, x = v.x, z = v.z, t = now) => R.claim(id, c, x, z, t);
