@@ -13,7 +13,8 @@ export class Stage {
   cam: { p: THREE.Vector3; t: THREE.Vector3; fov: number } | null = null; shake = 0; private bars = div('ttnbars'); private cap = div('ttncap'); private said = ''; private was = -1; private on = false;
   constructor() { this.bars.hidden = this.cap.hidden = true; document.querySelector('#ui')!.append(this.bars, this.cap); }
   get live() { return this.on; }
-  open(t = 0) { if (this.on) return; this.on = true; this.was = t - .01; this.bars.hidden = false; G.game.scene = true; G.ui.closeAll(); document.querySelector('#ui .hud')?.classList.add('off'); }
+  // Most films call open() every frame. Closing the windows below lets a conversation that was open carry on, and it clears the scene flag as it ends: put it back while the film plays.
+  open(t = 0) { if (this.on) { G.game.scene = true; return; } this.on = true; this.was = t - .01; this.bars.hidden = false; G.game.scene = true; G.ui.closeAll(); document.querySelector('#ui .hud')?.classList.add('off'); }
   close() { if (!this.on) return; this.on = false; this.bars.hidden = this.cap.hidden = true; this.said = ''; this.cam = null; G.game.scene = false; G.cam.up.set(0, 1, 0); document.querySelector('#ui .hud')?.classList.remove('off'); }
   /** Does something once, when the clock passes sec. Someone who comes in later than that misses it. */
   at(sec: number, t: number, f: () => void) { if (this.was < sec && t >= sec && t - sec < 1.2) f(); }

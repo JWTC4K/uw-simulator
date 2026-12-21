@@ -2,11 +2,14 @@
 import { G } from '../src/core/ctx';
 import { UI } from '../src/ui/ui';
 import { Barber } from '../src/game/barber';
+import { Game } from '../src/game/game';
+import { CAST } from '../src/game/data';
+import { Stage } from '../src/mission/kit';
 const ok = (c: unknown, m: string) => { if (!c) throw new Error(m); };
 /** Just enough of an element for the windows: children, text, classes and clicks. */
 class El {
   tag = ''; className = ''; kids: El[] = []; up: El | null = null; onclick: ((e?: unknown) => void) | null = null; onsubmit: ((e: { preventDefault(): void }) => void) | null = null; value = ''; style = {}; private t = '';
-  classList = { add: (...c: string[]) => { this.className = [this.className, ...c].join(' ').trim(); }, toggle() { }, contains: (c: string) => this.className.split(' ').includes(c) };
+  classList = { add: (...c: string[]) => { this.className = [this.className, ...c].join(' ').trim(); }, remove() { }, toggle() { }, contains: (c: string) => this.className.split(' ').includes(c) };
   get textContent() { return this.t + this.kids.map(k => k.textContent).join(''); } set textContent(v: string) { this.t = v; this.kids = []; }
   get firstChild() { return this.kids[0] ?? null; }
   append(...k: (El | string)[]) { for (const e of k) { const n = e instanceof El ? e : Object.assign(new El(), { textContent: e }); n.up = this; this.kids.push(n); } }
@@ -17,7 +20,7 @@ class El {
 /** A UI with nothing but its window stack, on a stand-in page. Whatever a test opens is closed and put back afterwards. */
 async function stubbed(f: (ui: UI, root: El) => Promise<void>) {
   const g = G as unknown as Record<string, unknown>, keep = ['input', 'snd', 's', 'playing'].map(k => [k, g[k]] as const), had = ['document', 'window'].map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)] as const);
-  Object.defineProperty(globalThis, 'document', { value: { createElement: (t: string) => Object.assign(new El(), { tag: t }) }, configurable: true, writable: true }); Object.defineProperty(globalThis, 'window', { value: globalThis, configurable: true, writable: true });
+  Object.defineProperty(globalThis, 'document', { value: { createElement: (t: string) => Object.assign(new El(), { tag: t }), querySelector: () => new El() }, configurable: true, writable: true }); Object.defineProperty(globalThis, 'window', { value: globalThis, configurable: true, writable: true });
   Object.assign(G, { input: { enabled: true, down: new Set(), lock() { }, unlock() { }, end() { }, label: () => 'E' }, snd: { ui() { }, voice() { } }, s: { name: 'Ann', look: { shape: 'f0' } }, playing: true });
   const root = new El(), ui = Object.assign(Object.create(UI.prototype) as UI, { root, stack: [], fadeEl: new El(), hud: new El() });
   try { await f(ui, root); } finally { ui.closeAll(); for (const [k, v] of keep) g[k] = v; for (const [k, d] of had) if (d) Object.defineProperty(globalThis, k, d); else delete (globalThis as Record<string, unknown>)[k]; }
@@ -32,6 +35,18 @@ export const windowsTheGameClosesStillAnswer = () => stubbed(async ui => {
   ui.closeAll(); ok(!ui.blocking, 'windows left open');
   const got = [await soon(talk), await soon(line), await soon(pick), await soon(text)]; ok(got.join() === '-1,-1,-1,', `answers after the game closed the windows: ${got.join()}`);
   const top = ui.choose('Challenge', ['Accept', 'Not now']); ui.dropTop(); ok(await soon(top) === -1, 'a window dropped from the top did not answer');
+});
+/** A mission film closes every window too: online, a teammate can start one while you talk to someone (the last cup for Gubby). The conversation then ends and clears the scene flag that freezes the player, so the film, which opens every frame, puts it back until it closes. */
+export const aFilmKeepsThePlayerInTheScene = () => stubbed(async ui => {
+  const g = G as unknown as Record<string, unknown>, keep = ['ui', 'game', 'mog', 'chess', 'player', 'cam', 't'].map(k => [k, g[k]] as const), game = Object.assign(Object.create(Game.prototype) as Game, { scene: false });
+  Object.assign(G, { ui, game, mog: { rival: () => false }, chess: { has: () => false }, player: { face() { }, p: { x: 0, z: 0 } }, cam: { up: { set() { } } }, t: 0 }); Object.assign(G.s, { met: [] });
+  try {
+    const id = Object.keys(CAST)[0], n = { x: 1, z: 1, actor: id, act: 'walk', p: { cur: 'Idle_Loop', play() { } }, spot: null }, talk = game.talkTo(n as unknown as Parameters<Game['talkTo']>[0]);
+    ok(game.scene && ui.top === 'dialogue', 'the conversation did not start');
+    const st = new Stage(); st.open(0); ok(await soon(talk) !== 'waiting' && !ui.blocking, 'the film did not end the conversation');
+    st.open(.02); ok(game.scene, 'the film plays but the player is out of the scene');
+    st.close(); ok(!game.scene, 'the scene flag stayed after the film');
+  } finally { for (const [k, v] of keep) g[k] = v; }
 });
 /** Choosing, backing out and typing answer as they did before. */
 export const windowsStillAnswerThePlayer = () => stubbed(async (ui, root) => {
