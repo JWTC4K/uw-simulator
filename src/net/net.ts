@@ -13,6 +13,7 @@ import type { RaceState } from '../../server/race.js';
 import type { PalState } from '../../server/pals.js';
 import type { MissionOp, MissionState } from '../../server/mission.js';
 import type { RoyaleState, Sab } from '../../server/royale.js';
+import { rejoin } from '../../server/rejoin.js';
 
 export interface Info { pid: string; slot: number; name: string; look: Look; on: boolean }
 interface Seat { ok: true; code: string; open: boolean; pid: string; token: string; name: string; max: number; tick: number; now: number; voice?: boolean; ice: RTCIceServer[]; members: Info[]; snap: ArrayBuffer; race: RaceState; pizza?: Run[]; barber?: Chair[]; kits?: KitchenRow[]; foot?: FootState | null; pals?: PalState; mis?: MissionState; mode?: 'hang' | 'royale'; roy?: RoyaleState | null }
@@ -43,8 +44,10 @@ export class Net {
   /** Asks for a seat. Resolves to null once seated, or to the reason why not. While in line, wait(position) is called and the promise stays open until a seat comes up. */
   async join(name: string, look: Look, want: Want = {}, wait?: (pos: number) => void): Promise<string | null> {
     if (!await this.dial()) return 'off'; const r = await this.ask<Seat>('join', { name, look, ...want, token: this.saved(want) }); if (r.ok) { this.seat(r); return null; } if (r.err !== 'queue') return r.err; if (this.on) this.drop();
-    this.queue = r.pos ?? 1; this.onQueue = wait; wait?.(this.queue); return new Promise(ok => { this.waiting = s => { this.waiting = undefined; this.queue = 0; this.seat(s); ok(null); }; this.giveUp = () => { this.waiting = undefined; this.queue = 0; this.sock?.emit('leave'); ok('left'); }; });
+    this.onQueue = wait; return new Promise(ok => this.wait(r.pos, ok));
   }
+  /** Stands in line at position pos; done(null) on getting a seat, done('left') on giving up. */
+  private wait(pos = 1, done?: (r: string | null) => void) { this.queue = pos; this.onQueue?.(pos); this.waiting = s => { this.waiting = undefined; this.queue = 0; this.seat(s); done?.(null); }; this.giveUp = () => { this.waiting = undefined; this.queue = 0; this.sock?.emit('leave'); G.ui?.netChanged(); done?.('left'); }; G.ui?.netChanged(); }
   /** Leaves for good and carries on alone. */
   leave() { this.sock?.emit('leave'); this.drop(); this.forget(); this.sock?.disconnect(); }
   /** Hangs up when no seat is held, so someone playing alone does not keep a line open. */
@@ -62,10 +65,14 @@ export class Net {
   private wire(s: Socket) {
     s.on('disconnect', () => { if (this.waiting) this.giveUp(); if (!this.on) return; this.lost = true; G.duel?.lost(); G.ui?.toast('Connection lost. Getting your seat back…', 'warn'); G.ui?.netChanged(); });
     s.on('connect', async () => {
-      if (!this.lost) return; const go = (code?: string) => this.ask<Seat>('join', { name: G.s.name, look: G.s.look, token: this.token || undefined, code }); let r = await go(this.code); if (!r.ok && (r.err === 'none' || r.err === 'full')) r = await go();
-      if (r.ok) { this.seat(r); G.ui?.toast('You are back.'); } else if (r.err === 'queue') { this.waiting = q => { this.waiting = undefined; this.queue = 0; this.seat(q); }; G.ui?.toast('The game is full. You are in line for a seat.', 'warn'); }
+      if (!this.lost) return; const r = await rejoin(code => this.ask<Seat>('join', { name: G.s.name, look: G.s.look, token: this.token || undefined, code }), this.code); if (!this.lost) return;
+      if (r.ok) { this.seat(r); G.ui?.toast('You are back.'); return; }
+      // The line dropped again before the answer: keep the claim and try on the next connect.
+      if (r.err === 'off' && !s.connected) return;
+      // The old seat is gone for good, so stop showing "Reconnecting" and carry on alone; in line, the next free seat brings the player back.
+      this.forget(); this.drop(); if (r.err === 'queue') { this.onQueue = undefined; this.wait(r.pos); G.ui?.toast(`The game is full. You are ${this.queue === 1 ? 'next' : `number ${this.queue}`} in line for a seat.`, 'warn'); } else { G.ui?.toast(`Could not get your seat back: ${WHY[r.err] ?? 'Server error'}. Playing alone.`, 'warn'); this.rest(); }
     });
-    s.on('seat', (d: Seat) => this.waiting?.(d)); s.on('fix', (p: { x: number; y: number; z: number }) => { if (G.veh?.cur) G.veh.leave(true); G.player?.teleport(p.x, p.y, p.z); }); s.on('queue', (d: { pos: number }) => { this.queue = d.pos; this.onQueue?.(d.pos); });
+    s.on('seat', (d: Seat) => this.waiting?.(d)); s.on('fix', (p: { x: number; y: number; z: number }) => { if (G.veh?.cur) G.veh.leave(true); G.player?.teleport(p.x, p.y, p.z); }); s.on('queue', (d: { pos: number }) => { this.queue = d.pos; this.onQueue?.(d.pos); G.ui?.netChanged(); });
     s.on('bye', (d: { why: string }) => { if (d.why === 'restart') { G.ui?.toast('Server restarting', 'warn'); return; } this.forget(); this.drop(); G.ui?.toast(d.why === 'idle' ? 'Removed for inactivity' : d.why === 'cheat' ? 'Removed: movement the game does not allow' : 'Joined from another window', 'warn'); s.disconnect(); });
     s.on('in', (m: Info) => { const was = this.members.get(m.pid); this.members.set(m.pid, m); G.others?.sync(); if (!was) G.ui?.say(null, `${m.name} is here.`); G.ui?.netChanged(); });
     s.on('off', (d: { pid: string }) => { const m = this.members.get(d.pid); if (m) { m.on = false; G.others?.sync(); G.voice?.gone(d.pid); G.ui?.netChanged(); } });
