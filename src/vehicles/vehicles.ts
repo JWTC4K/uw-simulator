@@ -152,7 +152,9 @@ export class Vehicles {
   update(dt: number) {
     const r = this.cur, I = G.input, P = G.player;
     if (r) this.small(r, dt);
-    if (I.consume('ride') && !P.frozen) { if (r) this.leave(); else if (P.mode === 'foot') { const n = this.nearest(); if (n) n.go(); else this.enter('board', '#7a3b2e', P.p.x, P.p.z, P.yaw); } }
+    // The ride key also answers the two prompts that show it outside a ride: Get up in the barber's chair, Fly somewhere while Siddarth holds the player up. The prompts are gathered again first: the list is from the frame before, and on the frame the player sits down or is picked up it can still offer the ride next to them.
+    // At a chess table the key is left for the chess game, where the gamepad's Y takes a move back.
+    if (!G.chess?.on && I.consume('ride')) { if (!P.frozen && r) this.leave(); else if (!P.frozen && P.mode === 'foot') { const n = this.nearest(); if (n) n.go(); else this.enter('board', '#7a3b2e', P.p.x, P.p.z, P.yaw); } else if (G.barber?.sit || G.ss?.flying) { G.game.collectPrompts(); G.game.prompts.find(e => e.key === 'ride')?.go(); } }
     this.dr.wild.smash.update(dt); this.sig?.update(dt); this.trafficUpdate(dt); this.drawPools();
   }
   /** Riding along a wall after a jump: n points out of the wall, side is 1 when it is on the left, spent remembers walls used since touching the ground. */
