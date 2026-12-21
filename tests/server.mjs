@@ -162,6 +162,16 @@ await test('web answers carry security headers and floods get 429', { httpRate: 
 });
 await test('hashed scripts stay cached forever, whichever compression is sent', {}, async ({ url }) => {
   const dir = new URL('../dist/assets/', import.meta.url), js = fs.existsSync(dir) && fs.readdirSync(dir).find(f => /^index-[\w-]{8}\.js$/.test(f) && fs.existsSync(new URL(f + '.br', dir)) && fs.existsSync(new URL(f + '.gz', dir))); if (!js) return console.log('     (no build in dist: run npm run build first. Skipped)');
-  for (const enc of ['br', 'gzip', 'identity']) { const r = await fetch(`${url}/assets/${js}`, { headers: { 'accept-encoding': enc } }); assert.equal(r.status, 200); assert.equal(r.headers.get('content-encoding') ?? 'identity', enc); assert.match(r.headers.get('cache-control'), /immutable/, enc); }
+  for (const enc of ['br', 'gzip', 'identity']) {
+    const headers = { 'accept-encoding': enc }, r = await fetch(`${url}/assets/${js}`, { headers });
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get('content-encoding') ?? 'identity', enc);
+    assert.match(r.headers.get('cache-control'), /immutable/, enc);
+    assert.equal(r.headers.get('vary'), 'Accept-Encoding', enc);
+    await r.arrayBuffer();
+    const cached = await fetch(`${url}/assets/${js}`, { headers: { ...headers, 'cache-control': 'max-age=0', 'if-none-match': r.headers.get('etag') } });
+    assert.equal(cached.status, 304, enc);
+    assert.equal(cached.headers.get('vary'), 'Accept-Encoding', enc);
+  }
 });
 console.log(`${pass} server tests passed`); process.exit(process.exitCode ?? 0);
