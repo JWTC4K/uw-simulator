@@ -120,6 +120,13 @@ await test('Rainier: more than half must vote to skip the opening, beams break r
   const M = [...S.lobby.all.values()][0].mis, r = M.plan[0]; M.m.rainier.runAt = Date.now() - r.at - r.fly * .75; const p = rockAt(r, .75); a.s.emit('m', state(p[0], p[1] - 40, p[2])); await wait(60); await op(a, { op: 'zap', r: 0, ms: 600 }); await op(a, { op: 'zap', r: 0, ms: 9999 }); assert.ok(!M.m.rainier.gone[0], 'asking for more does not help'); for (let i = 0; i < 40 && !M.m.rainier.gone[0]; i++) { await wait(130); await op(a, { op: 'zap', r: 0, ms: 130 }); } assert.equal(M.m.rainier.gone[0], 1); assert.equal(M.m.rainier.team[0].c, 1);
   const beam = next(b.s, 'misb'); a.s.emit('misb', [1, 2, 3]); assert.deepEqual(await beam, { from: a.r.pid, b: [1, 2, 3] }); M.m.rainier.runAt = Date.now() - 400000; await wait(700); assert.equal(m.phase, 'lose'); assert.ok((await op(a, { op: 'leave' })).ok); assert.ok((await op(a, { op: 'start', again: true })).ok, 'another try from anywhere');
 });
+await test('Rainier: whoever leaves hears the state without them before the answer, and a new try takes nobody else along', {}, async ({ join, S }) => {
+  const a = await join({ name: 'Ann' }), b = await join({ name: 'Ben' }), op = (q, o) => ask(q.s, 'mis', { k: 'rainier', ...o }), heard = []; a.s.emit('m', state(SCOPE.x, 50, SCOPE.z)); await wait(60); assert.ok((await op(a, { op: 'start' })).ok); assert.ok((await op(b, { op: 'join' })).ok);
+  const M = [...S.lobby.all.values()][0].mis; M.m.rainier.runAt = Date.now() - 400000; M.m.rainier.phase = 'run'; await wait(700); assert.equal(M.m.rainier.phase, 'lose');
+  // the client waits for this answer, then starts again: by then it must know it is out
+  b.s.on('mis', m => heard.push(m.rainier?.team.map(p => p.name).join() ?? 'none')); const r = await op(b, { op: 'leave' }); heard.push('answer'); assert.ok(r.ok); assert.deepEqual(heard, ['Ann', 'answer']);
+  assert.ok((await op(b, { op: 'start', again: true })).ok); assert.deepEqual(M.m.rainier.team.map(p => p.name), ['Ben']); assert.equal(M.m.rainier.phase, 'intro'); assert.ok((await op(a, { op: 'join' })).ok, 'Ann can still choose to come along');
+});
 // ---------------- security: movement, codes, floods, headers
 const G0 = ground(), floor = (x, z) => G0.at(x, z) ?? 40, stand = (x, z, mode = 0, flags = 0) => { const b = state(x, floor(x, z) + 1, z); b[16] = mode; b[17] = 1; b[25] = flags; return b; };
 const seat = (S, r) => [...S.lobby.all.values()].flatMap(c => [...c.members.values()]).find(m => m.pid === r.pid);

@@ -38,7 +38,8 @@ export class SideMissions {
   private cannot() { const P = G.player; return G.royale.on || G.titan.on || G.mog.on || G.chess.on || G.undead.on || G.ss.flying || G.ss.busy || G.duel?.hidden || G.game.scene || G.rag.down || P.mode === 'busy' || !!this.mine; }
   async start(k: Kind, again = false) { if (this.cannot()) return; if (G.race.mine) G.race.toggle(); if (k === 'rainier') await G.ss.init().catch(() => undefined); if (await this.op({ k, op: 'start', again })) return; if (this.s[k]) this.join(k); else G.ui.toast('Could not start the mission', 'warn'); }
   join(k: Kind) { if (this.mine === k) return; if (this.cannot()) { G.ui.toast('Finish what you are doing first', 'warn'); return; } if (G.race.mine) G.race.toggle(); void this.op({ k, op: 'join' }).then(ok => { if (!ok) G.ui.toast('That mission is over', 'warn'); }); }
-  leave() { const k = this.mine; if (k) void this.op({ k, op: 'leave' }); }
+  /** Resolves once the server has answered, and by then the state without this player has arrived. */
+  leave() { const k = this.mine; return k ? this.op({ k, op: 'leave' }) : Promise.resolve(false); }
   /** The mission that can be joined with the key, if there is one. */
   get offer(): Kind | null { if (this.mine) return null; const L = KINDS.filter(k => { const M = this.s[k]; return M && M.phase !== 'win' && M.phase !== 'lose'; }); return L.sort((a, b) => this.s[b]!.at - this.s[a]!.at)[0] ?? null; }
 
