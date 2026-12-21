@@ -64,7 +64,8 @@ export class Carry {
 
   update(dt: number) {
     const I = G.input, P = G.player;
-    if (!this.kind) { if (P.mode === 'foot' && I.consume('sab')) this.target()?.go(); }
+    // In the UW Royale hunt Q also uses a prank, and the Royale reads it later in the frame: leave it there unless something here can be picked up. Looks only once Q is pressed, as target() goes through every loose prop.
+    if (!this.kind) { if (P.mode === 'foot' && I.pressed('sab')) { const t = this.target(); if (t || G.royale?.ph !== 'hunt') { I.consume('sab'); t?.go(); } } }
     else if (P.mode !== 'foot' && !(G.pizza.perch && this.kind === 'pizza') || this.held && (G.rag.has(this.held) || !this.held.on)) this.drop(false);
     else if (!G.pizza.perch && I.consume('flip')) this.drop(false);
     else { if (I.consume('sab')) this.charge = 0; if (this.charge >= 0) { this.charge += dt; if (!I.held('sab')) this.drop(true); } }
