@@ -26,8 +26,7 @@ const withRandom = (r, f) => { const was = Math.random; Math.random = () => r; t
   for (const v of odd) assert.equal(cleanChat(v), '', typeof v);
   for (const [v, want] of [[' hi  <b>there</b> ', 'hi bthere/b'], ['a\nb\tc', 'abc'], ['x'.repeat(200), 'x'.repeat(140)], ['   ', ''], ['this exam is fucking hard', 'this exam is fucking hard'], ['shit, Dick and Sh1t', 'shit, Dick and Sh1t'], ['Scunthorpe raccoon spice', 'Scunthorpe raccoon spice']])
     assert.equal(cleanChat(v), want, v);
-  // the words of the list in validate.js that obscenity's English dataset knows, but 'faggot' (checked below: only its first three letters are starred) and 'abo' (starred alone, not before '!').
-  // The other seven words on that list are not in the dataset (0.4.6), so chat leaves them as typed and names may use them: add them here once they are filtered.
+  // some of the words on the list in validate.js, which chat stars out ('faggot' is checked on its own below: only its first three letters are starred)
   for (const w of ['nigger', 'retard', 'kike', 'chink', 'tranny', 'rape', 'dyke', 'negro', 'incest', 'fag']) for (const v of [`you ${w}`, `YOU ${w.toUpperCase()}S!`]) { const out = cleanChat(v); assert.ok(out.startsWith(v.slice(0, 4) + '*') && out.includes('***') && !out.toLowerCase().includes(w), `${v}: ${out}`); }
   assert.ok(!cleanChat('you faggot').includes('fag')); for (const v of ['r<a>pe', 'ra\u200bpe', 'r\u202ea\u202cpe']) assert.equal(cleanChat(v), '****', 'tidied before the check: ' + JSON.stringify(v));
   assert.equal(cleanChat('ok ' + 'x'.repeat(132) + ' rape'), 'ok ' + 'x'.repeat(132) + ' ****', 'the last of 140 characters'); }
