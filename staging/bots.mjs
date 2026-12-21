@@ -1,6 +1,6 @@
 // Staging load test for the reconnect fix (#15): many bot players on a remote server drop out and come back,
 // with old-style and new-style reconnect steps. Run from the repo root:  node staging/bots.mjs https://<codespace>-3000.app.github.dev
-// Options (env): BOTS (seated bots, default MAX - RESERVE, so the game is full), DROP (how many drop in each wave, default half), MAX (the server's MAX_PLAYERS, default 200),
+// Options (env): BOTS (seated bots, default MAX - RESERVE, so the game is full), DROP (how many drop in each wave, default half), MAX (the server's MAX_PLAYERS, default 60),
 // GRACE (the server's RECONNECT_GRACE_MS, default 5000), RESERVE (seats left for browser tabs, default 3), FLAKY (seconds of random drops, default 120).
 import { io } from 'socket.io-client';
 import fs from 'node:fs';
@@ -8,7 +8,7 @@ import { rejoin } from '../server/rejoin.js';
 import { ground } from '../server/ground.js';
 
 const URL_ = process.argv[2]; if (!URL_) { console.error('Usage: node staging/bots.mjs <server url>'); process.exit(2); }
-const env = (k, d) => +(process.env[k] ?? d), MAX = env('MAX', 200), RESERVE = env('RESERVE', 3), BOTS = Math.min(env('BOTS', MAX - RESERVE), MAX - RESERVE), DROP = env('DROP', Math.floor(BOTS / 2)), GRACE = env('GRACE', 5000), FLAKY = env('FLAKY', 120);
+const env = (k, d) => +(process.env[k] ?? d), MAX = env('MAX', 60), RESERVE = env('RESERVE', 3), BOTS = Math.min(env('BOTS', MAX - RESERVE), MAX - RESERVE), DROP = env('DROP', Math.floor(BOTS / 2)), GRACE = env('GRACE', 5000), FLAKY = env('FLAKY', 120);
 const wait = ms => new Promise(r => setTimeout(r, ms)), look = { shape: 'm0', outfit: 1, hair: 0, skin: 1 }, G = ground(), STATE = 28;
 const pct = (a, p) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p / 100 * s.length))]; };
 // The reconnect step before this fix, copied from src/net/net.ts at 6006531.

@@ -3,3 +3,5 @@ server.log
 toxiproxy.log
 results-*.json
 browsers-*/
+.url
+tunnel.log
