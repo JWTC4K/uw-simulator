@@ -98,12 +98,12 @@ export class Mog {
     const n = { p: o.person!, x: C.x, y: 0, z: C.z, yaw: 0, act: '' } as unknown as Npc; this.mt = M; M.onEnd = () => { if (!this.gone) this.oppLeft = true; this.rem(false); }; M.onRematch = () => this.rem(true);
     try { for (; ;) { this.oppLeft = false; if (!await this.battle(r, n)) break; } } finally { M.end(); this.mt = undefined; this.rem = () => { }; }
   }
-  /** The score card for a battle against another player. Aura moves a little, and a rematch needs both of them to ask. */
+  /** The score card for a battle against another player. Aura moves a little, and a rematch needs both of them to ask. A card the game closes itself (a race lining up) answers Leave. */
   private resultOnline(won: boolean, R: Score[]) {
     const M = this.mt!, s = G.s, old = s.stats.aura ?? 0, d = won ? 30 : -Math.min(old, 20), L: string[] = []; s.stats.aura = old + d; s.stats[won ? 'mogPvpWon' : 'mogPvpLost'] = (s.stats[won ? 'mogPvpWon' : 'mogPvpLost'] ?? 0) + 1; L.push(d ? `${d < 0 ? '−' : '+'}${Math.abs(d)} aura` : 'No aura left to lose'); if (won && this.oppLeft) L.push(`${this.r.n} left the battle`); this.st!.aura(null); this.st!.caption(''); void G.game.save();
     if (this.gone) return Promise.resolve(false); if (won) this.close(this.me, .4, { d: 1.9, to: 1.6, sec: 8, fov: 28, off: .17, y: -.12 });
     return new Promise<boolean>(ok => {
-      let done = false; const fin = (v: boolean) => { if (done) return; done = true; this.rem = () => { }; G.ui.dropTop(); if (!v) M.end(); ok(v); }, el = G.ui.modal('mog', undefined, { esc: () => fin(false) }), b = h('div', 'mR' + (won ? '' : ' l')), t = h('table'), u = h('ul'), again = h('button', 'btn', 'Rematch'), go = h('button', 'btn alt', 'Leave'); el.style.background = 'linear-gradient(90deg,#05030acc,#05030a00 62%)'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Battle result'); this.rem = fin;
+      let done = false; const fin = (v: boolean, shut = false) => { if (done) return; done = true; this.rem = () => { }; if (!shut) G.ui.dropTop(); if (!v) M.end(); ok(v); }, el = G.ui.modal('mog', () => fin(false, true), { esc: () => fin(false) }), b = h('div', 'mR' + (won ? '' : ' l')), t = h('table'), u = h('ul'), again = h('button', 'btn', 'Rematch'), go = h('button', 'btn alt', 'Leave'); el.style.background = 'linear-gradient(90deg,#05030acc,#05030a00 62%)'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Battle result'); this.rem = fin;
       for (const q of R) { const tr = h('tr'); tr.append(h('th', '', q.n), h('td', '', String(q.y)), h('td', '', String(q.t))); t.append(tr); } for (const q of L) u.append(h('li', '', q));
       b.append(h('h2', '', won ? 'Mogged' : 'Got mogged'), h('p', '', `${rankOf(s.stats.aura)}. ${s.stats.aura} aura.`), t, u); if (!M.closed) b.append(again); b.append(go); again.onclick = () => { M.again(); again.disabled = true; again.textContent = `Waiting for ${this.r.n}…`; }; go.onclick = () => fin(false); el.append(b); (M.closed ? go : again).focus();
     });
@@ -294,7 +294,7 @@ export class Mog {
     it.f.want.smirk = 1; it.p.play('Idle_FoldArms_Loop', .3); this.cut(.1); this.shot((t, c) => { const k = 1 - Math.exp(-t * .5); c.p.set(C.x - 1.5, gy + lerp(4.4, 5.6, k), C.z + 2.9); c.l.set(C.x - .6, gy + .1, C.z + 1.6); c.fov = 44; c.dof = 0; }); await this.run(2.2);
   }
 
-  /** Pays out and shows the score card. Resolves to true for a rematch. */
+  /** Pays out and shows the score card. Resolves to true for a rematch. A card the game closes itself (a race lining up) answers Leave, so the battle still ends and puts the player back. */
   private async result(won: boolean, clean: boolean, R: Score[]) {
     if (this.mt) return this.resultOnline(won, R);
     const s = G.s, r = this.r, first = won && !this.wins(r), old = s.stats.aura ?? 0, L: string[] = [], d = won ? Math.round(r.aura * (first ? 1 : .35) * (clean ? 1.5 : 1)) : -Math.min(old, 25); s.stats.aura = old + d; L.push(d ? `${d < 0 ? '−' : '+'}${Math.abs(d)} aura${won && clean ? ' (clean finish)' : ''}` : 'No aura left to lose');
@@ -304,7 +304,7 @@ export class Mog {
     } else { s.stats.mogLost = (s.stats.mogLost ?? 0) + 1; const f = G.econ.reward('mogLoss', r.id); L.push('Your mood took it personally' + (f.xp ? ` (+${f.xp} XP for trying)` : '')); }
     this.st!.aura(null); this.st!.caption(''); void G.game.save();
     return new Promise<boolean>(ok => {
-      const fin = (v: boolean) => { G.ui.dropTop(); ok(v); }, el = G.ui.modal('mog', undefined, { esc: () => fin(false) }), b = h('div', 'mR' + (won ? '' : ' l')), t = h('table'), u = h('ul'), again = h('button', 'btn', won ? 'Mog again' : 'Rematch'), go = h('button', 'btn alt', 'Leave'); el.style.background = 'linear-gradient(90deg,#05030acc,#05030a00 62%)'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Battle result');
+      const fin = (v: boolean) => { ok(v); G.ui.dropTop(); }, el = G.ui.modal('mog', () => ok(false), { esc: () => fin(false) }), b = h('div', 'mR' + (won ? '' : ' l')), t = h('table'), u = h('ul'), again = h('button', 'btn', won ? 'Mog again' : 'Rematch'), go = h('button', 'btn alt', 'Leave'); el.style.background = 'linear-gradient(90deg,#05030acc,#05030a00 62%)'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Battle result');
       for (const q of R) { const tr = h('tr'); tr.append(h('th', '', q.n), h('td', '', String(q.y)), h('td', '', String(q.t))); t.append(tr); } for (const q of L) u.append(h('li', '', q)); b.append(h('h2', '', won ? 'Mogged' : 'Got mogged'), h('p', '', `${rankOf(s.stats.aura)}. ${s.stats.aura} aura.`), t, u, again, go); again.onclick = () => fin(true); go.onclick = () => fin(false); el.append(b); (won ? go : again).focus();
     });
   }
