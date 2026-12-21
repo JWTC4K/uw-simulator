@@ -2,6 +2,9 @@
 import { btn, h } from './dom';
 
 const NEWS: [string, string, string][] = [
+  ['husk', 'Bring Back Husk', 'New co-op mission. Find the red WSU paint on campus. Ships take Husk to Pullman.'],
+  ['drop', 'The drop', 'Dive through a storm with jets, helicopters and flying buses, and blast the ships on the way down.'],
+  ['suits', 'Husky suits', 'Jet boots and repulsors. Find Husk, carry him home, and catch him if a friend is hit.'],
   ['jobs', 'Campus jobs', 'Real shop fronts on the Ave. Get paid, level up, unlock better shifts.'],
   ['kitchens', 'Co-op kitchens', 'Burgers and pizza with up to four cooks in one kitchen.'],
   ['shifts', 'Odd shifts', 'Mascot, dentist to a giant, goose talks, space pizza and more.'],
