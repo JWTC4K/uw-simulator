@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { Missions, KINDS, MAX_TEAM, GUBBY, CUPS, TRAY, DRY_MS, REACH, WELLS, SCOPE, INTRO_MS, OUTRO_MS, RANGE, LIVES, TARGETS, NEED, NEED_BOSS, SCENE, rocks, rockAt, tough, votes, cleanMission, cleanBeam } from '../server/mission.js';
 import { WALLS, HP, shipsIn, shipAt } from '../server/wsu.js';
+/** Where each mission starts. A player starting one again stands there too. */
+const home = (M, k) => k === 'gubby' ? [GUBBY.x, 40, GUBBY.z] : k === 'rainier' ? [SCOPE.x, 60, SCOPE.z] : [WALLS[M.m.wall].x, 30, WALLS[M.m.wall].z];
 
 // The campus ticks 12 times a second on a whole-millisecond clock, so one tick is 83 or 84 ms.
 const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647, TICK = 84, T0 = 1e6, land = r => r.at + r.fly;
@@ -112,9 +114,9 @@ for (const [shoots, why] of [[() => false, 'nobody fires'], [(i, r) => r.k !== 1
   assert.equal(op(M, 'a', 'gubby', { op: 'join' }, G, t), false, 'already in'); assert.equal(op(M, 'a', 'gubby', { op: 'dance' }, G, t), false, 'no such thing');
   for (let i = 1; i < MAX_TEAM; i++) assert.ok(M.op('p' + i, 'P' + i, { k: 'gubby', op: 'join' }, null, t + i), 'from anywhere'); assert.equal(g.team.length, MAX_TEAM); assert.deepEqual(g.team.at(-1), { id: 'p29', name: 'P29', c: 0 });
   assert.equal(op(M, 'z', 'gubby', { op: 'join' }, G, t), false, 'full'); assert.ok(op(M, 'p5', 'gubby', { op: 'leave' }, null, t)); assert.deepEqual(g.team.map(p => p.id), ['a', ...Array.from({ length: MAX_TEAM - 1 }, (_, i) => 'p' + (i + 1))].filter(id => id !== 'p5')); assert.ok(op(M, 'z', 'gubby', { op: 'join' }, G, t), 'room again'); assert.equal(M.has('p5'), null);
-  assert.ok(op(M, 'b', 'rainier', { op: 'start', again: true }, null, t), 'again starts from anywhere'); assert.equal(op(M, 'z', 'rainier', { op: 'join' }, null, t), false, 'z is with Gubby');
+  assert.ok(op(M, 'b', 'rainier', { op: 'start', again: true }, home(M, 'rainier'), t), 'a second mission at the same time'); assert.equal(op(M, 'z', 'rainier', { op: 'join' }, null, t), false, 'z is with Gubby');
   assert.equal(M.drop('nobody', t), false); for (const p of [...g.team]) assert.ok(M.drop(p.id, t)); assert.equal(M.m.gubby, null, 'the last one out ends it'); assert.equal(M.m.rainier.team[0].id, 'b');
-  assert.ok(op(M, 'a', 'gubby', { op: 'start', again: true }, null, t)); assert.equal(M.m.gubby.no, 1, 'counting starts over once a mission is gone');
+  assert.ok(op(M, 'a', 'gubby', { op: 'start', again: true }, home(M, 'gubby'), t)); assert.equal(M.m.gubby.no, 1, 'counting starts over once a mission is gone');
   assert.ok(op(M, 'b', 'rainier', { op: 'leave' }, null, t)); assert.equal(M.m.rainier, null, 'also in the opening'); assert.equal(op(M, 'b', 'rainier', { op: 'leave' }, null, t), false); }
 
 // Gubby's rules: a fountain in reach and room on the tray; TRAY cups, then dry for DRY_MS from the cup that emptied it; spill 1 to TRAY; give within REACH + 1; 20 cups win and more are lost; a finished run can be started over by someone else
@@ -133,7 +135,7 @@ for (const [shoots, why] of [[() => false, 'nobody fires'], [(i, r) => r.k !== 1
   for (let i = 0; i < TRAY; i++) assert.ok(f('a', t, 0, [WELLS[0].x, 40, WELLS[0].z])); for (let i = 0; i < 2; i++) assert.ok(f('b', t, 4, [WELLS[4].x, 40, WELLS[4].z]));
   assert.ok(give('a', t + 5)); assert.deepEqual([g.cups, c(), g.phase, g.at], [CUPS, [0, 2], 'win', t + 5], 'one cup too many is lost');
   assert.equal(f('b', t + 6, 4, [WELLS[4].x, 40, WELLS[4].z]), false, 'no filling after the win'); assert.equal(spill('b', 1), false, 'or spilling'); assert.equal(give('b', t + 6), false, 'or giving'); assert.deepEqual(c(), [0, 2]);
-  assert.equal(op(M, 'a', 'gubby', { op: 'start', again: true }, null, t + 6), false, 'a is still in it'); assert.ok(op(M, 'c', 'gubby', { op: 'start', again: true }, null, t + 6), 'someone else starts over in the win scene');
+  assert.equal(op(M, 'a', 'gubby', { op: 'start', again: true }, home(M, 'gubby'), t + 6), false, 'a is still in it'); assert.ok(op(M, 'c', 'gubby', { op: 'start', again: true }, home(M, 'gubby'), t + 6), 'someone else starts over in the win scene');
   assert.deepEqual([M.m.gubby.no, M.m.gubby.by, M.m.gubby.team.length, M.m.gubby.cups], [2, 'c', 1, 0]); assert.equal(M.has('a'), null); }
 
 /** A Rainier with n players that is running: z(id, r, ms, now) zaps rock r from 100 m above where it is. */
@@ -167,22 +169,22 @@ function rain(n, t = T0) {
 { const { M, R } = rain(1); assert.ok(M.tick(R.runAt + 400000)); const k0 = M.plan.filter(r => r.k === 0)[LIVES - 1]; // everything lands at once: the eruption ends with the fifth hit on Suzzallo and the rest stay in the air
   assert.deepEqual([R.phase, R.hit, R.at, R.hp], ['lose', 0, R.runAt + 400000, [0, 2, 3]]); assert.deepEqual(Object.keys(R.gone).map(Number), M.plan.filter(r => r.id <= k0.id).map(r => r.id));
   assert.equal(op(M, 'zz', 'rainier', { op: 'join' }, null, R.at), false, 'nobody joins a lost cause'); assert.equal(op(M, 'a', 'rainier', { op: 'skip' }, null, R.at), false, 'losing is not a scene');
-  assert.ok(op(M, 'b', 'rainier', { op: 'start', again: true }, null, R.at + 1)); assert.equal(M.m.rainier.no, 2, 'someone else can start over meanwhile'); assert.deepEqual(M.plan, rocks(M.m.rainier.seed)); assert.equal(M.m.rainier.phase, 'intro'); }
+  assert.ok(op(M, 'b', 'rainier', { op: 'start', again: true }, home(M, 'rainier'), R.at + 1)); assert.equal(M.m.rainier.no, 2, 'someone else can start over meanwhile'); assert.deepEqual(M.plan, rocks(M.m.rainier.seed)); assert.equal(M.m.rainier.phase, 'intro'); }
 { const { M, R } = rain(1); for (const r of M.plan) R.gone[r.id] = 1; assert.ok(M.tick(R.runAt + 5)); assert.deepEqual([R.phase, R.at], ['win', R.runAt + 5]); // all down: won at the next tick, then OUTRO_MS
   assert.equal(M.tick(R.at + OUTRO_MS), false); assert.ok(M.tick(R.at + OUTRO_MS + 1)); assert.equal(M.m.rainier, null); }
 
 // skipping scenes: only the opening and the win scene, and someone who leaves no longer counts, so their leaving can end a scene
 { assert.deepEqual(SCENE, { gubby: ['win'], rainier: ['intro', 'win'], wsu: ['abduct', 'brief', 'win'] });
-  const M = new Missions(), t = T0, s = id => op(M, id, 'rainier', { op: 'skip' }, null, t + 100); assert.ok(op(M, 'a', 'rainier', { op: 'start', again: true }, null, t)); for (const id of ['b', 'c', 'd']) op(M, id, 'rainier', { op: 'join' }, null, t);
+  const M = new Missions(), t = T0, s = id => op(M, id, 'rainier', { op: 'skip' }, null, t + 100); assert.ok(op(M, 'a', 'rainier', { op: 'start', again: true }, home(M, 'rainier'), t)); for (const id of ['b', 'c', 'd']) op(M, id, 'rainier', { op: 'join' }, null, t);
   assert.ok(s('a')); assert.equal(s('a'), false, 'one vote each'); assert.ok(s('b')); assert.equal(M.m.rainier.phase, 'intro', `${votes(4)} of 4 needed`); assert.ok(op(M, 'c', 'rainier', { op: 'leave' }, null, t + 200));
   assert.deepEqual([M.m.rainier.phase, M.m.rainier.runAt], ['run', t + 200], 'two of three is enough: the rocks start now'); assert.ok(M.m.rainier.team.every(p => !p.skip), 'the votes start over'); assert.equal(s('d'), false, 'the run is not a scene');
-  const N = new Missions(); assert.ok(op(N, 'a', 'gubby', { op: 'start', again: true }, null, t)); op(N, 'b', 'gubby', { op: 'join' }, null, t); op(N, 'c', 'gubby', { op: 'join' }, null, t); N.m.gubby.phase = 'win'; N.m.gubby.at = t;
+  const N = new Missions(); assert.ok(op(N, 'a', 'gubby', { op: 'start', again: true }, home(N, 'gubby'), t)); op(N, 'b', 'gubby', { op: 'join' }, null, t); op(N, 'c', 'gubby', { op: 'join' }, null, t); N.m.gubby.phase = 'win'; N.m.gubby.at = t;
   assert.ok(op(N, 'a', 'gubby', { op: 'skip' }, null, t)); assert.ok(N.drop('b', t)); assert.equal(N.m.gubby.phase, 'win', '1 of 2'); assert.ok(N.drop('c', t)); assert.equal(N.m.gubby, null, '1 of 1: over');
-  assert.ok(op(N, 'a', 'gubby', { op: 'start', again: true }, null, t)); N.m.gubby.phase = 'win'; N.m.gubby.at = t; assert.ok(N.drop('a', t)); assert.deepEqual([N.m.gubby?.phase, N.m.gubby?.team], ['win', []], 'the win scene plays on when the last one leaves');
+  assert.ok(op(N, 'a', 'gubby', { op: 'start', again: true }, home(N, 'gubby'), t)); N.m.gubby.phase = 'win'; N.m.gubby.at = t; assert.ok(N.drop('a', t)); assert.deepEqual([N.m.gubby?.phase, N.m.gubby?.team], ['win', []], 'the win scene plays on when the last one leaves');
   assert.ok(N.tick(t + OUTRO_MS + 4001)); assert.equal(N.m.gubby, null);
-  assert.ok(op(N, 'a', 'rainier', { op: 'start', again: true }, null, t)); N.m.rainier.phase = 'win'; N.m.rainier.at = t; assert.ok(N.drop('a', t)); assert.equal(N.m.rainier?.phase, 'win', 'Rainier too'); assert.ok(N.tick(t + OUTRO_MS + 1)); assert.equal(N.m.rainier, null);
-  assert.ok(op(N, 'a', 'rainier', { op: 'start', again: true }, null, t)); N.m.rainier.phase = 'win'; assert.ok(op(N, 'a', 'rainier', { op: 'skip' }, null, t)); assert.equal(N.m.rainier, null, 'skipping the win scene ends it');
-  assert.ok(op(N, 'a', 'rainier', { op: 'start', again: true }, null, t)); N.m.rainier.phase = 'lose'; N.m.rainier.at = t; assert.ok(N.drop('a', t)); assert.equal(N.m.rainier, null, 'a lost one ends with the last player'); }
+  assert.ok(op(N, 'a', 'rainier', { op: 'start', again: true }, home(N, 'rainier'), t)); N.m.rainier.phase = 'win'; N.m.rainier.at = t; assert.ok(N.drop('a', t)); assert.equal(N.m.rainier?.phase, 'win', 'Rainier too'); assert.ok(N.tick(t + OUTRO_MS + 1)); assert.equal(N.m.rainier, null);
+  assert.ok(op(N, 'a', 'rainier', { op: 'start', again: true }, home(N, 'rainier'), t)); N.m.rainier.phase = 'win'; assert.ok(op(N, 'a', 'rainier', { op: 'skip' }, null, t)); assert.equal(N.m.rainier, null, 'skipping the win scene ends it');
+  assert.ok(op(N, 'a', 'rainier', { op: 'start', again: true }, home(N, 'rainier'), t)); N.m.rainier.phase = 'lose'; N.m.rainier.at = t; assert.ok(N.drop('a', t)); assert.equal(N.m.rainier, null, 'a lost one ends with the last player'); }
 
 // Bring Back Husk goes through the same calls (its rules are in wsu.mjs): seeds differ, a newcomer gets a fresh suit, the scenes changing reach the campus, a ship hit but not down is sent with the next tick, and the paint moves to another wall
 { const M = new Missions(), w = WALLS[M.m.wall]; let t = T0, ch = false; assert.ok(op(M, 'a', 'wsu', { op: 'start' }, [w.x, 30, w.z], t)); assert.ok(op(M, 'b', 'wsu', { op: 'join' }, null, t));
@@ -190,9 +192,9 @@ function rain(n, t = T0) {
   for (let i = 0; i < 9000 && M.m.wsu.phase !== 'drop'; i++) { t += 100; ch = M.tick(t); } assert.equal(M.m.wsu.phase, 'drop'); assert.ok(ch, 'the campus hears when a scene ends');
   for (let i = 0; i < 600 && !M.dirty; i++) { t += 100; M.tick(t); const s = M.m.wsu, at = (t - s.runAt) / 1000; for (const id of shipsIn('drop', at + .3, s.husk)) { const p = shipAt(s.seed, id, 'drop', at, s.husk, t); if (p) assert.equal(op(M, 'a', 'wsu', { op: 'zap', r: id, ms: 1 }, p, t), false); } }
   assert.ok(M.dirty, 'a ship was hit'); assert.ok(M.tick(t), 'and that is sent with the next tick'); assert.equal(M.dirty, false);
-  const seeds = new Set(), first = new Set(), next = WALLS.map(() => new Set()); for (let i = 0; i < 400; i++) { const N = new Missions(); first.add(N.m.wall); assert.ok(op(N, 'a', 'gubby', { op: 'start', again: true }, null, t)); seeds.add(N.m.gubby.seed); }
+  const seeds = new Set(), first = new Set(), next = WALLS.map(() => new Set()); for (let i = 0; i < 400; i++) { const N = new Missions(); first.add(N.m.wall); assert.ok(op(N, 'a', 'gubby', { op: 'start', again: true }, home(N, 'gubby'), t)); seeds.add(N.m.gubby.seed); }
   assert.ok(seeds.size > 390, 'every start has its own seed'); assert.deepEqual([...first].sort(), WALLS.map((_, i) => i), 'the paint starts on any wall');
-  const P = new Missions(); for (let i = 0; i < 2000; i++) { const was = P.m.wall; assert.ok(op(P, 'c', 'wsu', { op: 'start', again: true }, null, t)); assert.ok(op(P, 'c', 'wsu', { op: 'leave' }, null, t)); assert.equal(P.m.wsu, null); next[was].add(P.m.wall); }
+  const P = new Missions(); for (let i = 0; i < 2000; i++) { const was = P.m.wall; assert.ok(op(P, 'c', 'wsu', { op: 'start', again: true }, home(P, 'wsu'), t)); assert.ok(op(P, 'c', 'wsu', { op: 'leave' }, null, t)); assert.equal(P.m.wsu, null); next[was].add(P.m.wall); }
   next.forEach((s, w) => assert.deepEqual([...s].sort(), WALLS.map((_, i) => i).filter(i => i !== w), 'from wall ' + w + ' to any other')); }
 
 // what the server keeps of a message: whole numbers below 60000 for fountains and rocks, any finite number below 60000 for amounts, true or false for again
