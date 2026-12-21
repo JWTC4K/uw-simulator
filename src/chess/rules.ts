@@ -82,10 +82,10 @@ const PST = [0, 1].map(eg => Array.from({ length: 7 }, (_, p) => Int16Array.from
   if (s & 136) return 0; const f = s & 7, r = s >> 4, cf = 3.5 - Math.abs(f - 3.5), cr = 3.5 - Math.abs(r - 3.5), c = cf + cr;
   return p === P ? eg ? [0, 4, 8, 18, 34, 60, 95, 0][r] : [0, 0, 4, 10, 16, 26, 45, 0][r] + (f > 2 && f < 5 ? [0, -14, 8, 18, 22, 14, 0, 0][r] : 0) + (r === 1 && (f > 4 || f < 3) ? 6 : 0) : p === N ? c * 8 - 32 - (r === 0 ? 8 : 0) : p === B ? c * 4 - 12 - (r === 0 ? 10 : 0) + (f === 1 && r === 1 || f === 6 && r === 1 ? 10 : 0) : p === R ? (r === 6 ? 18 : 0) + (r === 0 && f > 2 && f < 6 ? 6 : 0) : p === Q ? c * (eg ? 5 : 1.5) - 6 : p === K ? eg ? c * 9 - 28 : -r * 16 - (r === 0 && (f < 3 || f > 5) ? -26 : 0) - cf * 5 : 0;
 })));
-export interface Level { /** Deepest search in plies. */ depth: number; ms: number; /** Random error on every move, in hundredths of a pawn. */ noise: number; /** Chance to overlook the reply altogether. */ slip: number }
+export interface Level { /** Deepest search in plies. */ depth: number; ms: number; /** Most positions to search, for tests that must play the same on every computer. The game leaves it out. */ nodes?: number; /** Random error on every move, in hundredths of a pawn. */ noise: number; /** Chance to overlook the reply altogether. */ slip: number }
 const TN = 1 << 17;
 export class Brain {
-  private k0 = new Int32Array(TN); private k1 = new Int32Array(TN); private mvs = new Int32Array(TN); private sc = new Int16Array(TN); private inf = new Uint8Array(TN); private hist = new Int32Array(128 * 128); private kill = new Int32Array(128); private stop = 0; private out = false; nodes = 0; private g!: Chess;
+  private k0 = new Int32Array(TN); private k1 = new Int32Array(TN); private mvs = new Int32Array(TN); private sc = new Int16Array(TN); private inf = new Uint8Array(TN); private hist = new Int32Array(128 * 128); private kill = new Int32Array(128); private stop = 0; private max = 0; private out = false; nodes = 0; private g!: Chess;
   /** Score for the side to move. */
   eval(g = this.g): number {
     const b = g.b; let mg = 0, eg = 0, ph = 0, wb = 0, bb = 0; const pf = [new Int8Array(8), new Int8Array(8)];
@@ -95,11 +95,11 @@ export class Brain {
   }
   private order(L: number[], tt: number, ply: number) { const b = this.g.b, v = L.map(m => m === tt ? 1e9 : kind(m) === 1 ? 1e6 + VAL[Math.abs(b[to(m)])] * 10 - VAL[Math.abs(b[from(m)])] : promo(m) ? 9e5 : kind(m) === 3 ? 1e6 : m === this.kill[ply] ? 8e5 : this.hist[(m & 16383)]), ix = L.map((_, i) => i).sort((x, y) => v[y] - v[x]); return ix.map(i => L[i]); }
   private quiet(a: number, z: number, ply: number): number {
-    if ((++this.nodes & 1023) === 0 && performance.now() > this.stop) this.out = true; if (this.out) return 0; const g = this.g, e = this.eval(); if (e >= z) return e; if (e > a) a = e; if (ply > 40) return e;
+    if ((++this.nodes & 1023) === 0 && (performance.now() > this.stop || this.nodes >= this.max)) this.out = true; if (this.out) return 0; const g = this.g, e = this.eval(); if (e >= z) return e; if (e > a) a = e; if (ply > 40) return e;
     for (const m of this.order(g.pseudo(true), 0, 127)) { if (!promo(m) && e + VAL[Math.abs(g.b[to(m)])] + 180 < a) continue; if (!g.play(m)) continue; const s = -this.quiet(-z, -a, ply + 1); g.undo(); if (this.out) return 0; if (s >= z) return s; if (s > a) a = s; } return a;
   }
   private search(d: number, a: number, z: number, ply: number, nul = true): number {
-    const g = this.g; if (ply && (g.half >= 100 || g.reps() > 1 || g.dead())) return 0; const ch = g.check; if (ch) d++; if (d <= 0) return this.quiet(a, z, ply); if ((++this.nodes & 1023) === 0 && performance.now() > this.stop) this.out = true; if (this.out) return 0; if (ply > 90) return this.eval();
+    const g = this.g; if (ply && (g.half >= 100 || g.reps() > 1 || g.dead())) return 0; const ch = g.check; if (ch) d++; if (d <= 0) return this.quiet(a, z, ply); if ((++this.nodes & 1023) === 0 && (performance.now() > this.stop || this.nodes >= this.max)) this.out = true; if (this.out) return 0; if (ply > 90) return this.eval();
     const i = g.h0 & TN - 1, has = this.k0[i] === g.h0 && this.k1[i] === g.h1, tt = has ? this.mvs[i] : 0; if (has && ply && (this.inf[i] >> 2) >= d) { let s = this.sc[i]; if (s > MATE - 200) s -= ply; else if (s < 200 - MATE) s += ply; const f = this.inf[i] & 3; if (!f || f === 1 && s >= z || f === 2 && s <= a) return s; }
     if (nul && !ch && d > 2 && ply && Math.abs(z) < MATE - 200) { let big = false; for (let s = 0; s < 128 && !big; s++) if (!(s & 136) && g.b[s] * g.turn > 1 && g.b[s] * g.turn < 6) big = true; if (big && this.eval() >= z) { g.pass(); const s = -this.search(d - 3, -z, 1 - z, ply + 1, false); g.unpass(); if (this.out) return 0; if (s >= z) return s; } }
     let best = -INF, bm = 0, n = 0; const a0 = a;
@@ -111,7 +111,7 @@ export class Brain {
   }
   /** Picks a move. Weak levels score each move with an error, so they lose pieces the way people do. */
   think(g: Chess, lv: Level, rnd: () => number = Math.random): { m: number; s: number; d: number } {
-    this.g = g; this.nodes = 0; this.out = false; this.hist.fill(0); this.kill.fill(0); this.stop = performance.now() + lv.ms; let L = g.legal(); if (!L.length) return { m: 0, s: 0, d: 0 }; let best = L[0], bs = 0, dd = 0; const noisy = lv.noise > 0;
+    this.g = g; this.nodes = 0; this.out = false; this.hist.fill(0); this.kill.fill(0); this.stop = performance.now() + lv.ms; this.max = lv.nodes ?? Infinity; let L = g.legal(); if (!L.length) return { m: 0, s: 0, d: 0 }; let best = L[0], bs = 0, dd = 0; const noisy = lv.noise > 0;
     for (let d = 1; d <= lv.depth; d++) {
       let a = -INF; const R: [number, number][] = []; for (const m of L) { g.play(m); let s = noisy || !R.length ? -this.search(d - 1, -INF, INF, 1) : -this.search(d - 1, -a - 1, -a, 1); if (!noisy && R.length && s > a && !this.out) s = -this.search(d - 1, -INF, -a, 1); g.undo(); if (this.out) break; R.push([m, s]); if (s > a) a = s; }
       if (this.out && R.length < L.length) { if (!noisy && R.length && R[0][0] === best) { for (const [m, s] of R) if (s > bs) { bs = s; best = m; } } break; } // a half-finished round counts only once the old best move is in it
