@@ -1,0 +1,5 @@
+.bin/
+server.log
+toxiproxy.log
+results-*.json
+browsers-*/
