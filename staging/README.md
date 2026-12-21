@@ -12,7 +12,7 @@ Then in the **Ports** tab: right-click port **3000** -> Port Visibility -> **Pub
 (`https://<codespace>-3000.app.github.dev`). Leave the Codespace tab open during the run, or it stops after 30 idle minutes.
 
 Other commands: `bash staging/stage.sh net good|bad|awful` (network: none / 150±80 ms lag / lag plus 3% of connections cut),
-`bash staging/stage.sh status`, `bash staging/stage.sh stop`. Settings at start: `MAX=200 GRACE=5000 TRUST_PROXY=2`.
+`bash staging/stage.sh status`, `bash staging/stage.sh stop`. Settings at start: `MAX=200 GRACE=5000 TRUST_PROXY=1`.
 
 ## 2. On the Mac (the players)
 
@@ -27,7 +27,7 @@ In a second terminal, at the same time (optional, real game tabs):
 Bots take about 6 to 10 minutes. Results print as they go and are saved to `staging/results-*.json`; the tabs save logs and screenshots to `staging/browsers-*/`.
 
 If the bot run stops at **address check**, the server is seeing the Codespace proxy's address instead of each bot's.
-Run `TRUST_PROXY=3 bash staging/stage.sh start` (then 1, then 4) in the Codespace and start the bots again.
+Run `TRUST_PROXY=2 bash staging/stage.sh start` (then 3) in the Codespace and start the bots again.
 
 ## What to look for
 
