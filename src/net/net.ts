@@ -13,6 +13,7 @@ import type { RaceState } from '../../server/race.js';
 import type { PalState } from '../../server/pals.js';
 import type { MissionOp, MissionState } from '../../server/mission.js';
 import type { RoyaleState, Sab } from '../../server/royale.js';
+import { rejoin } from '../../server/rejoin.js';
 
 export interface Info { pid: string; slot: number; name: string; look: Look; on: boolean }
 interface Seat { ok: true; code: string; open: boolean; pid: string; token: string; name: string; max: number; tick: number; now: number; voice?: boolean; ice: RTCIceServer[]; members: Info[]; snap: ArrayBuffer; race: RaceState; pizza?: Run[]; barber?: Chair[]; kits?: KitchenRow[]; foot?: FootState | null; pals?: PalState; mis?: MissionState; mode?: 'hang' | 'royale'; roy?: RoyaleState | null }
@@ -28,7 +29,7 @@ export class Net {
   sock?: Socket; /** Seated on a shared campus. */ on = false; /** Seated, but the line is down. */ lost = false; pid = ''; code = ''; open = true; max = 24; name = ''; ping = 0; voice = false; ice: RTCIceServer[] = []; members = new Map<string, Info>(); /** The barbershop chairs, as last heard. */ barber: Chair[] = []; /** 'royale' on a UW Royale campus. */ mode: 'hang' | 'royale' = 'hang'; /** The UW Royale match there, as last heard. */ roy: RoyaleState | null = null; /** Place in line, 0 when not waiting. */ queue = 0; giveUp = () => { };
   /** Bob and Husk as last heard, for when they load after the seat was taken. */ pals: PalState | null = null; /** Side missions as last heard, for the same reason. */ mis: MissionState | null = null;
   /** Races, pizza runs, the football match and the kitchens as last heard. The seat is taken while the game is still loading, so whatever arrives before those exist is kept here and handed over by caughtUp(). */ private held: { race?: RaceState; runs?: Run[]; foot?: FootState | null; kits?: KitchenRow[] } = {};
-  private skew = 0; private skewSet = false; private every = 1 / 12; private sendT = 0; private pingT = 0; private still = 0; private last = ''; private poseT = 0; private token = ''; private waiting?: (s: Seat) => void; private onQueue?: (pos: number) => void;
+  private skew = 0; private skewSet = false; private every = 1 / 12; private sendT = 0; private pingT = 0; private still = 0; private last = ''; private poseT = 0; private token = ''; private waiting?: (s: Seat) => void; /** In a line that a reconnect put us in: losing the line asks for a place again on the next connect. */ private again = false; private onQueue?: (pos: number) => void;
   /** The server's clock in ms. */
   now() { return Date.now() + this.skew; }
   /** A link such as /ABCD, or ?join=ABCD, asks for a certain campus. */
@@ -36,23 +37,25 @@ export class Net {
   link() { return `${HOST || location.origin}/${this.code}`; }
   private dial(): Promise<boolean> {
     if (this.sock?.connected) return Promise.resolve(true); if (!this.sock) { this.sock = io(HOST || undefined, { transports: ['websocket', 'polling'], reconnectionDelay: 600, reconnectionDelayMax: 4000, timeout: 8000 }); this.wire(this.sock); } else this.sock.connect();
-    const s = this.sock; return new Promise(ok => { let n = 0; const end = (r: boolean) => { s.off('connect', yes); s.off('connect_error', no); clearTimeout(t); if (!r && !this.on) s.disconnect(); ok(r); }, yes = () => end(true), no = () => { if (++n > 1) end(false); }, t = setTimeout(() => end(false), 9000); s.on('connect', yes); s.on('connect_error', no); });
+    const s = this.sock; return new Promise(ok => { let n = 0; const end = (r: boolean) => { s.off('connect', yes); s.off('connect_error', no); clearTimeout(t); if (!r && !this.on && !this.again) s.disconnect(); ok(r); }, yes = () => end(true), no = () => { if (++n > 1) end(false); }, t = setTimeout(() => end(false), 9000); s.on('connect', yes); s.on('connect_error', no); });
   }
   private ask<T>(ev: string, d?: unknown): Promise<T | No> { return new Promise(ok => { if (!this.sock?.connected) return ok({ ok: false, err: 'off' }); this.sock.timeout(6000).emit(ev, d, (e: unknown, r: T) => ok(e ? { ok: false, err: 'off' } : r)); }); }
   async servers(): Promise<{ list: Row[]; players: number } | null> { if (!await this.dial()) return null; const r = await this.ask<{ ok: true; list: Row[]; players: number }>('servers'); return r.ok ? r : null; }
   /** Asks for a seat. Resolves to null once seated, or to the reason why not. While in line, wait(position) is called and the promise stays open until a seat comes up. */
   async join(name: string, look: Look, want: Want = {}, wait?: (pos: number) => void): Promise<string | null> {
     if (!await this.dial()) return 'off'; const r = await this.ask<Seat>('join', { name, look, ...want, token: this.saved(want) }); if (r.ok) { this.seat(r); return null; } if (r.err !== 'queue') return r.err; if (this.on) this.drop();
-    this.queue = r.pos ?? 1; this.onQueue = wait; wait?.(this.queue); return new Promise(ok => { this.waiting = s => { this.waiting = undefined; this.queue = 0; this.seat(s); ok(null); }; this.giveUp = () => { this.waiting = undefined; this.queue = 0; this.sock?.emit('leave'); ok('left'); }; });
+    this.onQueue = wait; return new Promise(ok => this.wait(r.pos, ok));
   }
+  /** Stands in line at position pos; done(null) on getting a seat, done('left') on giving up. */
+  private wait(pos = 1, done?: (r: string | null) => void) { this.queue = pos; this.onQueue?.(pos); this.waiting = s => { this.waiting = undefined; this.queue = 0; this.seat(s); done?.(null); }; this.giveUp = () => { this.waiting = undefined; this.queue = 0; this.again = false; this.sock?.emit('leave'); G.ui?.netChanged(); done?.('left'); }; G.ui?.netChanged(); }
   /** Leaves for good and carries on alone. */
   leave() { this.sock?.emit('leave'); this.drop(); this.forget(); this.sock?.disconnect(); }
   /** Hangs up when no seat is held, so someone playing alone does not keep a line open. */
-  rest() { if (!this.on && !this.queue) this.sock?.disconnect(); }
+  rest() { if (!this.on && !this.queue && !this.again) this.sock?.disconnect(); }
   private saved(w: Want) { if (w.make) return undefined; try { const s = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as { t: string; c: string } | null; return s && (!w.code || w.code === s.c) ? s.t : undefined; } catch { return undefined; } }
   private forget() { this.token = ''; try { sessionStorage.removeItem(KEY); } catch { /* storage blocked */ } }
   private seat(s: Seat) {
-    const moved = this.code !== s.code || this.pid !== s.pid; if (moved) { G.others?.clear(); G.voice?.reset(); } Object.assign(this, { on: true, lost: false, pid: s.pid, code: s.code, open: s.open, max: s.max, name: s.name, voice: !!s.voice, ice: s.voice ? s.ice : [], token: s.token, every: 1 / s.tick, last: '' }); this.sync(s.now, 0); try { sessionStorage.setItem(KEY, JSON.stringify({ t: s.token, c: s.code })); } catch { /* storage blocked: a reload gets a new seat */ }
+    this.waiting = undefined; this.queue = 0; this.again = false; const moved = this.code !== s.code || this.pid !== s.pid; if (moved) { G.others?.clear(); G.voice?.reset(); } Object.assign(this, { on: true, lost: false, pid: s.pid, code: s.code, open: s.open, max: s.max, name: s.name, voice: !!s.voice, ice: s.voice ? s.ice : [], token: s.token, every: 1 / s.tick, last: '' }); this.sync(s.now, 0); try { sessionStorage.setItem(KEY, JSON.stringify({ t: s.token, c: s.code })); } catch { /* storage blocked: a reload gets a new seat */ }
     this.members = new Map(s.members.map(m => [m.pid, m])); G.others?.sync(); this.snap(s.snap); this.held = { race: s.race, runs: s.pizza, foot: s.foot, kits: s.kits }; this.caughtUp(); this.barber = s.barber ?? []; G.barber?.sync({ ch: this.barber }); this.pals = s.pals ?? null; G.pals?.sync(this.pals); this.mis = s.mis ?? null; G.mission?.sync(this.mis); this.mode = s.mode ?? 'hang'; this.roy = s.roy ?? null; if (G.royale) { if (this.mode === 'royale' && !G.royale.on && G.playing) G.royale.begin('online'); else G.royale.sync(this.roy); } G.ui?.netChanged(); if (G.playing) G.game.weather();
   }
   /** Gives the game the state it may have missed while loading. */
@@ -60,12 +63,17 @@ export class Net {
   private drop() { G.duel?.lost(); this.on = this.lost = false; this.code = this.pid = ''; this.members.clear(); G.others?.clear(); G.voice?.reset(); G.race?.sync(null); G.pizza?.sync(null); G.barber?.sync(null); G.foot?.sync(null); G.kitchen?.reset([]); G.pals?.sync(null); this.mis = null; G.mission?.sync(null); this.mode = 'hang'; this.roy = null; G.royale?.sync(null); G.ui?.netChanged(); }
   private sync(now: number, rtt: number) { const k = now + rtt / 2 - Date.now(); this.skew = this.skewSet ? this.skew + (k - this.skew) * .3 : k; this.skewSet = true; }
   private wire(s: Socket) {
-    s.on('disconnect', () => { if (this.waiting) this.giveUp(); if (!this.on) return; this.lost = true; G.duel?.lost(); G.ui?.toast('Connection lost. Getting your seat back…', 'warn'); G.ui?.netChanged(); });
+    s.on('disconnect', () => { if (this.again) { this.waiting = undefined; G.ui?.toast('Connection lost. Getting back in line…', 'warn'); } else if (this.waiting) this.giveUp(); if (!this.on) return; this.lost = true; G.duel?.lost(); G.ui?.toast('Connection lost. Getting your seat back…', 'warn'); G.ui?.netChanged(); });
     s.on('connect', async () => {
-      if (!this.lost) return; const go = (code?: string) => this.ask<Seat>('join', { name: G.s.name, look: G.s.look, token: this.token || undefined, code }); let r = await go(this.code); if (!r.ok && (r.err === 'none' || r.err === 'full')) r = await go();
-      if (r.ok) { this.seat(r); G.ui?.toast('You are back.'); } else if (r.err === 'queue') { this.waiting = q => { this.waiting = undefined; this.queue = 0; this.seat(q); }; G.ui?.toast('The game is full. You are in line for a seat.', 'warn'); }
+      // lost: a seat to claim back. again: a place in line to ask for again, with no seat or code left to claim.
+      if (!this.lost && !this.again) return; const r = await rejoin(code => this.ask<Seat>('join', { name: G.s.name, look: G.s.look, token: this.token || undefined, code }), this.again ? '' : this.code); if (!this.lost && !this.again) return;
+      if (r.ok) { const same = this.lost && r.code === this.code; this.seat(r); G.ui?.toast(same ? 'You are back.' : 'You are back, on another campus.'); return; }
+      // The line dropped again before the answer: keep the claim and try on the next connect.
+      if (r.err === 'off' && !s.connected) return;
+      // The old seat is gone for good, so stop showing "Reconnecting" and carry on alone; in line, the next free seat brings the player back.
+      this.forget(); this.drop(); this.again = false; if (r.err === 'queue') { this.onQueue = undefined; this.wait(r.pos); this.again = true; G.ui?.toast(`The game is full. You are ${this.queue === 1 ? 'next' : `number ${this.queue}`} in line for a seat.`, 'warn'); } else { G.ui?.toast(`Could not get your seat back: ${why(r.err)}. Playing alone.`, 'warn'); this.rest(); }
     });
-    s.on('seat', (d: Seat) => this.waiting?.(d)); s.on('fix', (p: { x: number; y: number; z: number }) => { if (G.veh?.cur) G.veh.leave(true); G.player?.teleport(p.x, p.y, p.z); }); s.on('queue', (d: { pos: number }) => { this.queue = d.pos; this.onQueue?.(d.pos); });
+    s.on('seat', (d: Seat) => this.waiting?.(d)); s.on('fix', (p: { x: number; y: number; z: number }) => { if (G.veh?.cur) G.veh.leave(true); G.player?.teleport(p.x, p.y, p.z); }); s.on('queue', (d: { pos: number }) => { this.queue = d.pos; this.onQueue?.(d.pos); G.ui?.netChanged(); });
     s.on('bye', (d: { why: string }) => { if (d.why === 'restart') { G.ui?.toast('Server restarting', 'warn'); return; } this.forget(); this.drop(); G.ui?.toast(d.why === 'idle' ? 'Removed for inactivity' : d.why === 'cheat' ? 'Removed: movement the game does not allow' : 'Joined from another window', 'warn'); s.disconnect(); });
     s.on('in', (m: Info) => { const was = this.members.get(m.pid); this.members.set(m.pid, m); G.others?.sync(); if (!was) G.ui?.say(null, `${m.name} is here.`); G.ui?.netChanged(); });
     s.on('off', (d: { pid: string }) => { const m = this.members.get(d.pid); if (m) { m.on = false; G.others?.sync(); G.voice?.gone(d.pid); G.ui?.netChanged(); } });
