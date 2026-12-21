@@ -43,9 +43,9 @@ export class Football {
   /** A late player takes over the most wanted place nobody plays yet. */
   place(id) { const g = this.g, i = [...(JOBS[g.wish[id]] ?? []), 8, 9, 7, 5, 10, 6, 3, 4, 1, 2, 0].find(i => !g.men[i].who); if (i !== undefined) { g.men[i].who = id; g.men[i].in = [0, 0, 0]; } }
   quit(id) { const g = this.g; if (!g || !this.has(id)) return false; g.bench = g.bench.filter(q => q !== id); if (g.crew.includes(id)) { g.crew = g.crew.filter(q => q !== id); const m = g.men.find(q => q.who === id); if (m) m.who = ''; delete g.wish[id]; delete g.votes[id]; const n = g.bench.shift(); if (n) { g.crew.push(n); if (g.ph !== 'lobby') this.place(n); } } if (g.cap === id) g.cap = g.crew[0]; if (!g.crew.length) this.g = null; this.dirty = true; return true; }
-  wish(id, p) { const g = this.g; if (g?.ph !== 'lobby' || !g.crew.includes(id) || !Object.hasOwn(JOBS, p)) return false; g.wish[id] = p; this.dirty = true; return true; }
+  wish(id, p) { const g = this.g; if (g?.ph !== 'lobby' || !g.crew.includes(id) || typeof p !== 'string' || !Object.hasOwn(JOBS, p)) return false; g.wish[id] = p; this.dirty = true; return true; }
   /** One vote per person and position. */
-  vote(id, p, who) { const g = this.g; if (g?.ph !== 'lobby' || !g.crew.includes(id) || !Object.hasOwn(JOBS, p) || g.wish[who] !== p) return false; (g.votes[id] ??= {})[p] = who; this.dirty = true; return true; }
+  vote(id, p, who) { const g = this.g; if (g?.ph !== 'lobby' || !g.crew.includes(id) || typeof p !== 'string' || !Object.hasOwn(JOBS, p) || typeof who !== 'string' || g.wish[who] !== p) return false; (g.votes[id] ??= {})[p] = who; this.dirty = true; return true; }
   count(p, who) { return Object.values(this.g.votes).filter(v => v[p] === who).length; }
   /** Most votes gets the place; on a tie, whoever came first. Everyone left over gets the next best. */
   assign() { const g = this.g, left = []; for (const p of Object.keys(JOBS)) { const L = g.crew.filter(c => g.wish[c] === p).sort((a, b) => this.count(p, b) - this.count(p, a) || g.crew.indexOf(a) - g.crew.indexOf(b)); for (const [k, c] of L.entries()) if (k < JOBS[p].length) g.men[JOBS[p][k]].who = c; else left.push(c); } const free = [6, 8, 7, 9, 5, 10, 3, 4, 1, 2, 0].filter(i => !g.men[i].who); for (const c of [...g.crew.filter(c => !g.wish[c]), ...left]) g.men[free.shift()].who = c; }
@@ -55,7 +55,7 @@ export class Football {
   // ---- what players send
   input(id, x, y, sprint, now) { const m = this.g?.men[this.man(id)]; if (!m || !Number.isFinite(x) || !Number.isFinite(y)) return; const l = Math.max(1, hyp(x, y)); m.in = [x / l, y / l, sprint ? 1 : 0]; m.inAt = now; }
   /** Calls a play: the quarterback's job. */
-  pick(id, p) { const g = this.g; if (!g || g.ph !== 'huddle' || g.poss !== 0 || !Object.hasOwn(PLAYS, p) || this.caller() !== id) return false; this.call(p); return true; }
+  pick(id, p) { const g = this.g; if (!g || g.ph !== 'huddle' || g.poss !== 0 || typeof p !== 'string' || !Object.hasOwn(PLAYS, p) || this.caller() !== id) return false; this.call(p); return true; }
   /** The person who calls plays: the quarterback, or else the captain. */
   caller() { const g = this.g; return g.men[6].who || g.cap; }
   /** The one action button. What it does depends on the moment. */
