@@ -38,7 +38,7 @@ export function registerSockets(io, lobby, cfg) {
       }
       if (!m.state || q.readFloatLE(0) !== m.state.readFloatLE(0) || q.readFloatLE(8) !== m.state.readFloatLE(8)) m.activeAt = Date.now(); m.state = q; m.fresh = true;
     });
-    on('tp', 'tp', d => { const m = me(); if (m && isObj(d)) m.ref.teleport(Number(d.x), Number(d.y), Number(d.z), Date.now()); });
+    on('tp', 'tp', d => { const m = me(); if (m && isObj(d)) m.ref.teleport(d.x, d.y, d.z, Date.now()); });
     // Ragdolls, slips and cutscenes: the full pose goes to people close enough to see it, and is dropped when their line is busy.
     on('pz', 'pose', b => { const m = me(), q = cleanPose(b, Date.now()); if (!m || !q) return; const x = q.readFloatLE(8), z = q.readFloatLE(16); for (const o of here().members.values()) if (o !== m && o.socket && o.state && Math.hypot(o.state.readFloatLE(0) - x, o.state.readFloatLE(8) - z) < 150) o.socket.volatile.emit('pz', { from: m.pid, b: q }); });
     on('chat', 'chat', d => { const m = me(), t = cleanChat(d?.t); if (!m || !t) return; m.activeAt = Date.now(); here().emit('chat', { pid: m.pid, t }); });

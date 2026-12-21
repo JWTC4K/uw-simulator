@@ -153,6 +153,15 @@ await test('models are sent compressed, as models', {}, async ({ url }) => {
   for (const enc of ['br', 'gzip']) { const r = await fetch(`${url}/assets/chars/ss.glb`, { headers: { 'accept-encoding': enc } }); assert.equal(r.status, 200); assert.equal(r.headers.get('content-encoding'), enc); assert.equal(r.headers.get('content-type'), 'model/gltf-binary'); assert.equal(new TextDecoder().decode(new Uint8Array(await r.arrayBuffer()).subarray(0, 4)), 'glTF'); }
   const r = await fetch(`${url}/assets/chars/ss.glb`, { headers: { 'accept-encoding': 'identity' } }); assert.equal(r.headers.get('content-encoding'), null); assert.equal(r.headers.get('content-type'), 'model/gltf-binary');
 });
+await test('a list or an object where a name or a number belongs is refused, and nothing throws', { moveCheck: false, softCap: 4 }, async ({ join, S }) => {
+  const a = await join(), b = await join(), C = [...S.lobby.all.values()][0], odd = { toString: 1 }, fine = r => assert.notEqual(r.err, 'server', 'the server threw'), foot = d => ask(a.s, 'foot', d);
+  await foot({ op: 'open' }); await ask(b.s, 'foot', { op: 'join' }); for (const p of [['QB'], odd]) fine(await foot({ op: 'wish', p })); assert.equal(C.foot.g.wish[a.r.pid], undefined, 'a list is not a position');
+  await ask(b.s, 'foot', { op: 'wish', p: 'QB' }); for (const [p, who] of [[['QB'], b.r.pid], ['QB', [b.r.pid]], [odd, b.r.pid], ['QB', odd]]) fine(await foot({ op: 'vote', p, who })); assert.equal(C.foot.g.votes[a.r.pid], undefined, 'nor a vote');
+  await foot({ op: 'go' }); C.foot.g.t = 99; await wait(150); assert.equal(C.foot.g.ph, 'huddle'); const qb = C.foot.caller() === a.r.pid ? a : b, pick = p => ask(qb.s, 'foot', { op: 'pick', p });
+  for (const p of [['punt'], odd]) fine(await pick(p)); assert.equal(C.foot.g.play, '', 'nor a play'); await pick('punt'); assert.equal(C.foot.g.play, 'punt');
+  for (const place of [['burger'], odd]) fine(await ask(a.s, 'kit', { op: 'join', place })); assert.equal(C.kit.rooms.length, 0, 'nor a kitchen');
+  fine(await ask(a.s, 'mis', { k: odd, op: 'start' })); fine(await ask(a.s, 'tp', { x: odd, y: 0, z: 0 })); assert.equal(seat(S, a.r).ref.tp, null);
+});
 await test('floods from one connection are dropped', {}, async ({ dial }) => { const s = await dial(); let n = 0; for (let i = 0; i < 1200; i++) s.emit('ping2', null, () => n++); await wait(600); assert.ok(n > 0 && n <= 420, 'answered ' + n); });
 await test('an oversized message closes the connection', {}, async ({ dial }) => { const s = await dial(), gone = next(s, 'disconnect'); s.emit('chat', { t: 'x'.repeat(100000) }); await gone; });
 await test('one address cannot open connections without end', {}, async ({ url }) => { let ok = 0, no = 0; const L = []; for (let i = 0; i < 30; i++) { const s = io(url, { transports: ['websocket'], reconnection: false, forceNew: true }); L.push(s); s.on('connect', () => ok++); s.on('connect_error', () => no++); } await wait(800); L.forEach(s => s.disconnect()); assert.ok(ok <= 21 && no >= 9, `${ok} in, ${no} refused`); });

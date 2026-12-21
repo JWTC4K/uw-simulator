@@ -31,7 +31,7 @@ export class Kitchens {
   of(id) { return this.rooms.find(r => r.crew.includes(id)); }
   /** Into the kitchen of a place that still has room, also in the middle of a shift, or into a new one. */
   join(id, place) {
-    if (this.of(id) || !Object.hasOwn(PLACES, place)) return false; let r = this.rooms.find(q => q.place === place && q.ph !== 'over' && q.crew.length < MAX_CREW);
+    if (this.of(id) || typeof place !== 'string' || !Object.hasOwn(PLACES, place)) return false; let r = this.rooms.find(q => q.place === place && q.ph !== 'over' && q.crew.length < MAX_CREW);
     if (!r) this.rooms.push(r = { n: ++this.n, place, crew: [], ph: 'open', startAt: 0, endAt: 0, score: 0, served: 0, lost: 0, cells: [], hands: {}, orders: [], next: 0, oid: 0, ev: [], dirty: true, pos: {}, spread: 0, best: 1 });
     r.crew.push(id); r.hands[id] = null; r.best = Math.max(r.best, r.crew.length); r.pos[id] = this.spot(r, r.crew.length - 1); r.dirty = this.listed = true; return true;
   }

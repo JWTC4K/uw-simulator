@@ -37,7 +37,7 @@ export class Missions {
   has(id) { return KINDS.find(k => this.m[k]?.team.some(p => p.id === id)) ?? null; }
   /** One message from a player. Returns true when something changed, false when it was refused. */
   op(id, name, d, pos, now) {
-    const k = d.k, M = this.m[k]; if (!KINDS.includes(k)) return false; const me = M?.team.find(p => p.id === id), near = (x, z, r) => !!pos && Math.hypot(pos[0] - x, pos[2] - z) <= r;
+    const k = d.k; if (!KINDS.includes(k)) return false; const M = this.m[k], me = M?.team.find(p => p.id === id), near = (x, z, r) => !!pos && Math.hypot(pos[0] - x, pos[2] - z) <= r;
     if (d.op === 'start') {
       if (this.has(id) || M && M.phase !== 'win' && M.phase !== 'lose') return false; const at = k === 'gubby' ? GUBBY : k === 'wsu' ? WALLS[this.m.wall] : SCOPE; if (!d.again && !near(at.x, at.z, 14)) return false;
       const b = { k, by: name, seed: (Math.random() * 2 ** 31) | 0, team: [{ id, name, c: 0 }], at: now, no: (M?.no ?? 0) + 1 };
