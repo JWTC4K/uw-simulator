@@ -51,9 +51,10 @@ kbd{font:750 calc(14px*var(--k))/1 var(--disp);background:var(--gold);color:var(
 .more{text-align:right;color:#dcd3f3;font-size:calc(13px*var(--k))}
 /* paper panels */
 .veil{position:absolute;inset:0;background:rgba(17,10,34,.55);display:grid;place-items:center;pointer-events:auto}
-.paper{background:var(--paper);color:var(--ink);border-radius:6px;box-shadow:0 18px 60px #000a;width:min(1020px,94vw);max-height:90vh;overflow:hidden;display:flex;flex-direction:column}
+/* Window sizes are in % of the veil (the whole screen), not vw and vh: UI.fit() zooms a window down when its contents do not fit, and zoom scales vw and vh with everything else, so the frame would shrink as much as its contents and they would never fit. */
+.paper{background:var(--paper);color:var(--ink);border-radius:6px;box-shadow:0 18px 60px #000a;width:min(1020px,94%);max-height:90%;overflow:hidden;display:flex;flex-direction:column}
 .paper>header{display:flex;align-items:baseline;gap:18px;padding:20px 28px 14px;border-bottom:2px solid var(--ink)}.paper>header h2{font-size:calc(32px*var(--k))}.paper>header .x{margin-left:auto;font-weight:700}
-.paper .bd{overflow:hidden;min-height:0;padding:18px 28px 26px;display:flow-root}.paper.wide{width:min(1120px,94vw)}.paper.tall{height:min(680px,90vh)}.paper.tall .bd{flex:1;display:flex;flex-direction:column}
+.paper .bd{overflow:hidden;min-height:0;padding:18px 28px 26px;display:flow-root}.paper.wide{width:min(1120px,94%)}.paper.tall{height:min(680px,90%)}.paper.tall .bd{flex:1;display:flex;flex-direction:column}
 .err{color:var(--brick);font-weight:650;min-height:1.5em}
 /* pages instead of scrolling */
 .pbox{flex:1;min-height:0;display:flex;flex-direction:column}.pgs{flex:1;min-height:0;overflow:hidden;position:relative;align-content:start}.pgr{flex:none;display:flex;align-items:center;justify-content:center;gap:14px;height:38px}#ui .pgr button{width:38px;height:32px;border-radius:8px;font-size:22px;line-height:1;text-align:center;background:color-mix(in srgb,currentColor 12%,transparent)}.pgr span{display:flex;gap:7px;min-width:60px;justify-content:center;font-weight:650;font-size:14px}.pgr i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.28}.pgr i.on{opacity:1}
@@ -65,7 +66,7 @@ kbd{font:750 calc(14px*var(--k))/1 var(--disp);background:var(--gold);color:var(
 .crs{display:grid;grid-template-columns:repeat(3,1fr);gap:0 26px}.cr{padding:8px 0;border-bottom:1px solid var(--rule);font-size:14px;line-height:1.35;min-width:0;overflow-wrap:anywhere}.cr h3{font-size:17px;margin-bottom:3px!important}.cr a{color:inherit;font-weight:700}
 .pm{display:grid;gap:8px}#ui .pm .btn{padding:11px 18px!important;font-size:17px;width:100%}.pm+.sub{margin-top:14px!important}.line{font:750 26px/1.2 var(--disp);margin-bottom:8px!important}.line~.btn{margin-top:18px}
 .seg{display:flex;background:var(--paper2);border-radius:8px;padding:3px}#ui .seg button{padding:6px 12px;border-radius:6px;font-weight:650}#ui .seg button.on{background:var(--ink);color:#fff}
-.paper.s{width:min(540px,94vw)}.paper p.sub{color:#2b1d4d}
+.paper.s{width:min(540px,94%)}.paper p.sub{color:#2b1d4d}
 .tabs{display:flex;gap:4px;flex-wrap:wrap}.tabs button{padding:7px 13px;border-radius:6px;font-weight:650}#ui .tabs button.on{background:var(--ink);color:#fff}
 .row{display:flex;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--rule)}.row>:first-child{flex:1}.row b{font-weight:700}.row small{display:block;color:#2b1d4d;font-size:calc(13.5px*var(--k))}
 .btn{background:var(--purple)!important;color:#fff!important;border-radius:7px;padding:8px 16px!important;font-weight:680!important}.btn:hover:not(:disabled){background:var(--ink)!important}.btn.alt{background:var(--paper2)!important;color:var(--ink)!important}.btn.alt:hover:not(:disabled){color:#fff!important}.btn.bad{background:var(--brick)!important}
