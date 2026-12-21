@@ -105,6 +105,11 @@ assert.deepEqual(new Race().state(), { phase: 'idle', course: 'lemon', startAt: 
   assert.deepEqual([0, .19, .2, .61, .62, .99].map(r => got(0, r)), ['boost', 'boost', 'boost', 'boost', 'brick', 'brick'], 'the leader: a boost or a brick');
   assert.deepEqual([0, .54, .55, .61, .62].map(r => got(1, r)), ['goose', 'goose', 'boost', 'boost', 'brick'], 'last place: a goose most of the time'); assert.deepEqual([.37, .38].map(r => got(.5, r)), ['goose', 'boost'], 'in between'); }
 
+// boxes stand closer together than two reaches: a racer touching two takes only one, and the other is still there for the next racer
+{ for (const C of [course('lemon'), course('ave')]) { const I = new Items(C); let i = 0; while (Math.hypot(C.boxes[i].x - C.boxes[i + 1].x, C.boxes[i].z - C.boxes[i + 1].z) > 2 * BOX_R - .2) i++;
+    const p = C.boxes[i], q = C.boxes[i + 1], x = (p.x + q.x) / 2, z = (p.z + q.z) / 2; assert.ok(I.move('a', x, z, 0, 0, () => 0)); assert.deepEqual([[...I.off.keys()], I.ev.length, I.has.get('a')], [[i], 1, 'boost'], C.id);
+    assert.ok(I.move('b', x, z, 1, 0, () => 0), 'the other box is still there'); assert.deepEqual([[...I.off.keys()], I.ev.length], [[i, i + 1], 2]); assert.equal(I.move('c', x, z, 2, 0, () => 0), false, 'both are gone now'); } }
+
 // using items: a brick goes behind, a goose goes for whoever is just ahead, or becomes a boost when nobody is
 { const C = course('ave'), I = new Items(C); I.has.set('a', 'brick'); assert.equal(I.use('z', 0, 0, 0, 0), false, 'nothing to use'); assert.ok(I.use('a', 10, 20, Math.PI / 2, 100)); const k = I.bricks[0]; assert.ok(Math.abs(k.x - 6.4) < 1e-9 && Math.abs(k.z - 20) < 1e-9, 'behind, whichever way the racer faces'); assert.equal(I.has.has('a'), false);
   assert.equal(I.move('a', k.x, k.z, 100 + 1500, 0), false, 'your own brick spares you at first'); assert.ok(I.move('a', k.x, k.z, 100 + 1501, 0)); assert.deepEqual(I.ev.at(-1), { k: 'spin', id: 'a', n: k.n }); assert.equal(I.bricks.length, 0, 'a brick works once');
