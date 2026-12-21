@@ -33,8 +33,8 @@ export function registerSockets(io, lobby, cfg) {
       if (cfg.moveCheck !== false) {
         const r = m.ref, held = r.tp;
         if (!r.check(q, now)) { if (r.out) { s.emit('bye', { why: 'cheat' }); lobby.leave(s); s.disconnect(true); return; } const h = r.home; if (h && now - m.fixAt > 400) { m.fixAt = now; s.emit('fix', h); } return; }
-        // A teleport that was used takes the player out of a race.
-        if (held && !r.tp && here().race.leave(m.pid)) here().sendRace();
+        // A teleport that was used takes the player out of a race, except the countdown's own, which puts them on their spot on the grid.
+        if (held && !r.tp) { const race = here().race, racer = race.phase === 'count' && race.racers.get(m.pid), g = racer && race.c.grid(racer.slot); if (!(g && Math.hypot(held.x - g.x, held.z - g.z) < 1) && race.leave(m.pid)) here().sendRace(); }
       }
       if (!m.state || q.readFloatLE(0) !== m.state.readFloatLE(0) || q.readFloatLE(8) !== m.state.readFloatLE(8)) m.activeAt = Date.now(); m.state = q; m.fresh = true;
     });

@@ -136,6 +136,14 @@ await test('an announced teleport is allowed once, and takes the player out of a
   const fix = next(a.s, 'fix'); a.s.emit('m', stand(-300, 0)); assert.ok(Math.abs((await fix).x - 500) < .01, 'a second jump needs a second announcement');
   await wait(450); a.s.emit('tp', { x: 2000, y: 0, z: 0 }); const fix2 = next(a.s, 'fix'); a.s.emit('m', stand(900, 0)); assert.ok(Math.abs((await fix2).x - 500) < .01, 'only to the announced spot');
 });
+await test('the countdown may put a racer who joined from far away on their spot on the grid, and nothing else may', {}, async ({ join, S }) => {
+  const a = await join(), b = await join(); a.s.emit('m', stand(500, 0)); b.s.emit('m', stand(0, 0)); await wait(100); b.s.emit('race', { op: 'join' }); await wait(60); a.s.emit('race', { op: 'join' }); await wait(150);
+  const race = [...S.lobby.all.values()][0].race, spot = q => race.c.grid(race.racers.get(q.r.pid).slot), g = spot(a), h = spot(b), jump = async (q, x, z, mode = 0) => { q.s.emit('tp', { x, y: floor(x, z), z }); q.s.emit('m', stand(x, z, mode)); await wait(150); assert.ok(Math.abs(seat(S, q.r).state.readFloatLE(0) - x) < .01, 'teleported'); };
+  assert.equal(race.racers.get(a.r.pid).slot, 1); race.startAt = Date.now() + 3000; await wait(250); assert.equal(race.phase, 'count');
+  await jump(a, g.x, g.z, 2); assert.ok(race.racers.has(a.r.pid), 'lined up and still racing');
+  await jump(a, 500, 0); assert.ok(!race.racers.has(a.r.pid), 'any other jump in the countdown still takes them out');
+  race.startAt = Date.now(); await wait(250); assert.equal(race.phase, 'run'); await jump(b, h.x, h.z, 2); assert.ok(!race.racers.has(b.r.pid), 'so does a jump to the grid once the race is on');
+});
 await test('flying is refused outside flying modes', {}, async ({ join, S }) => {
   const a = await join(), keep = RULES.hoverMs; RULES.hoverMs = 400; try {
     a.s.emit('m', stand(0, 0)); await wait(100); a.s.emit('tp', { x: 300, y: 0, z: 0 }); const high = stand(300, 0); high.writeFloatLE(floor(300, 0) + 400, 4); const fix = next(a.s, 'fix'); a.s.emit('m', high); await fix; assert.ok(Math.abs(seat(S, a.r).state.readFloatLE(0)) < .01, 'far above every roof');
