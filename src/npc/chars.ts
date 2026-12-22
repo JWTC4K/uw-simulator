@@ -62,6 +62,10 @@ export function dyeOf(g: THREE.BufferGeometry, f?: string) {
 /** 1 on the waist of the body mesh, where one sports outfit leaves a gap: painted as high-waisted leggings. The mesh is stored in a -1 to 1 box. */
 function underOf(m: THREE.SkinnedMesh) { const g = m.geometry; if (g.attributes.aUnder) return; const si = g.attributes.skinIndex, sw = g.attributes.skinWeight, o = new Float32Array(si.count), B = m.skeleton.bones.map(b => /^(pelvis|spine_0[123]|thigh_[lr])$/.test(b.name)); for (let i = 0; i < si.count; i++) if (g.attributes.position.getY(i) < .2) for (let k = 0; k < 4; k++) if (B[si.getComponent(i, k)]) o[i] += sw.getComponent(i, k); g.setAttribute('aUnder', new THREE.BufferAttribute(o, 1)); }
 const dye = (f: string | undefined, u: number, v: number) => { const b = PB[(f ?? '').slice(2)]; return !b ? 0 : u > b[0] && u < b[2] && v > b[1] && v < b[3] ? 2 : 1; };
+/** Skin: light that went in under the surface comes out red just past the shadow edge, which is what keeps faces from looking like plastic. */
+const SSS = `\n#if NUM_DIR_LIGHTS>0\n{float nl=dot(normal,directionalLights[0].direction);outgoingLight+=diffuseColor.rgb*vec3(1.,.32,.2)*(smoothstep(-.45,.35,nl)-clamp(nl,0.,1.)*.75)*.3*min(directionalLights[0].color,vec3(3.));}\n#endif`;
+/** Cloth: fibres catch light at grazing angles, a soft pale sheen along the outline. */
+const SHEEN = `{float sh=pow(1.-max(dot(normalize(vViewPosition),normal),0.),4.);outgoingLight+=mix(diffuseColor.rgb,vec3(.5),.5)*sh*.16*(1.-uNight*.8);}`;
 function pmat(r: string, f: string | undefined, a: number | undefined, tint?: string, pant?: string) {
   if (r === 'eyes') return mat('eyes', () => new THREE.MeshStandardMaterial({ map: tex('s_eye'), roughness: .25 }));
   const pb = r.startsWith('cloth') ? PB[(f ?? '').slice(2)] : undefined; const over = r === 'cloth0' && /fisherman/.test(f ?? ''); /* the jumper hangs over the waistband */ if (r.startsWith('cloth') && !pb) tint = undefined; return mat(`${r}|${f}|${tint}|${pb ? pant : ''}`, () => {
@@ -72,7 +76,7 @@ diffuseColor.a*=texture2D(map,vMapUv).a;diffuseColor.rgb*=pow(strandHi,2.1)*.95+
 outgoingLight+=(diffuseColor.rgb*.5*pow(k,22.)+vec3(.012)*pow(k,90.))*w*strand*min(directionalLights[0].color,vec3(2.));}
 #endif
 #include <opaque_fragment>`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('#include <opaque_fragment>', `float rim=pow(1.-max(dot(normalize(vViewPosition),normal),0.),3.);outgoingLight+=diffuseColor.rgb*rim*${r === 'body' ? '.10' : '.05'}*(1.-uNight*.7);\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'char' + (r === 'body') + (r === 'hair') + !!pb + over; return m;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('#include <opaque_fragment>', `float rim=pow(1.-max(dot(normalize(vViewPosition),normal),0.),3.);outgoingLight+=diffuseColor.rgb*rim*${r === 'body' ? '.10' : '.05'}*(1.-uNight*.7);${r === 'body' ? SSS : r.startsWith('cloth') ? SHEEN : ''}\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'char2' + r.startsWith('cloth') + (r === 'body') + (r === 'hair') + !!pb + over; return m;
   });
 }
 function glb(n: string) { let p = glbs.get(n); if (!p) { p = gltf.loadAsync(`assets/chars/${n}.glb`).then(g => g.scene); glbs.set(n, p); } return p; }

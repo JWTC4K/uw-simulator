@@ -8,6 +8,7 @@ import { Materials, loadPhotos } from './materials';
 import { KM, Pool } from './kit';
 import { propKits } from './props';
 import { Trees } from './trees';
+import { Ambience } from './ambience';
 import { Grass } from './grass';
 import { Far } from './far';
 import { view } from '../core/lod';
@@ -30,7 +31,7 @@ const SIGNC = ['#7a2230', '#1f5c4d', '#254a7c', '#8a4b1c', '#4b2e83', '#2c2f33',
 
 export class World {
   grass!: Grass; far = new Far();
-  T!: Terrain; meta!: WorldMeta; mats = new Materials(); sky!: Sky; trees!: Trees; chunks = new Map<string, Chunk>(); pois: Poi[] = []; reg: RegEntry[] = []; bmeta = new Map<number, BData>(); landmarks: Landmark[] = [];
+  T!: Terrain; meta!: WorldMeta; mats = new Materials(); sky!: Sky; trees!: Trees; /** Falling petals and leaves, and birds. */ amb!: Ambience; chunks = new Map<string, Chunk>(); pois: Poi[] = []; reg: RegEntry[] = []; bmeta = new Map<number, BData>(); landmarks: Landmark[] = [];
   private ws: Worker[] = []; private pend = new Map<string, { near: boolean; w: number }>(); private load = [0, 0, 0]; private exists = new Set<string>(); private nid = 0; private done: GenRes[] = []; private pools: Record<string, Pool> = {}; private scatter: Pool[] = []; private signs = new Map<string, GenReq['signs']>(); private lmBody = new Map<string, RAPIER.Collider[]>();
   private jets?: { m: THREE.Points; y: number }; view = 900; nearD = 100; parked: Pool[] = []; parkedItems = new Map<string, [number, number, number][]>(); onChunk?: (c: Chunk, near: boolean) => void; onDrop?: (k: string) => void;
   constructor(public scene: THREE.Scene, public r: THREE.WebGLRenderer, public phys: RAPIER.World, public R: typeof RAPIER) { }
@@ -56,7 +57,7 @@ export class World {
     pois.forEach((p: Poi, i: number) => { const k = key(Math.floor((p.x - p.nx) / CH), Math.floor((p.z - p.nz) / CH)); (this.signs.get(k) ?? this.signs.set(k, []).get(k)!).push({ b: p.b, x: p.x, z: p.z, nx: p.nx, nz: p.nz, c: SIGNC[(hash(i, 2) * SIGNC.length) | 0], i }); });
     progress(.15, 'Mixing concrete and brick'); await this.mats.load(Math.min(8, this.r.capabilities.getMaxAnisotropy()), [...pois.map(p => ({ n: p.n, f: -1 })), ...AVE_TEXT]);
     progress(.45, 'Planting trees'); const tl = new THREE.TextureLoader(), bark = await Promise.all(['bark', 'bark2'].map(n => tl.loadAsync(`assets/tex/${n}.webp`))); for (const b of bark) { b.wrapS = b.wrapT = THREE.RepeatWrapping; b.colorSpace = THREE.SRGBColorSpace; b.anisotropy = 4; }
-    this.sky = new Sky(this.scene, this.r, meta.lake, this.far.scene); await Promise.all([loadPhotos(this.r), this.far.init(meta, this.T, info, (x, z) => this.exists.has(key(Math.floor(x / CH), Math.floor(z / CH))))]); (this.sky.water.material as THREE.ShaderMaterial).uniforms.mask.value = this.far.mask; this.trees = new Trees(this.scene, this.r, bark, await Trees.models()); this.grass = new Grass(this.scene, this);
+    this.sky = new Sky(this.scene, this.r, meta.lake, this.far.scene); await Promise.all([loadPhotos(this.r), this.far.init(meta, this.T, info, (x, z) => this.exists.has(key(Math.floor(x / CH), Math.floor(z / CH))))]); (this.sky.water.material as THREE.ShaderMaterial).uniforms.mask.value = this.far.mask; this.trees = new Trees(this.scene, this.r, bark, await Trees.models()); this.grass = new Grass(this.scene, this); this.amb = new Ambience(this.scene, this.trees, (x, z) => this.T.at(x, z));
     progress(.55, 'Bolting down street furniture'); for (const [n, p] of Object.entries(propKits())) this.pools[n] = new Pool(this.scene, [{ g: p.k.geo(), m: KM }], p.max, p.dist);
     const sc = await Promise.all(['shrub_01', 'shrub_02', 'shrub_03', 'shrub_04', 'fern_02'].map(n => loadModel(n))); this.scatter = sc.map((m, i) => new Pool(this.scene, m.parts, i === 4 ? 260 : 300, i === 4 ? 38 : 62, false));
     for (let i = 0; i < 3; i++) { const w = new Worker(new URL('./gen.worker.ts', import.meta.url), { type: 'module' }); w.postMessage({ init: true, meta, h, o: o16, ri: info, rd: rel.d, aveSign: pois.length, base: new URL('./', location.href).href }); w.onmessage = e => { this.load[i]--; if (e.data.error) { console.error('chunk', e.data.error); /* a dropped download is asked for again */ const k = key(e.data.cx, e.data.cz); setTimeout(() => this.pend.delete(k), 2000); return; } this.done.push(e.data); }; this.ws.push(w); }
@@ -125,6 +126,7 @@ export class World {
       this.wants.sort((a, b) => a.d - b.d);
     }
     while (this.wants.length) { const w = this.wants[0]; if (!this.pend.has(key(w.cx, w.cz)) && !this.request(w.cx, w.cz, w.near)) break; this.wants.shift(); }
+    this.amb.update(c, t, this.sky.night, this.sky.cur.rain, this.sky.cur.cloud);
     this.grass.update(p, true); this.far.update(this.sky, cam, this.view, t); ((this.sky.water.material as THREE.ShaderMaterial).uniforms.view).value = this.view; if (this.turn = !this.turn) this.trees.update(c.x, c.z, f.x, f.z, this.view); else { for (const n in this.pools) this.pools[n].update(c.x, c.z, f.x, f.z); for (const s of this.scatter) s.update(c.x, c.z, f.x, f.z); } // turn about: a frame late is inside the slack of the view test
     for (const l of this.landmarks) { const d = Math.hypot(l.x - p.x, l.z - p.z) - l.r; l.obj.visible = d < l.far; const on = d < 90, b = this.lmBody.get(l.name + l.x); if (on && !b) { const v = new Float32Array(l.col.v), q = new Uint32Array(l.col.i); if (q.length) this.lmBody.set(l.name + l.x, [this.phys.createCollider(this.R.ColliderDesc.trimesh(v, q).setCollisionGroups(grp(CG.BUILD, 0xffff)))]); } else if (!on && b && d > 130) { b.forEach(e => this.phys.removeCollider(e, false)); this.lmBody.delete(l.name + l.x); } }
     if (this.jets) { const u = (this.jets.m.material as THREE.ShaderMaterial).uniforms; u.t.value = t; u.l.value = 1 - this.sky.night * .8; this.jets.m.visible = Math.hypot(p.x - this.jets.m.position.x, p.z - this.jets.m.position.z) < 500; }

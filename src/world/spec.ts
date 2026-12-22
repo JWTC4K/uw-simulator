@@ -1,3 +1,4 @@
+import custom from './styles.json';
 /** Facade styles shared by the exterior shader, exterior geometry and interior window cutting, so openings line up. */
 export interface Style{bay:number;w:number;sill:number;h:number;mx:number;my:number;inset:number;arch:number;layer:number;store:number;frame:string;trim:string}
 export const LAYERS=['brick','brickold','stone','concrete','stucco','siding','metal','panel','shingle','gravelroof','carpet','plaster','planks'] as const;
@@ -40,8 +41,12 @@ export const STYLES:Record<string,Style>={
  /** Sports halls (Hec Ed, the pool): one tall storey of brick with big arched windows high up. */
  sport:S(9,5,9,5.5,1,1,.35,1,'brick',0,'#2f3437','#c2b9a6'),
 };
+/** Facades matched to one real building, from tools/looks.json via tools/apply_looks.py. Each starts from a base style and overrides what differs. */
+for(const [k,o] of Object.entries(custom as Record<string,Partial<Style>&{base:string;mat?:typeof LAYERS[number]}>)){const{base,mat,...r}=o;STYLES[k]={...STYLES[base],...r,...(mat?{layer:layer(mat)}:{})};}
 export const SID=Object.keys(STYLES);
-export const PLAIN=100,GLASS=90,SIGN=92;
+if(SID.length>=990)throw new Error('Too many facade styles: ids from 990 up are glass, signs and plain materials');
+/** Codes above every facade style: a plain material (PLAIN + layer), lit window glass, and sign lettering. */
+export const PLAIN=1000,GLASS=990,SIGN=992;
 /** Split a wall of length L into window bays. */
 export const bays=(st:Style,L:number)=>L<st.w+.9?0:Math.max(1,Math.round(L/st.bay));
 /** Ground-floor elevation: the terrain height at the main entrance, or the low corner. */
