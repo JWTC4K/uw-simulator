@@ -2,7 +2,7 @@
 import { G } from '../core/ctx';
 import { LEVELS, MISSIONS, PAY, XP, levelOf, unlocksAt, type PayKind, type XpKind } from './econ.data';
 
-const NAMES: Record<string, string> = { raceWin: 'Won a race', race: 'Raced', chessWin: 'Won at chess', mogWin: 'Won a mog battle', gubby: "Gubby's 20 Cups", rainier: 'Rainier Erupts', wsu: 'Bring Back Husk', help: 'Helped someone', husk: "Husk's ball", bob: 'The Mongooses', jerimiah: 'Jerimiah Motors' };
+const NAMES: Record<string, string> = { raceWin: 'Won a race', race: 'Raced', chessWin: 'Won at chess', mogWin: 'Won a mog battle', gubby: "Gubby's 20 Cups", rainier: 'Rainier Erupts', costco: 'Costco Club hot dog drop', wsu: 'Bring Back Husk', help: 'Helped someone', husk: "Husk's ball", bob: 'The Mongooses', jerimiah: 'Jerimiah Motors' };
 const usd = (n: number) => (n < 0 ? '-$' : '$') + (Math.abs(n) < 100 && Math.round(n * 100) % 100 ? Math.abs(n).toFixed(2) : Math.abs(Math.round(n)).toLocaleString('en-US'));
 export { usd };
 

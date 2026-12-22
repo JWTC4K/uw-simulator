@@ -348,3 +348,14 @@ input[type=checkbox]{appearance:none;width:46px;height:26px;border-radius:13px;b
 .fmbar i { display: block; height: 100%; background: #9a6cff; transform-origin: left; }
 .fmbar.far i { background: #e0523f; }
 .fmbar[hidden] { display: none; }
+
+/* the Costco Club hot dog drop receipt */
+.ccend { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-start; padding-left: max(3vw, 14px); pointer-events: none; z-index: 5; } /* off to the left, so the warehouse leaving stays in view */
+.ccend[hidden] { display: none; }
+.ccbox { width: min(380px, 86vw); padding: 22px 26px 18px; background: #fffdf6; color: #222; border-radius: 4px; box-shadow: 0 12px 40px rgba(0,0,0,.45); font: 600 15px ui-monospace, Consolas, monospace; transform: rotate(-1.5deg); animation: ccin .5s cubic-bezier(.2,1.6,.4,1); }
+.ccbox .cct { font: 900 26px "Bricolage Grotesque Variable", system-ui, sans-serif; color: #c8102e; text-align: center; }
+.ccbox .ccs { text-align: center; color: #1f5fbf; margin: 2px 0 12px; border-bottom: 2px dashed #bbb; padding-bottom: 10px; }
+.ccbox .ccr { display: flex; justify-content: space-between; padding: 4px 0; }
+.ccbox .ccr:last-of-type { border-top: 2px dashed #bbb; margin-top: 8px; padding-top: 10px; font-size: 19px; color: #4b2e83; }
+.ccbox .ccf { margin-top: 12px; text-align: center; font-size: 12px; color: #666; }
+@keyframes ccin { from { transform: translateY(40px) rotate(4deg) scale(.8); opacity: 0; } }

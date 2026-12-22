@@ -27,6 +27,9 @@ S = {
  'clipper': ('hair clipper', 1, 4, 90, 4, .45, 4, []), 'snip': ('scissors cutting', 3, .1, 4, .7, .6, 0, []), 'spray': ('aerosol spray', 2, .4, 6, 1.4, .45, 0, []),
  'ref_whistle': ('referee whistle', 2, .4, 4, 1.4, .5, 0, []), 'kick': ('ball kick', 2, .1, 2, .8, .7, 0, []), 'catch': ('ball catch', 2, .1, 2, .6, .6, 0, []), 'drumline': ('drumline', 1, 4, 60, 8, .5, 0, []), 'stadium': ('stadium crowd', 1, 15, 240, 20, .55, 20, []),
  'crowd_ooh': ('crowd gasp', 2, .8, 6, 3.2, .6, 0, []), 'crowd_cheer': ('crowd cheer', 2, 2, 10, 5.5, .6, 0, []),
+ # the Costco Club mission: the flying warehouse, its jets and what falls off it
+ 'jet_roar': ('jet engine', 1, 10, 180, 8, .7, 8, ['jet']), 'jet_start': ('jet engine start', 1, 4, 60, 9, .8, 0, ['jet']), 'air_horn': ('air horn', 1, .4, 5, 2.5, .55, 0, ['horn']),
+ 'scan_beep': ('barcode scanner beep', 2, .05, 2, .5, .45, 0, []), 'splat': ('squelch', 1, .1, 2, .8, .6, 0, [])
 }
 # Beats cut to exactly four bars, so they loop in time with the mog battle (130 beats a minute) and the dance (120).
 BEAT = {'beat_mog': ('741959', 'numerocuatro', 'TRAP BEAT 130 bpm Distorted', '741/741959_1694253', 7.384615, .5), 'beat_dance': ('564372', 'josefpres', 'House loops 010 short version with drums 120 bmp', '564/564372_5674468', 8, .5)}
