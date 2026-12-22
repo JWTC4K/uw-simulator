@@ -16,7 +16,7 @@ export const STOPS: Spot[] = [{ x: -286, z: 219, n: 'Red Square' }, { x: -124, z
 /** The campus clock when everyone shares one sky: a day lasts 24 real minutes. ms is the server's time. */
 export function campus(ms: number) { const h = ms / 60000 + 9; return { day: Math.floor(h / 24), hour: h % 24 }; }
 /** The same day and hour always bring the same weather, so every player sees the same sky. */
-export function forecast(day: number, hour: number) { const r = hash((day % 5000) * 11 + 3, Math.floor(hour / 4) + 7); return WEATHER[[.3, .5, .68, .82, .94, 1].findIndex(t => r < t)] ?? 'clear'; }
+export function forecast(day: number, hour: number) { const r = hash((day % 5000) * 11 + 3, Math.floor(hour / 2) + 7); return WEATHER[[.24, .48, .68, .83, .93, 1].findIndex(t => r < t)] ?? 'clear'; }
 
 export class Game {
   ped!: Router; car!: Router; target: Spot | null = null; route: Route | null = null; prompts: Prompt[] = []; scene = false; private routeT = 0; private marker = new THREE.Group(); private ducks: THREE.InstancedMesh[] = []; private lastHour = -1; private saveT = 60; /** Weather Siddarth was asked for holds until the next change. */ private wish = -1;
@@ -48,8 +48,8 @@ export class Game {
   private clock(dt: number) { const s = G.s; if (G.net.on) { const c = campus(G.net.now()); s.day = c.day; s.hour = c.hour; } else { s.hour += dt / 60 * G.set.timeScale; if (s.hour >= 24) { s.hour -= 24; s.day++; } } this.hourly(); }
   private hourly() { const h = Math.floor(G.s.hour); if (h === this.lastHour) return; this.lastHour = h; emit('hour', { hour: h }); this.weather(); if (h >= 8 && h <= 21 && Math.hypot(G.player.p.x + 240, G.player.p.z - 40) < 420) G.snd.ui('bell'); }
   /** Siddarth can overrule the forecast until the next block of hours. */
-  wishWeather(w: string) { this.wish = G.s.day * 6 + Math.floor(G.s.hour / 4); G.s.weather = w; G.world.sky.set(w as 'clear'); }
-  weather() { const s = G.s; if (!G.net.on && this.wish === s.day * 6 + Math.floor(s.hour / 4)) return; s.weather = forecast(s.day, s.hour); G.world.sky.set(s.weather as 'clear'); }
+  wishWeather(w: string) { this.wish = G.s.day * 12 + Math.floor(G.s.hour / 2); G.s.weather = w; G.world.sky.set(w as 'clear'); }
+  weather() { const s = G.s; if (!G.net.on && this.wish === s.day * 12 + Math.floor(s.hour / 2)) return; s.weather = forecast(s.day, s.hour); G.world.sky.set(s.weather as 'clear'); }
 
   // ---------------- route line
   /** Recomputes the route on the next frame. */

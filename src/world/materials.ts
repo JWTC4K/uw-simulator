@@ -1,7 +1,7 @@
 /** Ground and architecture materials. One uber-shader each keeps the whole city at about two draw calls per chunk. */
 import * as THREE from 'three';
 import { G } from '../core/ctx';
-import { LAYERS, STYLES, SID } from './spec';
+import { LAYERS, STYLES, SID, PLAIN, GLASS, SIGN } from './spec';
 
 /** Shared uniforms. */
 /** Real aerial photographs of the ground, from 3 m a pixel over the city to 130 m a pixel at the horizon. Everything past the streets around you is coloured from these. */
@@ -30,6 +30,13 @@ async function arr(names: readonly string[], sz: number, suffix: string, srgb: b
   return { t, avg };
 }
 
+/** One row per facade style, five texels: bay, width, sill, height / mullions, inset, arch / layer, storefront / frame colour / trim colour. A texture, because hundreds of styles would not fit in uniforms. */
+function styleTable(ss: typeof STYLES[string][]) {
+  const d = new Float32Array(ss.length * 5 * 4), c = new THREE.Color();
+  ss.forEach((s, i) => { const o = i * 20; d.set([s.bay, s.w, s.sill, s.h, s.mx, s.my, s.inset, s.arch, s.layer, s.store, 0, 0], o); c.set(s.frame); d.set([c.r, c.g, c.b, 1], o + 12); c.set(s.trim); d.set([c.r, c.g, c.b, 1], o + 16); });
+  const t = new THREE.DataTexture(d, 5, ss.length, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t;
+}
+
 const NOISE = /* glsl */`
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
@@ -46,8 +53,7 @@ export class Materials {
     this.makeSigns(signText);
     const ss = SID.map(k => STYLES[k]), uni = {
       uArr: { value: wd.t }, uNArr: { value: wn.t }, uAvg: { value: wd.avg }, uTile: { value: LAYERS.map(l => TILE[l]) }, uSign: { value: this.signs },
-      uS1: { value: ss.map(s => new THREE.Vector4(s.bay, s.w, s.sill, s.h)) }, uS2: { value: ss.map(s => new THREE.Vector4(s.mx, s.my, s.inset, s.arch)) }, uS3: { value: ss.map(s => new THREE.Vector2(s.layer, s.store)) },
-      uFrame: { value: ss.map(s => new THREE.Color(s.frame)) }, uTrim: { value: ss.map(s => new THREE.Color(s.trim)) }, ...U,
+      uSty: { value: styleTable(ss) }, ...U,
     };
     this.arch = this.mkArch(uni);
   }
@@ -66,10 +72,10 @@ export class Materials {
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
 attribute vec4 aA;attribute vec2 aF;attribute vec4 aC;varying vec2 vU;flat varying vec4 vA;flat varying vec2 vF;varying vec3 vC;varying vec3 vWP;varying vec3 vWN;`)
         .replace('#include <fog_vertex>', `#include <fog_vertex>
-vU=uv;vA=aA;vF=aF;vC=pow(aC.rgb,vec3(2.2));vC=mix(vec3(dot(vC,vec3(.3,.59,.11))),vC,.86);vWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normal;`);
+vU=uv;vA=aA;vF=aF;vC=pow(aC.rgb,vec3(2.2));vC=mix(vec3(dot(vC,vec3(.3,.59,.11))),vC,.9);vWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normal;`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 precision highp sampler2DArray;
-uniform sampler2DArray uArr,uNArr;uniform sampler2D uSign;uniform vec3 uAvg[${LAYERS.length}];uniform float uTile[${LAYERS.length}];uniform vec4 uS1[${SID.length}];uniform vec4 uS2[${SID.length}];uniform vec2 uS3[${SID.length}];uniform vec3 uFrame[${SID.length}];uniform vec3 uTrim[${SID.length}];uniform float uNight,uWet,uTime;
+uniform sampler2DArray uArr,uNArr;uniform sampler2D uSign;uniform vec3 uAvg[${LAYERS.length}];uniform float uTile[${LAYERS.length}];uniform highp sampler2D uSty;vec4 sty(int i,int k){return texelFetch(uSty,ivec2(k,i),0);}uniform float uNight,uWet,uTime;
 varying vec2 vU;flat varying vec4 vA;flat varying vec2 vF;varying vec3 vC;varying vec3 vWP;varying vec3 vWN;
 float gRough;vec3 gEmis,gN;
 const vec3 FG[12]=vec3[12](vec3(.95),vec3(.95),vec3(.02),vec3(.95,.68,.08),vec3(.72,.03,.03),vec3(.78,.52,.16),vec3(.05,.52,.47),vec3(.9,.16,.42),vec3(.2,.06,.42),vec3(.03,.34,.12),vec3(.04,.14,.55),vec3(.92,.3,.04)); // lettering, in the order of avedata.ts
@@ -86,11 +92,11 @@ vec3 room(vec2 p,vec3 d,float bw,float fh,float id){ // interior mapping
 {
  vec3 N=normalize(vWN);vec3 dpx=dFdx(vWP),dpy=dFdy(vWP);vec2 dux=dFdx(vU),duy=dFdy(vU);float det=dux.x*duy.y-duy.x*dux.y;det=abs(det)<1e-12?1e-12:det;
  vec3 Tg=normalize((dpx*duy.y-dpy*dux.y)/det+vec3(1e-9)),Bg=normalize((dpy*dux.x-dpx*duy.x)/det+vec3(1e-9));
- int sid=int(vA.z+.5);vec3 base=vC;gEmis=vec3(0.);gRough=.9;gN=N;int lay=sid>=100?sid-100:(sid<${SID.length}?int(uS3[sid].x+.5):7);float texAmt=1.,bump=1.;vec3 vd=normalize(vWP-cameraPosition);
+ int sid=int(vA.z+.5);vec3 base=vC;gEmis=vec3(0.);gRough=.9;gN=N;int lay=sid>=${PLAIN}?sid-${PLAIN}:(sid<${SID.length}?int(sty(sid,2).x+.5):7);float texAmt=1.,bump=1.;vec3 vd=normalize(vWP-cameraPosition);
  bool glass=false;float ao=1.;
  if(sid<${SID.length}){
-  vec4 a=uS1[sid],b=uS2[sid];float st=uS3[sid].y,L=vA.x,fh=vA.y,nb=(L<a.y+.9||a.x>20.)?0.:max(1.,floor(L/a.x+.5));float fi=floor(vU.y/fh);
-  vec3 trim=pow(uTrim[sid],vec3(1.));
+  vec4 a=sty(sid,0),b=sty(sid,1);float st=sty(sid,2).y,L=vA.x,fh=vA.y,nb=(L<a.y+.9||a.x>20.)?0.:max(1.,floor(L/a.x+.5));float fi=floor(vU.y/fh);
+  vec3 trim=sty(sid,4).rgb;
   if(vU.y<0.||(b.w>.5&&vU.y<.5)){base=mix(base,trim,.75)*.8;lay=3;}
   if(nb>0.&&vU.y>0.&&fi<vF.x){
    float bw=L/nb,bi=floor(vU.x/bw),w=a.y,sill=a.z,h=min(a.w,fh-a.z-.35);w=min(w,bw-.3);if(a.x<2.)h=fh-.4;
@@ -117,17 +123,20 @@ vec3 room(vec2 p,vec3 d,float bw,float fh,float id){ // interior mapping
      vec2 m=vec2((q.x/w+.5)*b.x,(q.y-sill)/h*b.y);vec2 e=abs(fract(m+.5)-.5)*vec2(w/b.x,h/b.y);float fr=min(min(e.x,e.y),-dq);float th=.035;float fm=(1.-smoothstep(th,th+aa,fr))*(1.-farK);
      float lit=step(1.-mix(.04,.5,uNight),h21(vec2(id*13.,vA.w*7.)));float blind=step(.62,h21(vec2(id,8.)))*step(sill+h*(1.-h21(vec2(id,5.))*.8),q.y);
      vec3 r=room(q,vt,bw,fh,id*97.);vec3 tone=mix(vec3(1.,.76,.46),vec3(.86,.93,1.),step(.6,h21(vec2(vA.w,id))));r=mix(r,vec3(.62,.6,.55)*(.8+.2*step(.5,fract(q.y*14.))),blind);
-     we=r*mix(vec3(.05)*(1.-uNight*.93),tone*(.25+.75*uNight)*1.15,lit)*(1.-fm);wc=mix(vec3(.014,.019,.022),uFrame[sid],fm);wr=mix(.07,.6,fm);glass=fm<.5;}
+     we=r*mix(vec3(.05)*(1.-uNight*.93),tone*(.25+.75*uNight)*1.15,lit)*(1.-fm);wc=mix(vec3(.014,.019,.022),sty(sid,3).rgb,fm);wr=mix(.07,.6,fm);glass=fm<.5;
+     /* glass mirrors the sky, more so at a slant (Fresnel); panes tilt a little each so a wall of them does not read as one sheet */
+     {vec3 rv=reflect(vd,normalize(N+vec3(h21(vec2(id,3.))-.5,0.,h21(vec2(id,4.))-.5)*.035));float ct=clamp(-dot(vd,N),0.,1.),fz=.05+.6*pow(1.-ct,4.);
+      vec3 sk=rv.y>0.?mix(vec3(.62,.66,.70),vec3(.30,.45,.70),smoothstep(0.,.5,rv.y)):vec3(.16,.15,.13);we+=sk*fz*(1.-uNight*.95)*(1.-fm)*.7;}}
     base=mix(base,wc,inw);gEmis+=we*inw;gRough=mix(gRough,wr,inw);texAmt*=1.-inw;bump*=1.-inw;
    }else{ao*=mix(1.,.82+.18*smoothstep(0.,.35,d),b.z*2.);}
   }
   ao*=.72+.28*smoothstep(-.3,1.6,vU.y);base*=.93+.14*vn(vWP.xz*.21+vWP.y*.3);base*=1.-.22*smoothstep(.55,.9,vn(vec2(vU.x*1.6,vU.y*.11)))*step(1.5,float(sid));
- }else if(sid==90){
+ }else if(sid==${GLASS}){
   float w=vA.x,h=vA.y,x=vU.x,y=vU.y,leaf=w>1.5?w*.5:w;float lx=w>1.5?abs(x-w*.5):x;vec2 e=vec2(min(lx,leaf-lx),min(y,h-y));float fr=min(e.x,e.y);texAmt=0.;gRough=.45;
   float g=vA.w>1.5?step(.05,fr):vA.w>.5?step(.13,fr)*step(.28,y)*(1.-step(h-.55,y)*step(y,h-.47)):step(.18,e.x)*step(1.25,y)*step(y,h-.25);
   if(g>.5){vec3 vt=vec3(dot(vd,Tg),dot(vd,Bg),-dot(vd,N));vec3 r=room(vec2(x-w*.5,y),vt,max(w,3.2),3.2,vA.x*7.+floor(vWP.x));base=vec3(.015);gRough=.06;gEmis=r*mix(vA.w>2.5?vec3(.34,.29,.22):vec3(.10,.09,.08),vec3(1.,.8,.55)*.9,uNight);}
   else if(vA.w<1.5){float hd=step(abs(y-1.02),.16)*step(abs(lx-(w>1.5?.09:leaf-.1)),.018);base=mix(base*(.9+.1*step(.02,abs(fr-.1))),vec3(.6),hd);gRough=mix(.45,.25,hd);}
- }else if(sid==92){vec2 cell=vec2(mod(vA.w,${this.signCols}.),floor(vA.w/${this.signCols}.));vec2 uvS=(cell+vec2(vU.x/vA.x,1.-vU.y/vA.y))/vec2(${this.signCols}.,${this.signRows}.);float t=textureGrad(uSign,vec2(uvS.x,1.-uvS.y),dFdx(vU)/vA.xy/vec2(${this.signCols}.,-${this.signRows}.),dFdy(vU)/vA.xy/vec2(${this.signCols}.,-${this.signRows}.)).r;
+ }else if(sid==${SIGN}){vec2 cell=vec2(mod(vA.w,${this.signCols}.),floor(vA.w/${this.signCols}.));vec2 uvS=(cell+vec2(vU.x/vA.x,1.-vU.y/vA.y))/vec2(${this.signCols}.,${this.signRows}.);float t=textureGrad(uSign,vec2(uvS.x,1.-uvS.y),dFdx(vU)/vA.xy/vec2(${this.signCols}.,-${this.signRows}.),dFdy(vU)/vA.xy/vec2(${this.signCols}.,-${this.signRows}.)).r;
   base=mix(base,FG[clamp(int(vF.x+.5),0,11)],t);gEmis=base*(.06+uNight*.9);gRough=.4;texAmt=0.;}
  vec2 tuv=vU/uTile[lay];vec4 tx=texture(uArr,vec3(tuv,float(lay))),nt=texture(uNArr,vec3(tuv,float(lay)));
  vec3 tc=tx.rgb/max(uAvg[lay],vec3(.02));if(lay==2||lay==3){tc=vec3(mix(1.,dot(tc,vec3(.333)),.42));${'if(lay==2)base*=vec3(.70,.60,.47);'}}else if(lay==0||lay==1)tc=mix(vec3(1.),tc,.8);base*=mix(vec3(1.),clamp(mix(vec3(dot(tc,vec3(.333))),tc,${'.6'}),0.,2.2),texAmt);

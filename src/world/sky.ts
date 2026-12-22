@@ -1,5 +1,6 @@
 /** Sun, sky dome with clouds, image-based light, fog, rain and water for Seattle's latitude in spring. */
 import * as THREE from 'three';
+import { CLOUD_H, CLOUD_S, CLOUD_V } from './clouds';
 import { U } from './materials';
 import { SHADOW_ONLY } from '../core/lod';
 
@@ -13,9 +14,9 @@ export class Sky {
   dome: THREE.Mesh; private mat: THREE.ShaderMaterial; private pm: THREE.PMREMGenerator; private envS = new THREE.Scene(); private envT = -99; private envR = -1; private rt?: THREE.WebGLRenderTarget; private rain: THREE.LineSegments; water: THREE.Mesh; /** Salt water lies lower than the lakes. */ sea: THREE.Mesh; private wm: THREE.ShaderMaterial; shadowR = 85;
   constructor(public scene: THREE.Scene, r: THREE.WebGLRenderer, lake: number, back: THREE.Scene) {
     this.mat = new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sun: { value: this.dir }, t: U.uTime, cloud: { value: .3 }, red: { value: 0 }, storm: { value: 0 }, flash: { value: 0 }, night: U.uNight, env: { value: 0 }, pC: pano('clear'), pP: pano('partly'), pO: pano('cloudy'), pG: pano('gold'), W: { value: new THREE.Vector4(1, 0, 0, 0) } },
+      side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sun: { value: this.dir }, t: U.uTime, cloud: { value: .3 }, red: { value: 0 }, storm: { value: 0 }, flash: { value: 0 }, night: U.uNight, env: { value: 0 }, pC: pano('clear'), pP: pano('partly'), pO: pano('cloudy'), pG: pano('gold'), W: { value: new THREE.Vector4(1, 0, 0, 0) }, cp: { value: new THREE.Vector3() } },
       vertexShader: 'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
-      fragmentShader: /* glsl */`varying vec3 d;uniform vec3 sun;uniform float t,cloud,night,env,red,storm,flash;uniform sampler2D pC,pP,pO,pG;uniform vec4 W;
+      fragmentShader: /* glsl */`varying vec3 d;uniform vec3 sun;uniform float t,cloud,night,env,red,storm,flash;uniform sampler2D pC,pP,pO,pG;uniform vec4 W;uniform vec3 cp;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 vec3 pk(sampler2D t,vec2 u){vec3 q=textureGrad(t,u,vec2(0.),vec2(0.)).rgb;q*=q;return min(q/(1.004-q),vec3(6.));}float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
 void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,sun),0.),el=sun.y;float day=smoothstep(-.12,.22,el),gold=smoothstep(-.14,.03,el)*(1.-smoothstep(.06,.38,el));
@@ -24,7 +25,13 @@ void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,sun),0.),el=sun.
  // Real sky captures, turned so that the sun in the photo sits where the sun is now.
  float az=atan(v.z,v.x)*.1591549-atan(sun.z,sun.x)*.1591549,el2=1.-acos(clamp(max(v.y,-.02),-1.,1.))/3.2151;
  vec3 ph=vec3(0.);float pw=0.;if(W.x>.004){ph+=pk(pC,vec2(az+.6003,el2))*W.x;pw+=W.x;}if(W.y>.004){ph+=pk(pP,vec2(az+.5950,el2))*W.y;pw+=W.y;}if(W.z>.004){ph+=pk(pO,vec2(az+.5820,el2))*W.z;pw+=W.z;}if(W.w>.004){ph+=pk(pG,vec2(az+.6050,el2))*W.w;pw+=W.w;}ph/=max(pw,.001);{float L=dot(ph,vec3(.2126,.7152,.0722));float bl=clamp((ph.b-ph.r)/(L+.02)*.8,0.,1.);ph=mix(ph,mix(vec3(L),ph,1.02)*1.5+vec3(.02,.06,.12),bl*smoothstep(-.05,.2,el));}
+ /* the photos smear into streaks right at the horizon: fade them into plain haze there */
+ {vec3 hz=mix(hor,vec3(.60,.63,.66)*mix(1.,.55,smoothstep(.6,1.,cloud)),cloud*.7);ph=mix(ph,hz*1.15,(1.-smoothstep(.0,.13,v.y))*.85);}
  float dl=smoothstep(-.16,.06,el);c=mix(c*(1.-dl),ph*mix(vec3(.5,.55,.8),vec3(1.),smoothstep(-.1,.1,el)),dl);if(dl<1.)c+=mix(hor,zen,pow(y,.48))*(1.-dl);
+ // Drifting clouds over the photo, from the same field that shades the ground (see CLOUDS in src/core/post.ts).
+ if(v.y>.004){vec2 cq=(v.xz/max(v.y,.07)*${CLOUD_H}.+cp.xz)/${CLOUD_S}.+vec2(t,t*.4)*${CLOUD_V};float f=fb(cq+fb(cq*2.1+7.)*.35),lo=.64-cloud*.48,cv=smoothstep(lo,lo+.2,f)*smoothstep(.03,.24,v.y);
+  float sh=fb(cq+sun.xz*.06+fb(cq*2.1+7.)*.35)-f;vec3 cc=mix(vec3(.55,.58,.64),vec3(1.9,1.86,1.78),clamp(.62-sh*4.,0.,1.))*mix(1.,.55,smoothstep(.6,1.,cloud));cc=mix(cc,cc*vec3(1.25,.82,.6),gold*.7);
+  c=mix(c,cc*mix(.03,1.,day),cv*.9*mix(.15,1.,day));}
  if(env<.5){float sc=1.-smoothstep(.5,.92,cloud);c+=vec3(1.,.9,.72)*(smoothstep(.99962,.9998,s)*30.+pow(s,900.)*2.5+pow(s,60.)*.22)*sc*smoothstep(-.03,.02,el);
   vec3 md=normalize(vec3(-sun.x*.6,.7,.45));float mo=dot(v,md);c+=vec3(.75,.82,1.)*(smoothstep(.99982,.99988,mo)*(1.2+.8*n(v.xy*160.))+pow(max(mo,0.),300.)*.10)*night*sc;}
  vec2 sg=v.xz/(v.y+.3)*220.;float st=step(.9965,h(floor(sg)))*smoothstep(.5,.1,length(fract(sg)-.5))*night*(1.-cloud)*smoothstep(.02,.25,v.y);c+=st*(.5+.9*h(floor(sg)+3.))*(.75+.25*sin(t*3.+h(floor(sg))*99.));
@@ -49,6 +56,7 @@ void main(){if(distance(w.xz,cameraPosition.xz)>view||texture2D(mask,w.xz/15000.
   }
   set(w: Weather) { this.weather = w; }
   update(hour: number, dt: number, p: THREE.Vector3, cam: THREE.Vector3) {
+    (this.mat.uniforms.cp.value as THREE.Vector3).copy(cam);
     const c = this.cur, W = this.sunny ? { ...WX.clear, cloud: 0 } : WX[this.weather], k = this.sunny ? 1 : 1 - Math.exp(-dt * .12); c.cloud += (W.cloud - c.cloud) * k; c.rain += (W.rain - c.rain) * Math.min(1, k * 2); c.fog += (W.fog - c.fog) * k; c.wet += (W.wet - c.wet) * k * (W.wet > c.wet ? 1 : .25);
     const st = this.storm; if (st > 0) { c.cloud += (1 - c.cloud) * st; c.rain += (this.pour - c.rain) * st; c.fog += (this.murk - c.fog) * st; c.wet += (1 - c.wet) * st; } this.mat.uniforms.storm.value = st; this.mat.uniforms.flash.value = this.flash * st;
     const H = (hour - 13.15) * 15 * D2R, sy = Math.sin(LAT) * Math.sin(DECL) + Math.cos(LAT) * Math.cos(DECL) * Math.cos(H), e = -Math.cos(DECL) * Math.sin(H), no = Math.cos(LAT) * Math.sin(DECL) - Math.sin(LAT) * Math.cos(DECL) * Math.cos(H);
