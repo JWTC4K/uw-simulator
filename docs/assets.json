@@ -1434,5 +1434,74 @@
   "authors": [
    "Unknown"
   ]
+ },
+ {
+  "id": "costco_club_logo.webp",
+  "use": "the Costco Club at UW table, banner and flying warehouse in the Costco Club hot dog drop mission",
+  "source": "https://www.instagram.com/costcoclubatuw/",
+  "license": "All rights reserved by Costco Club at University of Washington, not covered by the MIT License. Used for a collaboration with the club; taken from the club's Instagram profile picture",
+  "authors": [
+   "Costco Club at University of Washington"
+  ]
+ },
+ {
+  "id": "propulsion jet engine",
+  "use": "sound in the Costco Club mission",
+  "source": "https://freesound.org/people/mycompasstv/sounds/477132/",
+  "license": "CC0 1.0",
+  "authors": [
+   "mycompasstv"
+  ],
+  "changes": "trimmed, levelled, converted to MP3"
+ },
+ {
+  "id": "Jet engine startup",
+  "use": "sound in the Costco Club mission",
+  "source": "https://freesound.org/people/SamsterBirdies/sounds/491407/",
+  "license": "CC0 1.0",
+  "authors": [
+   "SamsterBirdies"
+  ],
+  "changes": "trimmed, levelled, converted to MP3"
+ },
+ {
+  "id": "Industrial Air Horn",
+  "use": "sound in the Costco Club mission",
+  "source": "https://freesound.org/people/mcpable/sounds/131930/",
+  "license": "CC0 1.0",
+  "authors": [
+   "mcpable"
+  ],
+  "changes": "trimmed, levelled, converted to MP3"
+ },
+ {
+  "id": "Barcode Scanner Beep",
+  "use": "sound in the Costco Club mission",
+  "source": "https://freesound.org/people/Qvantor/sounds/883510/",
+  "license": "CC0 1.0",
+  "authors": [
+   "Qvantor"
+  ],
+  "changes": "trimmed, levelled, converted to MP3"
+ },
+ {
+  "id": "Store Scanner Beep",
+  "use": "sound in the Costco Club mission",
+  "source": "https://freesound.org/people/zerolagtime/sounds/144418/",
+  "license": "CC0 1.0",
+  "authors": [
+   "zerolagtime"
+  ],
+  "changes": "trimmed, levelled, converted to MP3"
+ },
+ {
+  "id": "Squelching SFX [6]",
+  "use": "sound in the Costco Club mission",
+  "source": "https://freesound.org/people/SoundDesignForYou/sounds/649982/",
+  "license": "CC0 1.0",
+  "authors": [
+   "SoundDesignForYou"
+  ],
+  "changes": "trimmed, levelled, converted to MP3"
  }
 ]
