@@ -1,6 +1,7 @@
 /** Hand-modelled campus landmarks, placed and sized from lidar and OSM. Each uses the shared architecture material. */
 import * as THREE from 'three';
-import { Geo, Col, rgb, type V3 } from './geo';
+import { Geo, Col, rgb, casters, type V3 } from './geo';
+import { SHADOW_ONLY } from '../core/lod';
 import { PLAIN, SID, layer, type LAYERS } from './spec';
 import { Kit, KM } from './kit';
 import { gltf } from '../core/assets';
@@ -13,9 +14,11 @@ const GRANITE: V3 = [168, 164, 156], BRICK: V3 = [186, 138, 104];
 export const REPLACED = [4377, SAE_ID];
 export interface Landmark { name: string; x: number; z: number; r: number; obj: THREE.Object3D; col: Col; far: number }
 
-export function archMesh(g: Geo, mat: THREE.Material, shadow = true) {
+export function archMesh(g: Geo, mat: THREE.Material, shadow: boolean | 'exact' = true) {
   const o = g.out(), b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(o.pos, 3)); b.setAttribute('normal', new THREE.BufferAttribute(o.nor, 3)); b.setAttribute('uv', new THREE.BufferAttribute(o.uv, 2)); b.setAttribute('aA', new THREE.BufferAttribute(o.a, 4)); b.setAttribute('aF', new THREE.BufferAttribute(o.f, 2)); b.setAttribute('aC', new THREE.BufferAttribute(o.col, 4, true)); b.setIndex(new THREE.BufferAttribute(o.idx, 1)); b.computeBoundingSphere();
-  const m = new THREE.Mesh(b, mat); m.position.set(g.ox, 0, g.oz); m.castShadow = shadow; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); return m;
+  const m = new THREE.Mesh(b, mat); m.position.set(g.ox, 0, g.oz); m.receiveShadow = true; m.castShadow = shadow === 'exact'; m.matrixAutoUpdate = false; m.updateMatrix();
+  if (shadow === true) { const s = new THREE.BufferGeometry(); s.setAttribute('position', b.attributes.position); s.setIndex(new THREE.BufferAttribute(casters(o.pos, o.idx), 1)); s.boundingSphere = b.boundingSphere; const c = new THREE.Mesh(s, mat); c.castShadow = true; c.layers.set(SHADOW_ONLY); c.matrixAutoUpdate = false; m.add(c); }
+  return m;
 }
 type Pt = [number, number];
 /** Pointed arch outline (t, y), bottom left, over the top, bottom right. */
@@ -40,7 +43,7 @@ function taper(g: Geo, x: number, y: number, z: number, r0: number, r1: number, 
 
 /** West front on Red Square, modelled from photographs: eleven bays, brick reading-room wall with traceried lancets over a cream stone base, three gabled portals, terrace and stair. */
 function suzzallo(T: Terrain): Landmark {
-  const A = [-224.36, 204.08], B = [-235.23, 269.44], L = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L, s = uz > 0 ? 1 : -1, n: [number, number] = [-uz * s, ux * s], g = new Geo(-230, 237), col = new Col();
+  const A = [-224.36, 204.08], B = [-235.23, 269.44], L = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L, s = uz > 0 ? 1 : -1, n: [number, number] = [-uz * s, ux * s], g = new Geo(-230, 237), /** The doors as seen until the inside of the library is there. */ shut = new Geo(-230, 237), col = new Col();
   const pt = (t: number, o: number): [number, number] => [A[0] + ux * t + n[0] * o, A[1] + uz * t + n[1] * o], gy = T.at(...pt(L / 2, 2)) + .06, y0 = gy - 2.6, D = 1.15, N = 11, bw = (L - 8) / N, t0 = 4, t1 = L - 4, top = gy + 21.7, F = new Front(g, pt, n, gy);
   const BR: V3 = [206, 150, 112], ST: V3 = [184, 168, 147], SD: V3 = [164, 147, 125], stone = (c = ST) => g.set(P('concrete'), c), glass = (a: number, b: number, lo: number, hi: number, o: number, base: number) => { const p = pt(a, o), q = pt(b, o); g.set(SID.indexOf('reading'), ST, L - 8, 22, .31, 1); const k = (t: number) => t - t0; g.quad([p[0], lo, p[1]], [q[0], lo, q[1]], [q[0], hi, q[1]], [p[0], hi, p[1]], [n[0], 0, n[1]], [k(a), lo - base, k(b), lo - base, k(b), hi - base, k(a), hi - base]); };
   { const a = pt(t0, D), b = pt(t1, D); col.wall(a[0], a[1], b[0], b[1], y0, top); }
@@ -59,7 +62,7 @@ function suzzallo(T: Terrain): Landmark {
       for (let r = 0; r < 4; r++) { stone(r % 2 ? SD : ST); F.band(arch(r), o - .34 * (r + 1), o - .34 * r, 1); if (r < 3) F.trim(arch(r + 1), .17, o - .34 * (r + 1) - .02, o - .34 * (r + 1)); }
       { const l = Math.hypot(w, 3.5), e = (d: number): Pt[] => [[c - w - .12, gy + 7.3 + d], [c, gy + 10.9 + d * l / w * .62], [c + w + .12, gy + 7.3 + d]]; stone(SD); const lo2 = e(0), up2 = e(.3); F.face([...lo2, ...up2.slice().reverse()], [], o + .12); F.band(up2, o - .6, o + .12, -1); F.band(lo2, o, o + .12, 1); F.ringAt(c, gy + 8.75, .5, .1, o, o + .07); }
       { const q = pt(c, o - .1); stone(); taper(g, q[0], gy + 11.1, q[1], .22, .16, .5, 6); taper(g, q[0], gy + 11.6, q[1], .26, 0, .9, 6); }
-      glass(c - 1.35, c + 1.35, gy + 3.1, gy + 7.2, o - 1.42, gy - 5.4); { const p = pt(c - 1.35, o - 1.4), q = pt(c + 1.35, o - 1.4); g.set(90, [60, 62, 64], 2.7, 3, 2); g.wall(p[0], p[1], q[0], q[1], gy, gy + 3, n[0], n[1], gy); } stone(SD); F.bar(c, gy + 3, 2.7, .16, o - 1.3, .2); F.bar(c, gy + 3.1, .13, 3, o - 1.3, .16);
+      glass(c - 1.35, c + 1.35, gy + 3.1, gy + 7.2, o - 1.42, gy - 5.4); { const p = pt(c - 1.35, o - 1.4), q = pt(c + 1.35, o - 1.4); shut.set(90, [60, 62, 64], 2.7, 3, 2); shut.wall(p[0], p[1], q[0], q[1], gy, gy + 3, n[0], n[1], gy); } stone(SD); F.bar(c, gy + 3, 2.7, .16, o - 1.3, .2); F.bar(c, gy + 3.1, .13, 3, o - 1.3, .16);
     }
   }
   for (let i = 0; i <= N; i++) { // buttresses: stone base, carved figure, brick shaft, pinnacle above the parapet
@@ -77,10 +80,14 @@ function suzzallo(T: Terrain): Landmark {
     g.set(P('concrete'), G0); slab(a0, a1, D - .3, O, gy); bal(a0, c - H, O - .25); bal(c + H, a1, O - .25);
     const yb = T.at(...pt(c, O + 5)), ns = Math.max(5, Math.round((gy - yb) / .155)), run = 5 / ns; for (let i = 0; i < ns; i++) { const y = gy - (i + 1) * (gy - yb) / (ns + 1), m = pt(c, O + run * (i + .5)); g.set(P('concrete'), [204, 199, 188]); g.box(m[0], y0, m[1], H * 2, y - y0, run + .02, ux, uz); g.set(P('concrete'), [172, 166, 154]); F.bar(c, y - .035, H * 2 + .02, .036, O + run * (i + 1) - .02, .06); }
     const r0 = pt(c - H, O), r1 = pt(c + H, O), r2 = pt(c + H, O + 5), r3 = pt(c - H, O + 5); col.quad([r0[0], gy, r0[1]], [r1[0], gy, r1[1]], [r2[0], yb, r2[1]], [r3[0], yb, r3[1]]);
-    for (const e of [-1, 1]) { stone(SD); F.bar(c + e * (H + .3), y0, .6, gy + .2 - y0, O + 1.2, 2.6); F.bar(c + e * (H + .3), y0, .6, (gy + yb) / 2 + .2 - y0, O + 3.8, 2.6); for (const z of [1.2, 3.8]) { const q = pt(c + e * (H + .3), O + z); col.box(q[0], y0, q[1], .6, (z < 2 ? gy : (gy + yb) / 2) + .2 - y0, 2.6, ux, uz); } const k = pt(c + e * (H + .3), O + .3); stone(); taper(g, k[0], gy + .2, k[1], .34, .5, .7, 8); g.set(P('stucco'), [64, 92, 48]); taper(g, k[0], gy + .88, k[1], .38, .58, .22, 9); taper(g, k[0], gy + 1.1, k[1], .58, .5, .28, 9); taper(g, k[0], gy + 1.38, k[1], .5, .2, .22, 9); }
+    for (const e of [-1, 1]) { stone(SD); F.bar(c + e * (H + .3), y0, .6, gy + .2 - y0, O + 1.2, 2.6); F.bar(c + e * (H + .3), y0, .6, (gy + yb) / 2 + .2 - y0, O + 3.8, 2.6); for (const z of [1.2, 3.8]) { const q = pt(c + e * (H + .3), O + z); col.box(q[0], y0, q[1], .6, (z < 2 ? gy : (gy + yb) / 2) + .2 - y0, 2.6, ux, uz); } const k = pt(c + e * (H + .3), O + .3); stone(); taper(g, k[0], gy + .2, k[1], .34, .5, .7, 8);
+      { // clipped box shrub: a dark core under some two hundred single leaves
+        let s = 7 + e; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, cy = gy + 1.18; for (let i = 0; i < 50; i++) rnd(); g.set(P('stucco'), [34, 50, 27]); taper(g, k[0], gy + .86, k[1], .3, .42, .22, 9); taper(g, k[0], gy + 1.08, k[1], .42, .36, .24, 9); taper(g, k[0], gy + 1.32, k[1], .36, .1, .14, 9);
+        for (let i = 0; i < 230; i++) { const u = -.62 + 1.62 * (i + .5) / 230, a = i * 2.39996, h = Math.sqrt(1 - Math.min(1, u * u)), d: V3 = [Math.cos(a) * h, u, Math.sin(a) * h], R = .4 + rnd() * .1, c0: V3 = [k[0] + d[0] * R * 1.12, cy + d[1] * R * .82, k[1] + d[2] * R * 1.12], w = rnd() * 6.28, r: V3 = [-Math.sin(a), 0, Math.cos(a)], v: V3 = [-Math.cos(a) * u, h, -Math.sin(a) * u], cs = Math.cos(w), sn = Math.sin(w), L2 = .085 + rnd() * .05, t: V3 = [r[0] * cs + v[0] * sn + d[0] * .55, r[1] * cs + v[1] * sn + d[1] * .55, r[2] * cs + v[2] * sn + d[2] * .55], b: V3 = [-r[0] * sn + v[0] * cs, -r[1] * sn + v[1] * cs, -r[2] * sn + v[2] * cs], q = (f: number, m: number): V3 => [c0[0] + t[0] * L2 * f + b[0] * m, c0[1] + t[1] * L2 * f + b[1] * m, c0[2] + t[2] * L2 * f + b[2] * m], sh = .75 + rnd() * .6;
+          g.set(P('stucco'), [58 * sh, 88 * sh, 42 * sh]); const A = q(-.6, 0), Z = q(1, 0), M = q(.15, .034), O2 = q(.15, -.034); g.tri(A, M, Z, d, [0, 0, .05, .05, 0, .1]); g.tri(A, Z, O2, d, [0, 0, 0, .1, .05, .05]); } } }
     g.set(P('metal'), [48, 50, 54]); const dy = gy - yb, sl = Math.hypot(5, dy); for (const e of [-2.9, 2.9]) for (const w of [-.42, .42]) { const t = c + e + w; for (const h of [.92, .5]) { const a = F.p(t - .025, gy + h, O), b = F.p(t + .025, gy + h, O), d = F.p(t + .025, yb + h, O + 5), f = F.p(t - .025, yb + h, O + 5); g.quad(a, b, d, f, [n[0] * dy / sl, 5 / sl, n[1] * dy / sl], [0, 0, .05, 0, .05, sl, 0, sl]); const k: V3 = [a[0], a[1] - .05, a[2]], k2: V3 = [f[0], f[1] - .05, f[2]], j: V3 = [b[0], b[1] - .05, b[2]], j2: V3 = [d[0], d[1] - .05, d[2]]; g.quad(a, f, k2, k, [-ux, 0, -uz], [0, 0, sl, 0, sl, .05, 0, .05]); g.quad(b, d, j2, j, [ux, 0, uz], [0, 0, sl, 0, sl, .05, 0, .05]); } for (let i = 0; i <= 3; i++) F.bar(t, gy - dy * i / 3 - .2, .05, 1.12, O + 5 * i / 3, .05); }
   }
-  return { name: 'Suzzallo west front', x: -230, z: 237, r: 45, obj: new THREE.Group(), col, far: 900, ...{ _g: g } } as Landmark & { _g: Geo };
+  return { name: 'Suzzallo west front', x: -230, z: 237, r: 45, obj: new THREE.Group(), col, far: 900, ...{ _g: g, _shut: shut } } as Landmark & { _g: Geo };
 }
 
 /** Denny Hall's front, from photographs: curved gables with a clock, two cone-roofed towers, belfry, chimneys, dormers and an arched porch. */
@@ -108,7 +115,7 @@ function denny(T: Terrain) {
 
 /** Colonnade on the east front of Architecture Hall, from photographs: paired two-storey columns on a stone base, a deep entablature and a parapet. */
 function archHall(T: Terrain) {
-  const X = -375.82, Z = 380.05, g = new Geo(-372, 380), col = new Col(), pt = (t: number, o: number): [number, number] => [X + o, Z - t], gy = T.at(...pt(0, 4)), F = new Front(g, pt, [1, 0], gy), ST: V3 = [160, 138, 108], SD: V3 = [142, 121, 93], stone = (c = ST) => g.set(P('concrete'), c), O = 1.5, B = gy + 4.5, E = 33.92 + 14.67;
+  const X = -375.82, Z = 380.05, g = new Geo(-372, 380), col = new Col(), pt = (t: number, o: number): [number, number] => [X + o, Z - t], gy = T.at(...pt(0, 4)), F = new Front(g, pt, [1, 0], gy), ST: V3 = [206, 184, 152], SD: V3 = [188, 164, 132], stone = (c = ST) => g.set(P('concrete'), c), O = 1.5, B = gy + 4.5, E = 33.92 + 14.67;
   for (const s of [-1, 1]) { stone(SD); F.bar(s * 5.2, gy - 2, 6.2, B - gy + 2, O / 2, O); const q = pt(s * 5.2, O / 2); col.box(q[0], gy - 2, q[1], O, 6.4, 6.2, 1, 0); stone(); F.bar(s * 5.2, B, 6.5, .3, O / 2 + .08, O + .16);
     for (const t of [2.75, 4.1, 6.3, 7.65]) { const c = pt(s * t, O * .55); stone(); g.box(c[0], B + .3, c[1], 1.1, .28, 1.1, 1, 0); taper(g, c[0], B + .58, c[1], .5, .44, .2, 16); taper(g, c[0], B + .78, c[1], .42, .35, E - B - 2.5, 16); taper(g, c[0], E - 1.72, c[1], .36, .55, .34, 16); g.box(c[0], E - 1.38, c[1], 1.16, .2, 1.16, 1, 0); } }
   stone(SD); F.bar(0, gy + 3.7, 4.4, .8, O / 2, O); stone(); F.bar(0, B, 4.4, .3, O / 2 + .08, O + .16); F.bar(0, E - 1.18, 16.9, 1.15, O / 2, O); F.bar(0, E - .05, 17.5, .34, O / 2 + .15, O + .4); F.bar(0, E + .3, 16.6, 1.15, O / 2 - .1, O - .2); stone(SD); F.bar(0, E - .72, 16.95, .12, O / 2 + .03, O + .06);
@@ -282,14 +289,14 @@ function obelisk(): THREE.Object3D {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: .6, roughness: .82, metalness: .25 })); m.position.y = .56; m.castShadow = m.receiveShadow = true;
   const k = new Kit(), sh = new THREE.CylinderGeometry(3.5, 4.35, 1.1, 4); sh.rotateY(Math.PI / 4); k.add(sh, { p: [0, .01, 0], c: '#8f877a', g: .92 }); const b = new THREE.Mesh(k.geo(), KM); b.castShadow = b.receiveShadow = true; const o = new THREE.Group(); o.add(b, m); return o;
 }
-export function buildLandmarks(T: Terrain, arch: THREE.Material, arts: { n: string; x: number; z: number; r: number }[], fountain: { x: number; z: number }): Landmark[] {
-  const out: Landmark[] = [], s = suzzallo(T) as Landmark & { _g: Geo }; s.obj = new THREE.Group().add(archMesh(s._g, arch)); out.push(s);
+export function buildLandmarks(T: Terrain, arch: THREE.Material, arts: { n: string; x: number; z: number; r: number }[], fountain: { x: number; z: number }, classic = arch): Landmark[] {
+  const out: Landmark[] = [], s = suzzallo(T) as Landmark & { _g: Geo; _shut: Geo }; s.obj = new THREE.Group().add(archMesh(s._g, arch)); { const d = archMesh(s._shut, arch); d.name = 'shut'; s.obj.add(d); } out.push(s);
   const kh = kane(T); out.push({ name: 'Kane Hall colonnade', x: -282, z: 188, r: 45, obj: archMesh(kh.g, arch), col: kh.col, far: 900 });
   const dh = denny(T); out.push({ name: 'Denny Hall front', x: -235, z: -34, r: 40, obj: archMesh(dh.g, arch), col: dh.col, far: 1100 });
   const ah = archHall(T); out.push({ name: 'Architecture Hall portico', x: -375, z: 380, r: 12, obj: archMesh(ah.g, arch), col: ah.col, far: 700 });
   const t = towers(T); out.push({ name: 'Red Square campaniles', x: -314, z: 198, r: 12, obj: archMesh(t.g, arch), col: t.col, far: 1400 });
   const st = stadium(T), so = new THREE.Group().add(archMesh(st.g, arch), ...st.extra); out.push({ name: 'Husky Stadium', x: 307.75, z: 848.8, r: 140, obj: so, col: st.col, far: 1600 });
-  const sa = buildSae(T), sao = new THREE.Group().add(archMesh(sa.g, arch), ...sa.extra); out.push({ name: 'Sigma Alpha Epsilon', ...SAE_CENTER, obj: sao, col: sa.col, far: 900 });
+  const sa = buildSae(T), sao = new THREE.Group().add(archMesh(sa.g, classic, 'exact'), ...sa.extra); out.push({ name: 'Sigma Alpha Epsilon', ...SAE_CENTER, obj: sao, col: sa.col, far: 900 });
   { // Sylvan Grove columns
     const k = new Kit(), col = new Col(), X = -39, Z = 576, y = Math.min(T.at(X - 6, Z), T.at(X + 6, Z)); for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 4.2, w = { c: '#e6e0d0', g: .72 }; k.box(1.3, .9, 1.3, { p: [x, .2, 0], ...w }); k.lathe([[.58, .65], [.6, .8], [.5, .95], [.48, 3], [.41, 7.1], [.52, 7.25]], { p: [x, 0, 0], ...w }, 24); for (const e of [-1, 1]) k.tor(.16, .09, { p: [x + e * .42, 7.35, .42], ...w }); k.box(1.15, .3, 1.15, { p: [x, 7.55, 0], ...w }); col.box(X + x, y - .5, Z, 1.2, 8, 1.2); } const m = new THREE.Mesh(k.geo(), KM); m.position.set(X, y, Z); m.castShadow = m.receiveShadow = true; out.push({ name: 'Sylvan Grove columns', x: X, z: Z, r: 12, obj: m, col, far: 500 });
   }

@@ -2,6 +2,8 @@
 
 Footprints and heights come from OpenStreetMap, Seattle GIS and USGS lidar for every building. Facade type and wall colour were checked separately:
 
+Since 2026-12-22 the walls of the buildings with an entry in `src/world/facades.ts` (105) are set by hand from public photos. The rest still use the automatic styles. Suzzallo Library also has its interior, see [HANDOFF.md](HANDOFF.md).
+
 ## Compared with a public photo (121)
 - 4545 Building
 - A

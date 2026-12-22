@@ -11,7 +11,7 @@ import { Trees } from './trees';
 import { Ambience } from './ambience';
 import { Grass } from './grass';
 import { Far } from './far';
-import { view } from '../core/lod';
+import { view, SHADOW_ONLY } from '../core/lod';
 import { Sky } from './sky';
 import { ZONE, inside } from './bounds';
 import { buildLandmarks, REPLACED, type Landmark } from './landmarks';
@@ -20,7 +20,7 @@ import { SITE, SITE_PHOTO, SITE_SKIP, atSite, hillMat, hillMesh, loadSite, siteL
 import { loadModel } from '../core/assets';
 
 /** Collision groups: high 16 bits membership, low 16 bits filter. */
-export const CG = { TERRAIN: 1, BUILD: 2, CHAR: 8, CAR: 16, PROP: 32 };
+export const CG = { TERRAIN: 1, BUILD: 2, CHAR: 8, CAR: 16, PROP: 32, /** Rooms inside a building, which only count for someone who is in them. */ ROOM: 64 };
 /** A loose prop standing in the world: what it is, where, and the chunk it belongs to. */
 export interface Prop { n: string; x: number; z: number; key: string }
 const pid = (n: string, x: number, z: number) => `${n}:${x.toFixed(1)}:${z.toFixed(1)}`;
@@ -63,7 +63,7 @@ export class World {
     for (let i = 0; i < 3; i++) { const w = new Worker(new URL('./gen.worker.ts', import.meta.url), { type: 'module' }); w.postMessage({ init: true, meta, h, o: o16, ri: info, rd: rel.d, aveSign: pois.length, base: new URL('./', location.href).href }); w.onmessage = e => { this.load[i]--; if (e.data.error) { console.error('chunk', e.data.error); /* a dropped download is asked for again */ const k = key(e.data.cx, e.data.cz); setTimeout(() => this.pend.delete(k), 2000); return; } this.done.push(e.data); }; this.ws.push(w); }
     progress(.65, 'Raising the landmarks'); const arts: { n: string; x: number; z: number; r: number }[] = []; for (const n of ['0_1', '0_2', '-1_1', '-2_1', '-3_1']) void n;
     for (const p of meta.places as { n: string; x: number; z: number }[]) if (ART.test(p.n)) arts.push({ ...p, r: hash(p.x | 0, p.z | 0) * 6.28 });
-    this.landmarks = buildLandmarks(this.T, this.mats.arch, arts, { x: -161, z: 464.3 }); for (const l of this.landmarks) { l.obj.visible = false; this.scene.add(l.obj); if (l.obj.userData.fountain !== undefined) this.mkJets(l.x, l.obj.userData.fountain, l.z); }
+    this.landmarks = buildLandmarks(this.T, this.mats.arch, arts, { x: -161, z: 464.3 }, this.mats.classic); for (const l of this.landmarks) { l.obj.visible = false; this.scene.add(l.obj); if (l.obj.userData.fountain !== undefined) this.mkJets(l.x, l.obj.userData.fountain, l.z); }
   }
   private mkJets(x: number, y: number, z: number) {
     const n = 9000, p = new Float32Array(n * 3), v = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const c = i < 3600, a = Math.random() * 6.28, rg = (i % 24) / 24 * 6.283; p.set(c ? [0, 0, 0] : [Math.cos(rg) * 15, 0, Math.sin(rg) * 15], i * 3); const s = c ? Math.random() ** 1.6 * 1.5 : .4; v.set(c ? [Math.cos(a) * s, 15.5 + Math.random() * 2, Math.sin(a) * s, Math.random()] : [-Math.cos(rg) * 3 + (Math.random() - .5) * .5, 7 + Math.random(), -Math.sin(rg) * 3 + (Math.random() - .5) * .5, Math.random()], i * 4); }
@@ -79,8 +79,8 @@ export class World {
     const k = key(q.cx, q.cz); this.pend.delete(k); const old = this.chunks.get(k); if (old) this.drop(old, false);
     const g = new THREE.Group(), n = q.tn, tex = [[q.t1, n], [q.t2, n / 2], [q.t3, n]].map(([d, s]) => { const t = new THREE.DataTexture(d as Uint8Array<ArrayBuffer>, s as number, s as number, THREE.RGBAFormat); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = q.near ? 8 : 2; t.needsUpdate = true; t.onUpdate = () => { (t.image as { data: unknown }).data = null; }; return t; });
     const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(q.terrain.pos, 3)); tg.setAttribute('normal', new THREE.BufferAttribute(q.terrain.nor, 3)); tg.setIndex(new THREE.BufferAttribute(q.terrain.idx, 1)); tg.computeBoundingSphere();
-    const ground = new THREE.Mesh(tg, this.mats.ground(tex[0], tex[1], tex[2], n, q.near, !this.exists.has(k), this.away && atSite(q.cx * CH, q.cz * CH) ? this.away : undefined)); ground.receiveShadow = true; g.add(ground); g.position.set(q.cx * CH, 0, q.cz * CH);
-    let arch: THREE.Mesh | undefined; if (q.arch.idx.length) { const b = new THREE.BufferGeometry(), o = q.arch; b.setAttribute('position', new THREE.BufferAttribute(o.pos, 3)); b.setAttribute('normal', new THREE.BufferAttribute(o.nor, 3)); b.setAttribute('uv', new THREE.BufferAttribute(o.uv, 2)); b.setAttribute('aA', new THREE.BufferAttribute(o.a, 4)); b.setAttribute('aF', new THREE.BufferAttribute(o.f, 2)); b.setAttribute('aC', new THREE.BufferAttribute(o.col, 4, true)); b.setIndex(new THREE.BufferAttribute(o.idx, 1)); b.computeBoundingSphere(); arch = new THREE.Mesh(b, this.mats.arch); arch.castShadow = q.near; arch.receiveShadow = true; g.add(arch); }
+    const ground = new THREE.Mesh(tg, this.mats.ground(tex[0], tex[1], tex[2], n, q.near, !this.exists.has(k), this.away && atSite(q.cx * CH, q.cz * CH) ? this.away : undefined)); ground.receiveShadow = q.near; /* the sun's shadow map ends before the far chunks begin */ g.add(ground); g.position.set(q.cx * CH, 0, q.cz * CH);
+    let arch: THREE.Mesh | undefined; if (q.arch.idx.length) { const b = new THREE.BufferGeometry(), o = q.arch; b.setAttribute('position', new THREE.BufferAttribute(o.pos, 3)); b.setAttribute('normal', new THREE.BufferAttribute(o.nor, 3)); b.setAttribute('uv', new THREE.BufferAttribute(o.uv, 2)); b.setAttribute('aA', new THREE.BufferAttribute(o.a, 4)); b.setAttribute('aF', new THREE.BufferAttribute(o.f, 2)); b.setAttribute('aC', new THREE.BufferAttribute(o.col, 4, true)); b.setIndex(new THREE.BufferAttribute(o.idx, 1)); b.computeBoundingSphere(); arch = new THREE.Mesh(b, q.near ? this.mats.arch : this.mats.archFar); arch.receiveShadow = q.near; g.add(arch); if (q.cast?.length) { const s = new THREE.BufferGeometry(); s.setAttribute('position', b.attributes.position); s.setIndex(new THREE.BufferAttribute(q.cast, 1)); s.boundingSphere = b.boundingSphere; const m = new THREE.Mesh(s, this.mats.arch); m.castShadow = true; m.layers.set(SHADOW_ONLY); g.add(m); arch.userData.cast = s; } }
     for (const a of q.data.a ?? []) if (a.k === 'H') { // ponds and fountain basins above lake level
       let mx = -1e9, mn = 1e9, sx = 0, sz = 0; for (let i = 0; i < a.p.length; i += 2) { const y = this.T.at(a.p[i], a.p[i + 1]); mx = Math.max(mx, y); mn = Math.min(mn, y); sx = Math.max(sx, Math.abs(a.p[i] - a.p[0])); sz = Math.max(sz, Math.abs(a.p[i + 1] - a.p[1])); } if (mn < this.meta.lake + 1 || sx > 90 || sz > 90) continue;
       const s = new THREE.Shape(); for (let i = 0; i < a.p.length; i += 2) s.lineTo(a.p[i] - q.cx * CH, -(a.p[i + 1] - q.cz * CH)); const m = new THREE.Mesh(new THREE.ShapeGeometry(s), this.sky.water.material); m.rotation.x = -Math.PI / 2; m.position.y = (mx + mn) / 2 + (sx > 40 ? .22 : .12); g.add(m);
@@ -101,7 +101,7 @@ export class World {
     for (const p of q.data.p ?? []) { if (this.lifted.has(pid(p[0], Math.fround(p[1]), Math.fround(p[2])))) continue; const y = this.T.at(p[1], p[2]), s = S[p[0]], o = (x: number, yy: number, z: number, h: [number, number, number]) => { const a = p[3], X = p[1] + Math.cos(a) * x + Math.sin(a) * z, Z = p[2] - Math.sin(a) * x + Math.cos(a) * z; add(R.ColliderDesc.cuboid(...h).setTranslation(X, y + yy, Z).setRotation({ x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) }), CG.PROP); }; if (s) o(0, s[1], 0, s); else if (p[0] === 'busstop') { o(0, 1.3, -.72, [1.9, 1.2, .05]); o(-1.9, 1.3, -.1, [.05, 1.2, .6]); o(0, .25, -.45, [1.2, .25, .2]); } }
   }
   private drop(c: Chunk, full: boolean) {
-    this.scene.remove(c.group); c.ground.geometry.dispose(); (c.ground.material as THREE.Material).dispose(); c.arch?.geometry.dispose(); c.tex.forEach(t => t.dispose()); for (const b of c.bodies) this.phys.removeCollider(b, false); this.chunks.delete(c.key);
+    this.scene.remove(c.group); c.ground.geometry.dispose(); (c.ground.material as THREE.Material).dispose(); c.arch?.geometry.dispose(); (c.arch?.userData.cast as THREE.BufferGeometry | undefined)?.dispose(); c.tex.forEach(t => t.dispose()); for (const b of c.bodies) this.phys.removeCollider(b, false); this.chunks.delete(c.key);
     if (full) { this.trees.items.delete(c.key); for (const p of Object.values(this.pools)) p.items.delete(c.key); for (const p of this.scatter) p.items.delete(c.key); this.onDrop?.(c.key); }
   }
   private dist(cx: number, cz: number, x: number, z: number) { return Math.hypot(Math.max(cx * CH - x, 0, x - (cx + 1) * CH), Math.max(cz * CH - z, 0, z - (cz + 1) * CH)); }
@@ -120,6 +120,7 @@ export class World {
     for (let i = 0; i < budget && this.done.length; i++) { const q = this.done.shift()!; if (!this.away && atSite(q.cx * CH, q.cz * CH)) this.pend.delete(key(q.cx, q.cz)); /* ordered before Pullman was put away */ else this.install(q); }
     const f = cam.getWorldDirection(new THREE.Vector3()); view.set(cam, f.y); f.y = 0; f.normalize(); const c = cam.getWorldPosition(new THREE.Vector3());
     if (t - this.last > .25 || budget > 1) {
+      for (const h of this.chunks.values()) { const d = this.dist(h.cx, h.cz, c.x, c.z); if (h.arch) h.arch.renderOrder = -1000 + Math.round(d / 32); h.ground.renderOrder = 100 + Math.round(d / 32); } // near walls first and the ground after everything that stands on it, so hidden pixels are never shaded
       this.last = t; this.wants.length = 0;
       for (const h of [...this.chunks.values()]) if (this.dist(h.cx, h.cz, p.x, p.z) > (this.exists.has(h.key) ? this.view + 120 : 520)) this.drop(h, true); const N = Math.ceil(this.view / CH), px = Math.floor(p.x / CH), pz = Math.floor(p.z / CH);
       for (let cx = px - N; cx <= px + N; cx++) for (let cz = pz - N; cz <= pz + N; cz++) { const d = this.dist(cx, cz, p.x, p.z), k = key(cx, cz); if (d > this.view) continue; if (!this.exists.has(k) && (d > 400 || !this.wild(cx, cz))) continue; const h = this.chunks.get(k), pd = this.pend.get(k); const near = d < this.nearD || (!!h?.near && d < this.nearD + 45); if ((h && h.near === near) || pd) continue; const mx = (cx + .5) * CH - p.x, mz = (cz + .5) * CH - p.z; this.wants.push({ cx, cz, near, d: d - (near ? 400 : 0) + (mx * f.x + mz * f.z < -60 ? 200 : 0) + (h ? 150 : 0) }); }
