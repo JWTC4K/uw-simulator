@@ -16,6 +16,11 @@ The [MIT License](LICENSE) covers the code of UW Simulator. It does not cover th
 
 **Not for reuse:** the secret car model, `public/assets/models/x/uwfm.glb`, is not covered by the MIT License. All rights reserved. Do not copy it out of the game or use it elsewhere.
 
+**Not for reuse:** the Peaks and Professors crest, `public/assets/tex/pnp_logo.webp`, belongs to Peaks and Professors UW, a student club at the University of Washington. It came from the club's own website (https://www.peaksandprofessorsuw.org/) and is not covered by the MIT License. The club has not given permission; ask them before using it anywhere else, and remove it if they ask.
+
+
+The Mount Pilchuck zone uses OpenStreetMap data (ODbL) for the trail, road, parking lot and lookout, and USGS 3DEP elevation and USGS imagery (public domain) for the ground and the country around it (`public/data/pilchuck.*` and `public/data/pilchuck_ring.*`, made by `tools/fetch_pilchuck.py` and `tools/fetch_pilchuck_ring.py`).
+
 Three licenses ask something of you:
 
 - **CC BY** needs credit to the author.
@@ -26,7 +31,7 @@ Three licenses ask something of you:
 
 UW Simulator is an unofficial, student-made parody. It is not affiliated with, endorsed by or sponsored by the University of Washington. University names and marks belong to the university, and the MIT License gives no rights to them. The same is true of the UW Simulator name and logo: if you run a changed version, please give it a name of its own.
 
-Businesses, products, teams and people in the game are invented or parodies.
+Businesses, products, teams and people in the game are invented or parodies. Peaks and Professors is a real UW student club; its name and crest are the club's, and the club does not endorse the game. The student and professor in its mission are invented.
 
 ## Something here is yours?
 

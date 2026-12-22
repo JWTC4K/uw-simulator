@@ -1,14 +1,5 @@
 [
  {
-  "id": "George Washington bust (Houdon), 3D scan npg_70_4",
-  "use": "head of the George Washington statue",
-  "source": "https://3d.si.edu",
-  "license": "CC0 1.0",
-  "authors": [
-   "Smithsonian Institution"
-  ]
- },
- {
   "id": "clean_asphalt",
   "use": "texture asphalt",
   "source": "https://polyhaven.com/a/clean_asphalt",
@@ -1310,6 +1301,15 @@
   "changes": "trimmed, levelled, converted to MP3"
  },
  {
+  "id": "George Washington bust (Houdon), 3D scan npg_70_4",
+  "use": "head of the George Washington statue",
+  "source": "https://3d.si.edu",
+  "license": "CC0 1.0",
+  "authors": [
+   "Smithsonian Institution"
+  ]
+ },
+ {
   "id": "OpenStreetMap (also through BBBike and Geofabrik extracts)",
   "use": "streets, buildings, paths, places",
   "source": "https://www.openstreetmap.org/copyright",
@@ -1350,7 +1350,7 @@
  },
  {
   "id": "MakeHuman system assets",
-  "use": "people, clothes, hair; body and face of S.S. (suit, cape, emblem, hair and poses are original, tools/hero.py and src/hero); body and clothes of Bob the Mongoose (cape, mask and badge are original, src/pals/bob.ts and tools/bob_cloth.py); body of the green giant in the chess resignation scene (skin, horns, teeth, torn clothes and poses are original, tools/giant.py and src/chess/giant.ts)",
+  "use": "people, clothes, hair; body and face of Siddarth (suit, cape, emblem, hair and poses are original, tools/hero.py and src/hero); body and clothes of Bob the Mongoose (cape, mask and badge are original, src/pals/bob.ts and tools/bob_cloth.py); body of the green giant in the chess resignation scene (skin, horns, teeth, torn clothes and poses are original, tools/giant.py and src/chess/giant.ts)",
   "source": "https://static.makehumancommunity.org",
   "license": "CC0 1.0",
   "authors": [
@@ -1396,12 +1396,39 @@
   ]
  },
  {
-  "id": "UWFM_5_livery.glb",
-  "use": "the secret car",
-  "source": "Supplied by the project owner",
-  "license": "All rights reserved, not covered by the MIT License",
+  "id": "pnp_logo.webp",
+  "use": "the Peaks and Professors table, banner and van in the Mount Pilchuck mission",
+  "source": "https://www.peaksandprofessorsuw.org/",
+  "license": "All rights reserved by Peaks and Professors UW, not covered by the MIT License. Used without explicit permission; no permission statement found on the club site",
   "authors": [
-   "Unknown"
+   "Peaks and Professors UW"
+  ]
+ },
+ {
+  "id": "OpenStreetMap: Mount Pilchuck Trail #700, trailhead parking, fire lookout, Mount Pilchuck Road",
+  "use": "trail, road, parking lot and lookout position in the Mount Pilchuck zone (tools/fetch_pilchuck.py)",
+  "source": "https://www.openstreetmap.org/copyright",
+  "license": "ODbL 1.0",
+  "authors": [
+   "OpenStreetMap contributors"
+  ]
+ },
+ {
+  "id": "USGS 3DEP 1/3 arc-second DEM, Mount Pilchuck",
+  "use": "Mount Pilchuck terrain heights (public/data/pilchuck.bin) and the 36 km of country around it (public/data/pilchuck_ring.bin, tools/fetch_pilchuck_ring.py)",
+  "source": "https://www.usgs.gov/3d-elevation-program",
+  "license": "Public domain",
+  "authors": [
+   "U.S. Geological Survey"
+  ]
+ },
+ {
+  "id": "USGS National Map ImageryOnly tiles, Mount Pilchuck",
+  "use": "Mount Pilchuck ground colours and forest placement (public/data/pilchuck.jpg) and the colours of the country around it (public/data/pilchuck_ring.jpg)",
+  "source": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer",
+  "license": "Public domain",
+  "authors": [
+   "U.S. Geological Survey"
   ]
  }
 ]

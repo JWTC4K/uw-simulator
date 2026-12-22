@@ -27,7 +27,10 @@ export class Relief {
 /** Bilinear terrain sampler used by both threads. Three surveys meet here: the campus at 2 m, the city around it at 8 m, and the relief beyond. */
 export class Terrain {
   constructor(public m: WorldMeta, public d: Uint16Array, public o: Uint16Array, public far: Relief) { }
+  /** A place loaded on top of the survey, such as Mount Pilchuck: its own heights wherever it answers. */
+  zone: ((x: number, z: number) => number | undefined) | null = null;
   at(x: number, z: number): number {
+    if (this.zone) { const y = this.zone(x, z); if (y !== undefined) return y; }
     const m = this.m, e = Math.min(x - m.x0, m.x0 + m.w * m.cell - x, z - m.z0, m.z0 + m.h * m.cell - z); if (e > 18) return this.grid(m, this.d, x, z);
     const o = m.outer, q = Math.min(x - o.x0, o.x0 + o.w * o.cell - x, z - o.z0, o.z0 + o.h * o.cell - z); if (q <= 0) return this.wild(x, z);
     let y = this.grid(o, this.o, x, z); if (e > 2) { const k = (e - 2) / 16; y = y * (1 - k) + this.grid(m, this.d, x, z) * k; } if (q < 260) { const k = q / 260; y = y * k + this.wild(x, z) * (1 - k); } return y;

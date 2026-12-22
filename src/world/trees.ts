@@ -82,6 +82,10 @@ export class Trees {
     };
     this.imp = new THREE.InstancedMesh(g, m, Trees.MAXI); this.imp.frustumCulled = false; this.imp.count = 0; scene.add(this.imp);
   }
+  /** One tree type's meshes and materials, for a forest that draws itself (the Mount Pilchuck zone). ty 3 and 4 are the conifers. */
+  part(ty: number) { const t = this.types[ty]; return { wood: t.g.wood, leaf: t.g.leaf, midWood: t.mid[0].geometry, midLeaf: t.mid[1].geometry, woodM: t.mesh[0].material as THREE.MeshStandardMaterial, leafM: t.mesh[1].material as THREE.MeshStandardMaterial, cr: t.g.cr }; }
+  /** The baked side views of every tree type (3 by 2 cells), and the material that draws them as billboards. */
+  get impostor() { return this.imp.material as THREE.MeshStandardMaterial; }
   private kind(it: Float32Array, i: number) { const k = it[i + 4], ty = k === 0 ? it[i + 6] % 3 : k === 1 ? 3 + it[i + 6] % 2 : 5, h = it[i + 3]; return { ty, sx: Math.min(h * (k === 1 ? 1.25 : 1.7), Math.max(it[i + 5], h * (k === 2 ? .42 : k === 0 ? .2 : .13)) / this.types[ty].g.cr) }; }
   /** The nearest standing tree within r of a point. */
   find(x: number, y: number, z: number, r: number) { let b: { key: string; it: Float32Array; i: number; x: number; y: number; z: number; h: number } | null = null, bd = r + .25; for (const [key, it] of this.items) for (let i = 0; i < it.length; i += 7) { const dx = it[i] - x, dz = it[i + 2] - z; if (Math.abs(dx) > bd || Math.abs(dz) > bd || !it[i + 3] || Math.abs(it[i + 1] - y) > 4) continue; const d = Math.hypot(dx, dz); if (d < bd) { bd = d; b = { key, it, i, x: it[i], y: it[i + 1], z: it[i + 2], h: it[i + 3] }; } } return b; }

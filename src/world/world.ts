@@ -31,7 +31,7 @@ export class World {
   grass!: Grass; far = new Far();
   T!: Terrain; meta!: WorldMeta; mats = new Materials(); sky!: Sky; trees!: Trees; chunks = new Map<string, Chunk>(); pois: Poi[] = []; reg: RegEntry[] = []; bmeta = new Map<number, BData>(); landmarks: Landmark[] = [];
   private ws: Worker[] = []; private pend = new Map<string, { near: boolean; w: number }>(); private load = [0, 0, 0]; private exists = new Set<string>(); private nid = 0; private done: GenRes[] = []; private pools: Record<string, Pool> = {}; private scatter: Pool[] = []; private signs = new Map<string, GenReq['signs']>(); private lmBody = new Map<string, RAPIER.Collider[]>();
-  private jets?: { m: THREE.Points; y: number }; view = 900; nearD = 100; parked: Pool[] = []; parkedItems = new Map<string, [number, number, number][]>(); onChunk?: (c: Chunk, near: boolean) => void; onDrop?: (k: string) => void;
+  private jets?: { m: THREE.Points; y: number }; view = 900; nearD = 100; /** True while the player is somewhere far from campus, such as Mount Pilchuck: no chunks are asked for. */ away = false; parked: Pool[] = []; parkedItems = new Map<string, [number, number, number][]>(); onChunk?: (c: Chunk, near: boolean) => void; onDrop?: (k: string) => void;
   constructor(public scene: THREE.Scene, public r: THREE.WebGLRenderer, public phys: RAPIER.World, public R: typeof RAPIER) { }
 
   /** The shrub whose branches reach within r of a point, if any: [x, z, size]. */
@@ -119,7 +119,7 @@ export class World {
     const f = cam.getWorldDirection(new THREE.Vector3()); view.set(cam, f.y); f.y = 0; f.normalize(); const c = cam.getWorldPosition(new THREE.Vector3());
     if (t - this.last > .25 || budget > 1) {
       this.last = t; this.wants.length = 0;
-      for (const h of [...this.chunks.values()]) if (this.dist(h.cx, h.cz, p.x, p.z) > (this.exists.has(h.key) ? this.view + 120 : 520)) this.drop(h, true); const N = Math.ceil(this.view / CH), px = Math.floor(p.x / CH), pz = Math.floor(p.z / CH);
+      for (const h of [...this.chunks.values()]) if (this.dist(h.cx, h.cz, p.x, p.z) > (this.exists.has(h.key) ? this.view + 120 : 520)) this.drop(h, true); const N = this.away ? -1 : Math.ceil(this.view / CH), px = Math.floor(p.x / CH), pz = Math.floor(p.z / CH);
       for (let cx = px - N; cx <= px + N; cx++) for (let cz = pz - N; cz <= pz + N; cz++) { const d = this.dist(cx, cz, p.x, p.z), k = key(cx, cz); if (d > this.view) continue; if (!this.exists.has(k) && (d > 400 || !this.wild(cx, cz))) continue; const h = this.chunks.get(k), pd = this.pend.get(k); const near = d < this.nearD || (!!h?.near && d < this.nearD + 45); if ((h && h.near === near) || pd) continue; const mx = (cx + .5) * CH - p.x, mz = (cz + .5) * CH - p.z; this.wants.push({ cx, cz, near, d: d - (near ? 400 : 0) + (mx * f.x + mz * f.z < -60 ? 200 : 0) + (h ? 150 : 0) }); }
       this.wants.sort((a, b) => a.d - b.d);
     }

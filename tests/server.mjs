@@ -6,7 +6,7 @@ import { createServer } from '../server/index.js';
 import { GATES } from '../server/race.js';
 import { course } from '../server/courses.js';
 import { cleanChat, cleanLook, cleanName, STATE } from '../server/validate.js';
-import { GUBBY, SCOPE, WELLS, rockAt } from '../server/mission.js';
+import { GUBBY, SCOPE, WELLS, rockAt, BOOTH, TRAILHEAD, BEATS, LOOKOUT, BEAT_MS } from '../server/mission.js';
 import { RULES } from '../server/move.js';
 import { ground } from '../server/ground.js';
 
@@ -119,6 +119,14 @@ await test('Rainier: everyone must skip the opening, beams break rocks, and dama
   assert.ok((await op(a, { op: 'start' })).ok); assert.ok((await op(b, { op: 'join' })).ok); await op(a, { op: 'skip' }); await wait(60); assert.equal(m.phase, 'intro'); await op(b, { op: 'skip' }); await wait(60); assert.equal(m.phase, 'run');
   const M = [...S.lobby.all.values()][0].mis, r = M.plan[0]; M.m.rainier.runAt = Date.now() - r.at - r.fly * .75; const p = rockAt(r, .75); a.s.emit('m', state(p[0], p[1] - 40, p[2])); await wait(60); await op(a, { op: 'zap', r: 0, ms: 600 }); await op(a, { op: 'zap', r: 0, ms: 9999 }); assert.ok(!M.m.rainier.gone[0], 'asking for more does not help'); for (let i = 0; i < 40 && !M.m.rainier.gone[0]; i++) { await wait(130); await op(a, { op: 'zap', r: 0, ms: 130 }); } assert.equal(M.m.rainier.gone[0], 1); assert.equal(M.m.rainier.team[0].c, 1);
   const beam = next(b.s, 'misb'); a.s.emit('misb', [1, 2, 3]); assert.deepEqual(await beam, { from: a.r.pid, b: [1, 2, 3] }); M.m.rainier.runAt = Date.now() - 400000; await wait(700); assert.equal(m.phase, 'lose'); assert.ok((await op(a, { op: 'leave' })).ok); assert.ok((await op(a, { op: 'start', again: true })).ok, 'another try from anywhere');
+});
+await test('Pilchuck: a team skips the drive, meets each moment on the trail in order, and only the lookout ends it', { moveCheck: false }, async ({ join, S }) => {
+  const a = await join({ name: 'Ann' }), b = await join({ name: 'Ben' }), at = async (q, p) => { q.s.emit('m', state(p.x, 1200, p.z)); await wait(60); }, op = (q, o) => ask(q.s, 'mis', { k: 'pilchuck', ...o }); let m = null; b.s.on('mis', q => { m = q.pilchuck; });
+  assert.equal((await op(a, { op: 'start' })).ok, false, 'start at the table'); await at(a, BOOTH); assert.ok((await op(a, { op: 'start' })).ok); assert.ok((await op(b, { op: 'join' })).ok); await op(a, { op: 'skip' }); await wait(60); assert.equal(m.phase, 'intro'); await op(b, { op: 'skip' }); await wait(60); assert.equal(m.phase, 'hike');
+  const M = [...S.lobby.all.values()][0].mis; await at(a, TRAILHEAD); assert.equal((await op(a, { op: 'top' })).ok, false, 'not from the trailhead'); assert.equal((await op(a, { op: 'reach', i: 1 })).ok, false, 'moments come in order');
+  await at(a, BEATS[0]); assert.ok((await op(a, { op: 'reach', i: 0 })).ok); await at(b, BEATS[1]); assert.equal((await op(b, { op: 'reach', i: 1 })).ok, false, 'one moment at a time');
+  for (const i of [1, 2]) { M.m.pilchuck.beatAt -= BEAT_MS; await at(b, BEATS[i]); assert.ok((await op(b, { op: 'reach', i })).ok); } await at(a, LOOKOUT); assert.equal((await op(a, { op: 'top' })).ok, false, 'the last moment is still playing');
+  M.m.pilchuck.beatAt -= BEAT_MS; assert.ok((await op(a, { op: 'top' })).ok); await wait(60); assert.equal(m.phase, 'win'); assert.equal((await op(a, { op: 'start' })).ok, false, 'already on it');
 });
 // ---------------- security: movement, codes, floods, headers
 const G0 = ground(), floor = (x, z) => G0.at(x, z) ?? 40, stand = (x, z, mode = 0, flags = 0) => { const b = state(x, floor(x, z) + 1, z); b[16] = mode; b[17] = 1; b[25] = flags; return b; };

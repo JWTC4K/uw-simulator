@@ -1,6 +1,6 @@
-// Side missions that a whole campus can play together: Gubby's 20 cups of water, and Mount Rainier erupting.
+// Side missions that a whole campus can play together: Gubby's 20 cups of water, Mount Rainier erupting, and the Peaks and Professors hike up Mount Pilchuck.
 // One player starts a mission, everyone else may join at any time, and this class keeps the score. Playing alone uses this class too.
-export const KINDS = ['gubby', 'rainier'], MAX_TEAM = 30;
+export const KINDS = ['gubby', 'rainier', 'pilchuck'], MAX_TEAM = 30;
 
 // ---------------- Gubby
 export const GUBBY = { x: -124.8, z: 359.6 }, CUPS = 20, TRAY = 4, DRY_MS = 25000, REACH = 6;
@@ -27,17 +27,26 @@ export function rockAt(r, u, out = [0, 0, 0]) { for (let i = 0; i < 3; i++) out[
 /** More players break rocks faster, so each rock takes a little more. */
 export const tough = n => 1 + .35 * Math.min(8, Math.max(0, n - 1));
 
+// ---------------- Pilchuck
+/** The Peaks and Professors table by Red Square, and how long the scenes last: campus and the drive, each moment on the trail, and the summit. */
+export const BOOTH = { x: -268.5, z: 238.5 }, HIKE_IN_MS = 46000, BEAT_MS = 10000, TOP_MS = 36000;
+/** How long the team may stay up top after the summit scene before the van takes everyone home. */
+export const STAY_MS = 90000;
+/** Points on Trail #700 in the game frame, from public/data/pilchuck.json (tools/fetch_pilchuck.py): the trailhead, the three moments on the way up, and the fire lookout. */
+export const TRAILHEAD = { x: 36153.9, z: -46272.0 }, BEATS = [{ x: 35999.2, z: -45575.6 }, { x: 36893.3, z: -45351.3 }, { x: 37142.9, z: -44908.9 }], LOOKOUT = { x: 37438.5, z: -44921.7 };
+
 const fine = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 20000;
 export class Missions {
-  constructor() { this.m = { gubby: null, rainier: null }; this.plan = null; this.dirty = false; this.sentAt = 0; }
+  constructor() { this.m = { gubby: null, rainier: null, pilchuck: null }; this.plan = null; this.dirty = false; this.sentAt = 0; }
   has(id) { return KINDS.find(k => this.m[k]?.team.some(p => p.id === id)) ?? null; }
   /** One message from a player. Returns true when something changed, false when it was refused. */
   op(id, name, d, pos, now) {
     const k = d.k, M = this.m[k]; if (!KINDS.includes(k)) return false; const me = M?.team.find(p => p.id === id), near = (x, z, r) => !!pos && Math.hypot(pos[0] - x, pos[2] - z) <= r;
     if (d.op === 'start') {
-      if (this.has(id) || M && M.phase !== 'win' && M.phase !== 'lose') return false; const at = k === 'gubby' ? GUBBY : SCOPE; if (!d.again && !near(at.x, at.z, 14)) return false;
+      if (this.has(id) || M && M.phase !== 'win' && M.phase !== 'lose') return false; const at = k === 'gubby' ? GUBBY : k === 'pilchuck' ? BOOTH : SCOPE; if (!d.again && !near(at.x, at.z, 14)) return false;
       const b = { k, by: name, seed: (Math.random() * 2 ** 31) | 0, team: [{ id, name, c: 0 }], at: now, no: (M?.no ?? 0) + 1 };
       if (k === 'gubby') this.m[k] = { ...b, phase: 'run', cups: 0, wells: WELLS.map(() => [TRAY, 0]) };
+      else if (k === 'pilchuck') this.m[k] = { ...b, phase: 'intro', runAt: now + HIKE_IN_MS, beat: -1, beatAt: 0 };
       else { this.m[k] = { ...b, phase: 'intro', runAt: now + INTRO_MS, hp: TARGETS.map(() => LIVES), gone: {}, left: {} }; this.plan = rocks(b.seed); this.beam = new Map(); }
       return true;
     }
@@ -48,6 +57,12 @@ export class Missions {
       if (d.op === 'fill') { const w = WELLS[d.i], s = M.wells[d.i]; if (!w || !near(w.x, w.z, REACH) || me.c >= TRAY) return false; if (!s[0] && now >= s[1]) s[0] = TRAY; if (!s[0]) return false; me.c++; if (--s[0] === 0) s[1] = now + DRY_MS; return true; }
       if (d.op === 'spill') { const n = Math.max(1, Math.min(TRAY, d.n | 0)); if (!me.c) return false; me.c = Math.max(0, me.c - n); return true; }
       if (d.op === 'give') { if (!me.c || !near(GUBBY.x, GUBBY.z, REACH + 1)) return false; M.cups = Math.min(CUPS, M.cups + me.c); me.c = 0; if (M.cups >= CUPS) { M.phase = 'win'; M.at = now; } return true; }
+    }
+    if (k === 'pilchuck') {
+      if (d.op === 'skip' && M.phase === 'intro') { me.skip = true; if (!M.team.every(p => p.skip)) return true; M.runAt = now; M.phase = 'hike'; return true; }
+      // a moment on the trail plays once, in order, for whoever gets there first; the summit needs the last one to be over
+      if (d.op === 'reach' && M.phase === 'hike') { const i = d.i, q = BEATS[i]; if (i !== M.beat + 1 || !q || !near(q.x, q.z, 40) || now - M.beatAt < BEAT_MS) return false; M.beat = i; M.beatAt = now; return true; }
+      if (d.op === 'top' && M.phase === 'hike') { if (M.beat < BEATS.length - 1 || now - M.beatAt < BEAT_MS || !near(LOOKOUT.x, LOOKOUT.z, 30)) return false; M.phase = 'win'; M.at = now; return true; }
     }
     if (k === 'rainier') {
       if (d.op === 'skip' && M.phase === 'intro') { me.skip = true; if (!M.team.every(p => p.skip)) return true; M.runAt = now; M.phase = 'run'; return true; }
@@ -63,8 +78,10 @@ export class Missions {
   }
   /** Lets time pass. Returns true when everyone should hear about it. */
   tick(now) {
-    let ch = false; const R = this.m.rainier, B = this.m.gubby;
+    let ch = false; const R = this.m.rainier, B = this.m.gubby, H = this.m.pilchuck;
     if (B && B.phase === 'win' && now - B.at > OUTRO_MS + 4000) { this.m.gubby = null; ch = true; }
+    if (H && H.phase === 'intro' && now >= H.runAt) { H.phase = 'hike'; ch = true; }
+    if (H && H.phase === 'win' && now - H.at > TOP_MS + STAY_MS) { this.m.pilchuck = null; ch = true; }
     if (R) {
       if (R.phase === 'intro' && now >= R.runAt) { R.phase = 'run'; ch = true; }
       if (R.phase === 'run') {
@@ -75,7 +92,7 @@ export class Missions {
     if (this.dirty && now - this.sentAt > 250) ch = true; if (ch) { this.dirty = false; this.sentAt = now; } return ch;
   }
   /** Someone leaves a mission. The last one out ends it. */
-  drop(id, now) { let ch = false; for (const k of KINDS) { const M = this.m[k], i = M ? M.team.findIndex(p => p.id === id) : -1; if (i < 0) continue; M.team.splice(i, 1); ch = true; if (!M.team.length && M.phase !== 'win') this.m[k] = null; else if (M.phase === 'intro' && M.team.every(p => p.skip)) { M.phase = 'run'; M.runAt = now; } } return ch; }
+  drop(id, now) { let ch = false; for (const k of KINDS) { const M = this.m[k], i = M ? M.team.findIndex(p => p.id === id) : -1; if (i < 0) continue; M.team.splice(i, 1); ch = true; if (!M.team.length && M.phase !== 'win') this.m[k] = null; else if (M.phase === 'intro' && M.team.every(p => p.skip)) { M.phase = k === 'pilchuck' ? 'hike' : 'run'; M.runAt = now; } } return ch; }
   state() { return this.m; }
 }
 export const cleanMission = d => ({ k: d.k, op: d.op, i: fine(d.i) ? d.i | 0 : -1, n: fine(d.n) ? d.n : 1, r: fine(d.r) ? d.r | 0 : -1, ms: fine(d.ms) ? d.ms : 0, again: d.again === true });
