@@ -1,6 +1,6 @@
 /** Sun, sky dome with clouds, image-based light, fog, rain and water for Seattle's latitude in spring. */
 import * as THREE from 'three';
-import { CLOUD_H, CLOUD_S, CLOUD_V } from './clouds';
+import { Clouds, CLOUD_LOOK } from './clouds';
 import { U } from './materials';
 import { SHADOW_ONLY } from '../core/lod';
 
@@ -11,12 +11,13 @@ const tl = new THREE.TextureLoader(); let ready = 0;
 function pano(n: string) { const t = tl.load(`assets/sky/${n}.webp`, () => { ready++; }); t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return { value: t }; }
 export class Sky {
   sun = new THREE.DirectionalLight(0xffffff, 3); hemi = new THREE.HemisphereLight(0xbfd4e6, 0x6b6252, .25); dir = new THREE.Vector3(); night = 0; weather: Weather = 'clear'; /** UW Royale: a cloudless dry day whatever the forecast says. */ sunny = false; /** 0 to 1: how much of the usual ground fog there is; mountain air an hour from the city is clearer. */ thin = 1; /** 0 to 1: the sky of the Tumbling. */ red = 0; /** 0 to 1: the great storm over Pullman, how much of it is rain and how thick the air is, and lightning right now. */ storm = 0; pour = 1; murk = .00085; flash = 0; /** 0 to 1: the stadium's floodlights, which only show after dark. */ flood = 0; cur = { cloud: .25, rain: 0, fog: .00045, wet: 0 };
-  dome: THREE.Mesh; private mat: THREE.ShaderMaterial; private pm: THREE.PMREMGenerator; private envS = new THREE.Scene(); private envT = -99; private envR = -1; private rt?: THREE.WebGLRenderTarget; private rain: THREE.LineSegments; water: THREE.Mesh; /** Salt water lies lower than the lakes. */ sea: THREE.Mesh; private wm: THREE.ShaderMaterial; shadowR = 85;
+  dome: THREE.Mesh; private mat: THREE.ShaderMaterial; private pm: THREE.PMREMGenerator; private envS = new THREE.Scene(); private envT = -99; private envR = -1; private rt?: THREE.WebGLRenderTarget; private rain: THREE.LineSegments; water: THREE.Mesh; /** Salt water lies lower than the lakes. */ sea: THREE.Mesh; private wm: THREE.ShaderMaterial; shadowR = 85; clouds: Clouds;
   constructor(public scene: THREE.Scene, r: THREE.WebGLRenderer, lake: number, back: THREE.Scene) {
+    this.clouds = new Clouds(r);
     this.mat = new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sun: { value: this.dir }, t: U.uTime, cloud: { value: .3 }, red: { value: 0 }, storm: { value: 0 }, flash: { value: 0 }, night: U.uNight, env: { value: 0 }, pC: pano('clear'), pP: pano('partly'), pO: pano('cloudy'), pG: pano('gold'), W: { value: new THREE.Vector4(1, 0, 0, 0) }, cp: { value: new THREE.Vector3() } },
+      side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sun: { value: this.dir }, t: U.uTime, cloud: { value: .3 }, red: { value: 0 }, storm: { value: 0 }, flash: { value: 0 }, night: U.uNight, env: { value: 0 }, pC: pano('clear'), pP: pano('partly'), pO: pano('cloudy'), pG: pano('gold'), W: { value: new THREE.Vector4(1, 0, 0, 0) }, cmap: { value: null }, cmo: { value: new THREE.Vector2() } },
       vertexShader: 'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
-      fragmentShader: /* glsl */`varying vec3 d;uniform vec3 sun;uniform float t,cloud,night,env,red,storm,flash;uniform sampler2D pC,pP,pO,pG;uniform vec4 W;uniform vec3 cp;
+      fragmentShader: /* glsl */`varying vec3 d;uniform vec3 sun;uniform float t,cloud,night,env,red,storm,flash;uniform sampler2D pC,pP,pO,pG;uniform vec4 W;uniform sampler2D cmap;uniform vec2 cmo;${CLOUD_LOOK}
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 vec3 pk(sampler2D t,vec2 u){vec3 q=textureGrad(t,u,vec2(0.),vec2(0.)).rgb;q*=q;return min(q/(1.004-q),vec3(6.));}float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
 void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,sun),0.),el=sun.y;float day=smoothstep(-.12,.22,el),gold=smoothstep(-.14,.03,el)*(1.-smoothstep(.06,.38,el));
@@ -28,16 +29,14 @@ void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,sun),0.),el=sun.
  /* the photos smear into streaks right at the horizon: fade them into plain haze there */
  {vec3 hz=mix(hor,vec3(.60,.63,.66)*mix(1.,.55,smoothstep(.6,1.,cloud)),cloud*.7);ph=mix(ph,hz*1.15,(1.-smoothstep(.0,.13,v.y))*.85);}
  float dl=smoothstep(-.16,.06,el);c=mix(c*(1.-dl),ph*mix(vec3(.5,.55,.8),vec3(1.),smoothstep(-.1,.1,el)),dl);if(dl<1.)c+=mix(hor,zen,pow(y,.48))*(1.-dl);
- // Drifting clouds over the photo, from the same field that shades the ground (see CLOUDS in src/core/post.ts).
- if(v.y>.004){vec2 cq=(v.xz/max(v.y,.07)*${CLOUD_H}.+cp.xz)/${CLOUD_S}.+vec2(t,t*.4)*${CLOUD_V};float f=fb(cq+fb(cq*2.1+7.)*.35),lo=.64-cloud*.48,cv=smoothstep(lo,lo+.2,f)*smoothstep(.03,.24,v.y);
-  float sh=fb(cq+sun.xz*.06+fb(cq*2.1+7.)*.35)-f;vec3 cc=mix(vec3(.55,.58,.64),vec3(1.9,1.86,1.78),clamp(.62-sh*4.,0.,1.))*mix(1.,.55,smoothstep(.6,1.,cloud));cc=mix(cc,cc*vec3(1.25,.82,.6),gold*.7);
-  c=mix(c,cc*mix(.03,1.,day),cv*.9*mix(.15,1.,day));}
+ // Drifting clouds over the photo, from the same field that shades the ground (see clouds.ts).
+ if(v.y>.002){vec4 q=clouds(v);float k=smoothstep(.004,.11,v.y);c=c*(1.-q.a*k)+q.rgb*k;}
  if(env<.5){float sc=1.-smoothstep(.5,.92,cloud);c+=vec3(1.,.9,.72)*(smoothstep(.99962,.9998,s)*30.+pow(s,900.)*2.5+pow(s,60.)*.22)*sc*smoothstep(-.03,.02,el);
   vec3 md=normalize(vec3(-sun.x*.6,.7,.45));float mo=dot(v,md);c+=vec3(.75,.82,1.)*(smoothstep(.99982,.99988,mo)*(1.2+.8*n(v.xy*160.))+pow(max(mo,0.),300.)*.10)*night*sc;}
  vec2 sg=v.xz/(v.y+.3)*220.;float st=step(.9965,h(floor(sg)))*smoothstep(.5,.1,length(fract(sg)-.5))*night*(1.-cloud)*smoothstep(.02,.25,v.y);c+=st*(.5+.9*h(floor(sg)+3.))*(.75+.25*sin(t*3.+h(floor(sg))*99.));
  if(night>.02&&v.y>.015){vec2 p=v.xz/(v.y+.12)*1.25+vec2(t*.0035,t*.0016);float f=fb(p),cv=smoothstep(.72-cloud*.62,.95-cloud*.42,f)*smoothstep(.015,.16,v.y);c=mix(c,vec3(.05,.052,.066),cv*.85*night);}
  if(storm>.001){vec2 p=v.xz/(abs(v.y)+.22)*1.15+vec2(t*.011,t*.006);float f=fb(p+fb(p*1.7+3.)*.7),q=smoothstep(.25,.8,f);vec3 s=mix(vec3(.020,.026,.038),vec3(.125,.15,.185),q);s+=flash*vec3(.55,.62,.95)*(.12+q*.75);s=mix(s,vec3(.121,.147,.178)+flash*vec3(.184,.207,.31),exp(-max(v.y-.012,0.)*8.));c=mix(c,s,storm);}
- c=mix(c,vec3(dot(c,vec3(.33)))*vec3(1.25,.16,.09)+vec3(.16,.006,.002),red);if(v.y<0.)c=mix(c,c*.45,min(-v.y*4.,1.)*(1.-storm));if(env>.5){c=mix(vec3(dot(c,vec3(.25,.6,.15))),c,.5)*mix(vec3(1.05,1.,.92),vec3(1.),night);if(v.y<0.)c*=mix(vec3(1.5,1.25,.95),vec3(1.),night);}gl_FragColor=vec4(c,1.);
+ c=mix(c,vec3(dot(c,vec3(.33)))*vec3(1.25,.16,.09)+vec3(.16,.006,.002),red);if(v.y<0.)c=mix(c,c*.45,min(-v.y*4.,1.)*(1.-storm));if(env>.5){c=mix(vec3(dot(c,vec3(.25,.6,.15))),c,.5)*mix(vec3(1.02,1.,.97),vec3(1.),night);if(v.y<0.)c*=mix(vec3(1.5,1.25,.95),vec3(1.),night);}gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`});
@@ -56,14 +55,14 @@ void main(){if(distance(w.xz,cameraPosition.xz)>view||texture2D(mask,w.xz/15000.
   }
   set(w: Weather) { this.weather = w; }
   update(hour: number, dt: number, p: THREE.Vector3, cam: THREE.Vector3) {
-    (this.mat.uniforms.cp.value as THREE.Vector3).copy(cam);
     const c = this.cur, W = this.sunny ? { ...WX.clear, cloud: 0 } : WX[this.weather], k = this.sunny ? 1 : 1 - Math.exp(-dt * .12); c.cloud += (W.cloud - c.cloud) * k; c.rain += (W.rain - c.rain) * Math.min(1, k * 2); c.fog += (W.fog - c.fog) * k; c.wet += (W.wet - c.wet) * k * (W.wet > c.wet ? 1 : .25);
     const st = this.storm; if (st > 0) { c.cloud += (1 - c.cloud) * st; c.rain += (this.pour - c.rain) * st; c.fog += (this.murk - c.fog) * st; c.wet += (1 - c.wet) * st; } this.mat.uniforms.storm.value = st; this.mat.uniforms.flash.value = this.flash * st;
     const H = (hour - 13.15) * 15 * D2R, sy = Math.sin(LAT) * Math.sin(DECL) + Math.cos(LAT) * Math.cos(DECL) * Math.cos(H), e = -Math.cos(DECL) * Math.sin(H), no = Math.cos(LAT) * Math.sin(DECL) - Math.sin(LAT) * Math.cos(DECL) * Math.cos(H);
     this.dir.set(e, sy, -no).normalize(); const day = THREE.MathUtils.smoothstep(sy, -.06, .2); this.night = 1 - THREE.MathUtils.smoothstep(sy, -.1, .09); U.uNight.value = Math.max(this.night, c.cloud > .9 ? .12 : 0); U.uWet.value = c.wet; this.mat.uniforms.cloud.value = c.cloud;
+    this.clouds.update(U.uTime.value, c.cloud, this.dir, cam); this.mat.uniforms.cmap.value = this.clouds.map; (this.mat.uniforms.cmo.value as THREE.Vector2).copy(this.clouds.off);
     { const gd = (1 - THREE.MathUtils.smoothstep(sy, .03, .2)) * (1 - c.cloud * .5), ov = THREE.MathUtils.smoothstep(c.cloud, .6, .92), pt = THREE.MathUtils.smoothstep(c.cloud, .26, .48) * (1 - ov); (this.mat.uniforms.W.value as THREE.Vector4).set((1 - ov - pt) * (1 - gd), pt * (1 - gd), ov * (1 - gd * .4), gd * (1 - ov * .6)); }
     const s = this.sun, gold = 1 - THREE.MathUtils.smoothstep(sy, .05, .4), moon = sy < -.02, L = moon ? new THREE.Vector3(-this.dir.x * .6, .7, .45).normalize() : this.dir.clone().setY(Math.max(sy, .07)).normalize();
-    s.color.setRGB(1, .93 - gold * .30, .80 - gold * .48); if (moon) s.color.setRGB(.55, .68, 1); s.intensity = moon ? .5 * (1 - c.cloud * .7) : 6.2 * day * (1 - THREE.MathUtils.smoothstep(c.cloud, .42, .95) * .93); s.visible = s.intensity > .01; const SR = this.shadowR; const twi = THREE.MathUtils.smoothstep(sy, -.16, 0) * (1 - THREE.MathUtils.smoothstep(sy, .1, .3)); /* the whole sky lights the ground before sunrise and after sunset */ this.hemi.intensity = .16 + .75 * this.night + .75 * twi; const fl = this.flood * this.night; if (fl > .01) { s.color.lerp(new THREE.Color(1, .97, .9), fl); s.intensity += (3.1 - s.intensity) * fl; s.visible = true; this.hemi.intensity += 1.1 * fl; }
+    s.color.setRGB(1, .95 - gold * .30, .86 - gold * .52); if (moon) s.color.setRGB(.55, .68, 1); s.intensity = moon ? .5 * (1 - c.cloud * .7) : 6.2 * day * (1 - THREE.MathUtils.smoothstep(c.cloud, .42, .95) * .93); s.visible = s.intensity > .01; const SR = this.shadowR; const twi = THREE.MathUtils.smoothstep(sy, -.16, 0) * (1 - THREE.MathUtils.smoothstep(sy, .1, .3)); /* the whole sky lights the ground before sunrise and after sunset */ this.hemi.intensity = .16 + .75 * this.night + .75 * twi; const fl = this.flood * this.night; if (fl > .01) { s.color.lerp(new THREE.Color(1, .97, .9), fl); s.intensity += (3.1 - s.intensity) * fl; s.visible = true; this.hemi.intensity += 1.1 * fl; }
     if (st > 0) { U.uNight.value = Math.max(U.uNight.value, .62 * st); s.color.lerp(new THREE.Color(.72, .82, 1), st); s.intensity += (1.05 + this.flash * 5 - s.intensity) * st; s.visible = true; this.hemi.intensity += (.34 + this.flash * 2.2) * st; }
     const tx = s.shadow.mapSize.x / (SR * 2), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), L), lp = p.clone().applyQuaternion(q.clone().invert()); lp.x = Math.round(lp.x * tx) / tx; lp.y = Math.round(lp.y * tx) / tx; lp.applyQuaternion(q); s.target.position.copy(lp); s.position.copy(lp).addScaledVector(L, 200); const sc = s.shadow.camera; if (sc.right !== SR) { sc.left = sc.bottom = -SR; sc.right = sc.top = SR; s.shadow.normalBias = .05; s.shadow.bias = -.0004; sc.updateProjectionMatrix(); }
     const f = this.scene.fog as THREE.FogExp2, dd = THREE.MathUtils.smoothstep(sy, -.12, .22); f.density = c.fog * this.thin; const g = new THREE.Color(.025 + .5 * dd, .03 + .6 * dd, .045 + .68 * dd).lerp(new THREE.Color(.85, .55, .38), gold * dd * .35 * (1 - c.cloud)).lerp(new THREE.Color(.03 + .5 * dd, .034 + .53 * dd, .042 + .57 * dd), c.cloud * .8); g.lerp(new THREE.Color(.105 + this.flash * .16, .128 + this.flash * .18, .155 + this.flash * .27), st); g.lerp(new THREE.Color(.34, .035, .02), this.red); s.color.lerp(new THREE.Color(1, .28, .2), this.red * .7); this.mat.uniforms.red.value = this.red; f.color.copy(g); (this.wm.uniforms.sk.value as THREE.Color).copy(g);
