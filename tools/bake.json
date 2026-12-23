@@ -165,6 +165,11 @@
 "len": 1.78,"tris": 9000,"tex": 256,"ry": -90,"paint": "Bicycle-Body","wheels": 0.68,"mid": true,"crank": "Pedal|Center-Gear","lod": 700
 },
 
+"jet": {
+"ry": 90,"len": 17,"tris": 11000,"tex": 1024,"lod": 900,"glass": "Material.002$|glass"},
+
+"hawk": {
+"ry": 108,"s": 1.18,"tris": 12000,"tex": 1024,"lod": 900},
 "uwfm": {
 "s": 1.35,"wheels": 0.548,"tris": 26000,"tex": 2048,"lod": 2500
 }

@@ -890,5 +890,27 @@
   "tris": 318,
   "tex": 64,
   "note": "Draco decoded with gltf-transform; no other change. Not fetched by pack_models.mjs."
+ },
+ {
+  "id": "jet",
+  "name": "Blue Angels FA/18",
+  "author": "Aidan McTaggart",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/none-af0fde87125844bb947322526a9611fe",
+  "uid": "af0fde87125844bb947322526a9611fe",
+  "path": "glbs/000-094/af0fde87125844bb947322526a9611fe.glb",
+  "faces": 27547,
+  "note": "Repainted in purple and gold, logos and markings removed, parts merged. Made by tools/prep_fleet.mjs."
+ },
+ {
+  "id": "hawk",
+  "name": "Uh60",
+  "author": "manilov.ap",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/none-47b4230a324c4390a105f656ff1210b9",
+  "uid": "47b4230a324c4390a105f656ff1210b9",
+  "path": "glbs/000-126/47b4230a324c4390a105f656ff1210b9.glb",
+  "faces": 35704,
+  "note": "Repainted in purple and gold, logos and markings removed, parts merged. Made by tools/prep_fleet.mjs."
  }
 ]

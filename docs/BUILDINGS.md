@@ -2,7 +2,11 @@
 
 Footprints and heights come from OpenStreetMap, Seattle GIS and USGS lidar for every building. Facade type and wall colour were checked separately:
 
-## Compared with a public photo (89)
+Since 2026-12-22 the walls of the buildings with an entry in `src/world/facades.ts` (105) are set by hand from public photos. The rest still use the automatic styles. Suzzallo Library also has its interior, see [HANDOFF.md](HANDOFF.md).
+
+## Compared with a public photo (121)
+- 4545 Building
+- A
 - Alder Hall
 - Allen Library
 - Anderson Hall
@@ -13,43 +17,61 @@ Footprints and heights come from OpenStreetMap, Seattle GIS and USGS lidar for e
 - Baseball Grandstand
 - Benson Hall
 - Bill & Melinda Gates Center
+- Brooklyn Trail Building
 - Burke Museum of Natural History and Culture
 - Canoe House
 - Cedar East
 - Cedar West
 - Chemistry Building
+- Child Care Center
 - Clarence S. "Hec" Edmundson Pavilion
+- Clark Hall
 - Commodore-Duchess Apartments
 - Communications Building
+- Community Design Center
 - Condon Hall
 - Conibear Shellhouse
+- Cyclotron Building
+- D
 - Dempsey Hall
 - Dempsey Indoor
 - Denny Hall
+- Eagleson Hall
 - Electrical and Computer Engineering Building
 - Elm Hall
+- Ethnic Cultural Center
+- Ethnic Cultural Theater
 - Fleet Services
 - Founders Hall
+- George F. Russell Jr. Hall
 - Gerberding Hall
+- Golf Driving Range Building
 - Gould Hall
 - Gowen Hall
+- Guggenheim Annex
 - Guggenheim Hall
 - Guthrie Hall
+- H
 - Hans Rosling Center
 - Hansee Hall
 - Health Sciences Education Building
+- Henderson Hall
 - Hitchcock Hall
+- Hughes Penthouse Theater
 - Husky Health Center
 - Husky Union Building
 - Hutchinson Hall
 - IMA Building
 - Interdisciplinary Engineering Building
 - Johnson Hall
+- K
 - Kane Hall
 - Kincaid Hall
 - Lander Hall
+- Lewis Hall
 - Life Sciences Building
 - Loew Hall
+- M
 - Magnuson Health Sciences Center
 - Maple Hall
 - Marine Sciences Building
@@ -67,6 +89,7 @@ Footprints and heights come from OpenStreetMap, Seattle GIS and USGS lidar for e
 - Oak Hall
 - Ocean Sciences Building
 - Odegaard Undergraduate Library
+- Oliver Hall
 - Paccar Hall
 - Padelford Hall
 - Parrington Hall
@@ -75,7 +98,10 @@ Footprints and heights come from OpenStreetMap, Seattle GIS and USGS lidar for e
 - Physics / Astronomy Building
 - Physics / Astronomy Tower
 - Physics/Astronomy Auditorium
+- Plant Operations Annex 3
+- Plant Operations Annex 6
 - Poplar Hall
+- Purchasing and Accounting Building
 - Raitt Hall
 - Roberts Hall
 - Savery Hall
@@ -83,23 +109,30 @@ Footprints and heights come from OpenStreetMap, Seattle GIS and USGS lidar for e
 - Sieg Building
 - Smith Hall
 - Social Work Speech and Hearing Sciences Building
+- Southwest Maintenance Building
 - Suzzallo Library
 - Terry Hall
+- The Collegiana
 - Thomson Hall
+- Transportation Services
+- UW Tower Building S
+- University of Washington Center for Anxiety and Trauma Stress
+- University of Washington Ceramic and Metal Arts Building
 - University of Washington Club
+- University of Washington Drama Scene Shop
 - University of Washington Medical Center - Montlake
 - University of Washington Plant Services Building
 - University of Washington Tower
 - William H. Foege Genome Sciences Building
 - William H. Gates Hall
+- wǝɫǝbʔaltxʷ – Intellectual House
 
 ## Set from general knowledge, no usable photo found (3)
 - Brotman Baty Surgery Pavilion
-- George F. Russell Jr. Hall
-- wǝɫǝbʔaltxʷ – Intellectual House
+- Cyclotron Shop
+- Plant Operations Annex 4
 
-## Automatic style only, not checked (114)
-- 4545 Building
+## Automatic style only, not checked (85)
 - A
 - Aerodynamics Laboratory
 - Aerospace Engineering and Research Building (AERB)
@@ -109,61 +142,44 @@ Footprints and heights come from OpenStreetMap, Seattle GIS and USGS lidar for e
 - Bank of America Executive Education Center
 - Bloedel Hall
 - Bowman Building
-- Brooklyn Trail Building
 - C
 - Center on Human Development and Disability Clinic
 - Center on Human Development and Disability South
 - Central Utility Plant
 - Chemistry Library Building
-- Child Care Center
-- Clark Hall
 - Clifton Aparments
-- Community Design Center
 - Conibear Shellhouse Annex
 - Corp Yard Container 19
 - Corp Yard Container 28
 - Cunningham Hall
-- Cyclotron Building
-- Cyclotron Shop
 - D
 - E
 - E18 Solar Canopy
-- Eagleson Hall
 - Engineering Annex
 - Engineering Library
 - Environmental Safety Office Building
 - Environmental Safety Storage Building
-- Ethnic Cultural Center
-- Ethnic Cultural Theater
 - Fisheries Research and Teaching
 - Floyd and Delores Jones Playhouse
 - Fluke Hall
 - Gatehouse 2
 - Gatehouse 3
 - Gilman Building
-- Golf Driving Range Building
 - Graves Annex
 - Graves Hall
-- Guggenheim Annex
-- H
 - Haring Center
 - Harris Hydraulics Laboratory
-- Henderson Hall
 - Hub Bike House
-- Hughes Penthouse Theater
 - IC Annex
 - Industrious - Office Space
 - Instructional Center
 - J
 - John M. Wallace Hall
-- K
 - Kirsten Wind Tunnel
 - L
 - Lee H. Bennett Machine Works
-- Lewis Hall
 - Life Sciences Bike House
 - Light Reign
-- M
 - Marine Studies Building
 - N28
 - North Physics Laboratory
@@ -173,36 +189,25 @@ Footprints and heights come from OpenStreetMap, Seattle GIS and USGS lidar for e
 - Oceanography Dock Building
 - Oceanography Storage Shed
 - Oceanography Teaching Building
-- Oliver Hall
 - Paccar Bike House
 - Padelford Parking Garage
-- Plant Operations Annex 3
-- Plant Operations Annex 4
-- Plant Operations Annex 6
 - Plant Operations Building
 - Portage Bay Building
 - Portage Bay Parking Facility
 - Publications Services Building
-- Purchasing and Accounting Building
 - Roberts Annex
 - Seattle Metro Pumping Station
+- Sigma Alpha Epsilon
 - South Campus Center
 - South Campus Garage
-- Southwest Maintenance Building
 - Spratlen Hall
 - T-Wing Bike House
-- The Collegiana
 - Theodore Jacobson Observatory
-- Transportation Services
 - UW Medical Center - Roosevelt I
 - UW Medical Center - Roosevelt II
-- UW Tower Building S
 - UW Tower Garage A
 - UW Tower Garage B
 - University of Washington
-- University of Washington Center for Anxiety and Trauma Stress
-- University of Washington Ceramic and Metal Arts Building
-- University of Washington Drama Scene Shop
 - University of Washington Police Department
 - University of Washington Power Plant
 - University of Washington West Campus Utility Plant

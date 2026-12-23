@@ -5,13 +5,16 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Person } from './chars';
 
-export type Wear = 'husky' | 'duck' | 'finger' | 'hoodie' | 'ricks' | 'chef';
+export type Wear = 'husky' | 'rocket' | 'duck' | 'finger' | 'hoodie' | 'ricks' | 'chef';
 const V = THREE.Vector3, GREY = '#8b919c', WHITE = '#f4f1ea', DARK = '#3b3f49', PURPLE = '#4b2e83', GOLD = '#e8c547';
 let furT: THREE.CanvasTexture | undefined; const ms = new Map<string, THREE.MeshStandardMaterial>();
 /** Short strands of light and dark, so the suit reads as plush and not plastic. */
 function fur() { if (furT) return furT; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 5200; i++) { const k = 190 + Math.random() * 65; g.strokeStyle = `rgba(${k},${k},${k},.6)`; g.lineWidth = 1 + Math.random(); const x = Math.random() * 256, y = Math.random() * 256; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.random() * 5 - 2.5, y + 5 + Math.random() * 6); g.stroke(); } furT = new THREE.CanvasTexture(c); furT.colorSpace = THREE.SRGBColorSpace; furT.wrapS = furT.wrapT = THREE.RepeatWrapping; furT.repeat.set(3, 3); return furT; }
 const mat = (c: string, r = .95, plush = true) => { const k = c + r + plush; let m = ms.get(k); if (!m) { m = new THREE.MeshStandardMaterial({ color: c, roughness: r }); if (plush) { m.map = fur(); m.bumpMap = fur(); m.bumpScale = 1.2; } ms.set(k, m); } return m; };
 
+const metal = (c: string, r = .28, m = .8) => { const k = 'metal' + c; let q = ms.get(k); if (!q) { q = new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m }); ms.set(k, q); } return q; };
+/** The light in the chest, palms and boots of the flying suit. */
+export const CORE = new THREE.MeshStandardMaterial({ color: '#bfe9ff', emissive: '#7fd4ff', emissiveIntensity: 5, roughness: .2 });
 /** Puts clothes on and returns a function that takes them off. */
 export function wear(p: Person, kind: Wear): () => void {
   const root = p.root, keep = { p: root.position.clone(), q: root.quaternion.clone(), s: root.scale.clone(), parent: root.parent }, made: THREE.Object3D[] = []; root.removeFromParent(); root.position.set(0, 0, 0); root.quaternion.identity(); root.scale.setScalar(1); root.updateMatrixWorld(true);
@@ -57,9 +60,27 @@ export function wear(p: Person, kind: Wear): () => void {
       const ua = at('upperarm_' + s), la = at('lowerarm_' + s), hd = at('hand_' + s), th = at('thigh_' + s), cf = at('calf_' + s), ft = at('foot_' + s); limb('upperarm_' + s, ua, la, .1, .082, jersey); limb('lowerarm_' + s, la, hd, .078, .072, gr); const m = hd.clone().add(hd.clone().sub(la).normalize().multiplyScalar(.07)); sph('hand_' + s, .088, wh, m, 1, 1.1, 1.05); for (let i = -1; i < 2; i++) sph('hand_' + s, .034, wh, m.clone().add(new V(0, -.06, i * .045)), 1, 1, 1, undefined, 12);
       limb('thigh_' + s, th, cf, .125, .098, gr); limb('calf_' + s, cf, ft.clone().add(new V(0, .02, 0)), .098, .085, gr); const f = ft.clone().setY(.062).add(new V(0, 0, .07)); sph('foot_' + s, .115, wh, f, .92, .58, 1.45); for (let i = -1; i < 2; i++) { sph('foot_' + s, .042, wh, f.clone().add(new V(i * .055, -.012, .135)), 1, .85, 1, undefined, 12); }
     }
+    if (kind === 'rocket') {
+      // the flying suit: plates over the plush, a light in the chest and in both palms, jets on the boots and back
+      const pu = metal('#4b2e83'), go = metal('#e3b63a', .22, .9), st = metal('#3c4148', .4, .7), cst = s1.clone().lerp(s3, .75).add(new V(0, .03, .012)), T = (bone: string, R: number, r: number, m: THREE.Material, p: THREE.Vector3, rot = new THREE.Euler()) => put(bone, new THREE.TorusGeometry(R, r, 10, 30), m, p, rot);
+      put('spine_02', new THREE.SphereGeometry(.262, 30, 16, Math.PI / 2 - .95, 1.9, .62, 1.0), pu, cst, undefined, new V(1.03, 1.1, .9)); const c = cst.clone().add(new V(0, .055, .232)); T('spine_02', .068, .014, go, c); put('spine_02', new THREE.CylinderGeometry(.06, .06, .02, 30), CORE, c.clone().add(new V(0, 0, .004)), new THREE.Euler(Math.PI / 2, 0, 0));
+      for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832; put('spine_02', new THREE.BoxGeometry(.012, .046, .012), st, c.clone().add(new V(Math.sin(a) * .036, Math.cos(a) * .036, .016)), new THREE.Euler(0, 0, -a)); }
+      for (const q of [-1, 1]) { put('spine_02', new RoundedBoxGeometry(.018, .19, .02, 3, .008), go, cst.clone().add(new V(q * .105, -.06, .222)), new THREE.Euler(.06, q * .42, q * -.3)); put('spine_03', new THREE.CapsuleGeometry(.062, .2, 6, 16), pu, cst.clone().add(new V(q * .098, .03, -.262)), new THREE.Euler(.1, 0, q * .12)); T('spine_03', .062, .012, go, cst.clone().add(new V(q * .105, -.03, -.256)), new THREE.Euler(Math.PI / 2, 0, 0)); put('spine_03', new THREE.CylinderGeometry(.036, .056, .06, 18), st, cst.clone().add(new V(q * .118, -.17, -.25))); put('spine_03', new THREE.CylinderGeometry(.04, .04, .006, 18), CORE, cst.clone().add(new V(q * .118, -.203, -.25))); }
+      // helmet: a crest plate and glowing lenses over the eyes
+      put('Head', new THREE.SphereGeometry(.246, 30, 12, 0, 6.2832, 0, .72), pu, o(0, .062, -.012), new THREE.Euler(-.16, 0, 0), new V(1.05, 1.02, 1.02)); put('Head', new RoundedBoxGeometry(.045, .03, .3, 3, .012), go, o(0, .303, -.04), new THREE.Euler(.1, 0, 0));
+      for (const q of [-1, 1]) { put('Head', new THREE.SphereGeometry(.058, 18, 12), CORE, o(q * .088, .08, .2), new THREE.Euler(0, 0, q * -.3), new V(1.06, .52, .5)); T('Head', .057, .009, go, o(q * .088, .08, .215), new THREE.Euler(0, q * .3, 0)); put('Head', new THREE.CylinderGeometry(.06, .07, .035, 20), go, o(q * .242, .03, -.01), new THREE.Euler(0, 0, Math.PI / 2)); put('Head', new THREE.CylinderGeometry(.034, .034, .05, 16), CORE, o(q * .244, .03, -.01), new THREE.Euler(0, 0, Math.PI / 2)); }
+      put('pelvis', new THREE.TorusGeometry(.205, .026, 10, 36), st, pv.clone().add(new V(0, .045, .004)), new THREE.Euler(Math.PI / 2, 0, 0), new V(1.04, 1.1, .92)); put('pelvis', new RoundedBoxGeometry(.1, .07, .03, 3, .012), go, pv.clone().add(new V(0, .045, .225)));
+      for (const s of ['l', 'r']) {
+        const q = s === 'l' ? 1 : -1, ua = at('upperarm_' + s), la = at('lowerarm_' + s), hd = at('hand_' + s), cf = at('calf_' + s), ft = at('foot_' + s), fd = hd.clone().sub(la).normalize(), fe = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), fd)), ring = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0, 0, 1), fd));
+        sph('upperarm_' + s, .128, pu, ua.clone().add(new V(q * .012, .012, 0)), 1, .92, 1.02); T('upperarm_' + s, .112, .012, go, ua.clone().add(new V(q * .02, -.05, 0)), new THREE.Euler(Math.PI / 2, q * .35, 0)); put('lowerarm_' + s, new THREE.CylinderGeometry(.09, .084, .17, 22), pu, la.clone().lerp(hd, .56), fe); for (const k of [.22, .9]) T('lowerarm_' + s, .087, .011, go, la.clone().lerp(hd, k), ring);
+        const palm = hd.clone().addScaledVector(fd, .155); put('hand_' + s, new THREE.CylinderGeometry(.052, .064, .03, 24), st, palm, fe); T('hand_' + s, .05, .009, go, palm.clone().addScaledVector(fd, .016), ring); put('hand_' + s, new THREE.CylinderGeometry(.041, .041, .012, 24), CORE, palm.clone().addScaledVector(fd, .018), fe);
+        put('calf_' + s, new THREE.CylinderGeometry(.112, .118, .25, 24), pu, cf.clone().lerp(ft, .56)); for (const k of [.24, .88]) T('calf_' + s, .113, .012, go, cf.clone().lerp(ft, k), new THREE.Euler(Math.PI / 2, 0, 0)); sph('calf_' + s, .07, go, cf.clone().add(new V(0, 0, .068)), 1, 1.15, .6);
+        const f = ft.clone().setY(.062).add(new V(0, 0, .07)); put('foot_' + s, new RoundedBoxGeometry(.225, .05, .35, 4, .022), st, f.clone().setY(.018)); sph('foot_' + s, .118, pu, f.clone().add(new V(0, .022, -.03)), .96, .58, 1.12); for (const z of [-.1, .08]) { put('foot_' + s, new THREE.CylinderGeometry(.042, .052, .03, 18), st, f.clone().add(new V(0, -.066, z))); put('foot_' + s, new THREE.CylinderGeometry(.036, .036, .006, 18), CORE, f.clone().add(new V(0, -.083, z))); }
+      }
+    }
   }
   // the suit covers everything, so the clothes under it are hidden and can never poke through
-  const hid: THREE.Object3D[] = []; if (kind === 'husky') root.traverse(o => { if ((o as THREE.Mesh).isMesh && o.visible) { o.visible = false; hid.push(o); } });
+  const hid: THREE.Object3D[] = []; if (kind === 'husky' || kind === 'rocket') root.traverse(o => { if ((o as THREE.Mesh).isMesh && o.visible) { o.visible = false; hid.push(o); } });
   for (const [bone, by] of bags) { const g = new THREE.Group(); for (const [m, l] of by) { const q = new THREE.Mesh(mergeGeometries(l)!, m); q.castShadow = q.receiveShadow = true; g.add(q); } B[bone].attach(g); made.push(g); }
   skel.bones.forEach((b, i) => { b.quaternion.copy(was[i].q); b.position.copy(was[i].p); }); root.position.copy(keep.p); root.quaternion.copy(keep.q); root.scale.copy(keep.s); keep.parent?.add(root); root.updateMatrixWorld(true);
   return () => { for (const o of hid) o.visible = true; for (const g of made) { g.removeFromParent(); g.traverse(q => { (q as THREE.Mesh).geometry?.dispose(); }); } };

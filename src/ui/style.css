@@ -318,8 +318,45 @@ input[type=checkbox]{appearance:none;width:46px;height:26px;border-radius:13px;b
 .fbLob{--ac:var(--purple);--fg:var(--ink)}#ui .fbLob .pb{border-radius:9px;padding:10px 18px;font-weight:700;font-size:calc(16px*var(--k));box-shadow:none}#ui .fbLob .pb:hover{background:var(--ink2)!important}#ui .fbLob .pb.l{background:#e8e0f6!important;color:var(--ink)!important}#ui .fbLob .pb.l:hover{background:#d8caf0!important}#ui .fbJobs .pb{padding:7px 14px}.fbWho{margin:0;padding:12px 24px 0;font-size:calc(15px*var(--k))}.fbLob footer{display:flex;gap:10px;align-items:center;padding:14px 24px 20px}.fbLob footer p{margin:0 auto 0 0}
 .fbLob.fin{width:min(560px,94vw);padding:26px 30px 8px;text-align:center}.fin h2{font-size:calc(34px*var(--k))}.fbFin{display:grid;grid-template-columns:1fr 1fr;border-radius:12px;overflow:hidden;margin:16px 0 12px;color:#fff}.fbFin div{background:var(--purple);padding:12px;font-weight:700}.fbFin b{display:block;font:820 calc(58px*var(--k))/1 var(--disp)}.fin dl{display:grid;grid-template-columns:1fr auto;text-align:left;margin:0}.fin dt,.fin dd{margin:0;padding:6px 0;border-top:1px dashed #cfc6ad}.fin dd{font-weight:780;text-align:right}.fbPay{font:780 calc(22px*var(--k))/1.2 var(--disp);color:var(--purple);margin:14px 0 0}.fin footer{justify-content:center}
 @media(max-width:900px){.fbCards{grid-template-columns:repeat(5,1fr)}.fbCards .fbPlay span{display:none}.fbTwo{grid-template-columns:1fr}.fbFld{min-height:calc(230px*var(--k))}.fbCast{bottom:150px}}@media(max-height:640px){.fbFld{min-height:230px}.fbJ span{display:none}.fbJobs section{padding:4px 0}}@media(prefers-reduced-motion:reduce){.fbBig,.fbVs.big,.fbTag{animation:none!important}}
+
+/* Bring Back Husk */
+.skipv { position: absolute; right: 22px; bottom: 2.6vh; color: #fff; opacity: .8; font: 700 15px "Bricolage Grotesque Variable", system-ui, sans-serif; text-shadow: 0 1px 4px #000; pointer-events: none; z-index: 3; } .skipv[hidden] { display: none; }
+.wsuveil { position: absolute; inset: 0; background: #000; pointer-events: none; }
+.wsured { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 22vh 4vh rgba(200,24,32,.75); }
+.wsutitle { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; pointer-events: none; color: #fff; font: 900 clamp(44px, 9vw, 132px)/.95 "Bricolage Grotesque Variable", system-ui, sans-serif; letter-spacing: -.03em; text-shadow: 0 4px 40px rgba(0,0,0,.7); animation: wsuin 2.6s cubic-bezier(.16,1,.3,1) both; }
+@keyframes wsuin { from { opacity: 0; transform: translateY(-50%) scale(1.22); } 30% { opacity: 1; } to { transform: translateY(-50%) scale(1); } }
+.wsutown { position: absolute; left: 6vw; bottom: 15vh; pointer-events: none; color: #fff; font: 800 clamp(30px, 5vw, 72px)/1 "Bricolage Grotesque Variable", system-ui, sans-serif; text-shadow: 0 2px 24px rgba(0,0,0,.8); }
+.wsutown::before { content: ''; display: block; width: 72px; height: 6px; margin-bottom: 16px; background: #e8c547; }
+.wsubot { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; color: #fff; font: 700 14px "Bricolage Grotesque Variable", system-ui, sans-serif; text-shadow: 0 1px 4px #000; pointer-events: none; }
+#ui.wsuon .bstack { bottom: 66px; }
+.suitp { display: flex; gap: 4px; }
+.suitp i { width: 34px; height: 10px; border-radius: 2px; background: #7fd0ff; transition: background .15s; }
+.suitp i.off { background: rgba(0,0,0,.5); }
+.wsum { position: absolute; left: 20px; bottom: 26px; white-space: pre; color: #9fdcf5; font: 700 14px/1.6 "Bricolage Grotesque Variable", system-ui, sans-serif; text-shadow: 0 1px 4px #000; pointer-events: none; }
+.wsul { background: linear-gradient(90deg, rgba(40,4,10,.94) 0 34%, rgba(40,4,10,0) 72%); align-items: flex-start; text-align: left; padding: 0 0 0 7vw; gap: 14px; animation: wsufade .8s both; }
+@keyframes wsufade { from { opacity: 0; } }
+.wsulh { max-width: 9em; font-size: clamp(44px, 7vw, 104px); line-height: .95; letter-spacing: -.03em; }
+.wsulp { font: 600 20px "Bricolage Grotesque Variable", system-ui, sans-serif; }
+.wsuls { margin-bottom: 14px; font: 600 16px "Bricolage Grotesque Variable", system-ui, sans-serif; opacity: .75; }
+#ui.wsuon > .hud { opacity: 0; visibility: hidden; }
+.mcross.hit { filter: brightness(1.6) drop-shadow(0 0 6px #fff); scale: 1.25; }
+.wsuh[hidden], .wsuveil[hidden], .wsured[hidden], .wsutitle[hidden], .wsutown[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .wsutitle, .wsul { animation: none; } }
+
 /* the battery of the car being chased (mission/secret.ts) */
 .fmbar { position: absolute; left: 50%; top: 22px; width: min(340px, 60vw); height: 12px; margin-left: calc(min(340px, 60vw) / -2); background: #0009; border-radius: 6px; overflow: hidden; pointer-events: none; }
 .fmbar i { display: block; height: 100%; background: #9a6cff; transform-origin: left; }
 .fmbar.far i { background: #e0523f; }
 .fmbar[hidden] { display: none; }
+
+/* the Costco Club hot dog drop receipt */
+.ccend { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-start; padding-left: max(3vw, 14px); pointer-events: none; z-index: 5; } /* off to the left, so the warehouse leaving stays in view */
+.ccend[hidden] { display: none; }
+.ccbox { width: min(380px, 86vw); padding: 22px 26px 18px; background: #fffdf6; color: #222; border-radius: 4px; box-shadow: 0 12px 40px rgba(0,0,0,.45); font: 600 15px ui-monospace, Consolas, monospace; transform: rotate(-1.5deg); animation: ccin .5s cubic-bezier(.2,1.6,.4,1); }
+.ccbox .cct { font: 900 26px "Bricolage Grotesque Variable", system-ui, sans-serif; color: #c8102e; text-align: center; }
+.ccbox .ccs { text-align: center; color: #1f5fbf; margin: 2px 0 12px; border-bottom: 2px dashed #bbb; padding-bottom: 10px; }
+.ccbox .ccr { display: flex; justify-content: space-between; padding: 4px 0; }
+.ccbox .ccr:last-of-type { border-top: 2px dashed #bbb; margin-top: 8px; padding-top: 10px; font-size: 19px; color: #4b2e83; }
+.ccbox .ccf { margin-top: 12px; text-align: center; font-size: 12px; color: #666; }
+@keyframes ccin { from { transform: translateY(40px) rotate(4deg) scale(.8); opacity: 0; } }
+.pkflash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; } .pkflash.go { animation: pkflash .7s ease-out; } @keyframes pkflash { 0% { opacity: .75; } 100% { opacity: 0; } }

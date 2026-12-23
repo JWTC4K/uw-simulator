@@ -73,7 +73,7 @@ export function registerSockets(io, lobby, cfg) {
     on('mis', 'mis', d => { const m = me(), c = here(); if (!m || !c || c.roy || !isObj(d)) return { ok: false }; const st = m.state, q = cleanMission(d); m.activeAt = Date.now(); const ok = c.mis.op(m.pid, m.name, q, st ? [st.readFloatLE(0), st.readFloatLE(4), st.readFloatLE(8)] : null, Date.now()); if (ok) c.sendMis(); return { ok }; });
     // Things picked up, carried and thrown (server/toss.js).
     on('toss', 'toss', d => { const m = me(), c = here(); if (!m || !c || c.roy) return; const r = toss(m, d, Date.now(), c.members.values()); if (r?.op === 'taken') s.emit('toss', { from: m.pid, ...r }); else if (r) s.to(c.code).emit('toss', { from: m.pid, ...r }); });
-    on('misb', 'misb', d => { const m = me(), c = here(), b = cleanBeam(d); if (m && c && b !== undefined && c.mis.has(m.pid) === 'rainier') s.to(c.code).volatile.emit('misb', { from: m.pid, b }); });
+    on('misb', 'misb', d => { const m = me(), c = here(), b = cleanBeam(d); if (m && c && b !== undefined && ['rainier', 'wsu'].includes(c.mis.has(m.pid))) s.to(c.code).volatile.emit('misb', { from: m.pid, b }); });
     on('palp', 'palp', d => { const m = me(), c = here(); if (m && c?.pals.put(m.pid, d)) s.to(c.code).volatile.emit('palp', d); });
     on('look', 'look', d => { const m = me(); if (!m) return; m.look = cleanLook(d?.look); here().emit('look', { pid: m.pid, look: m.look }, s); });
     // Voice: closed by default. When disabled, reject signaling server-side so clients cannot start peer connections from the console.

@@ -1,6 +1,6 @@
 /** Every sound is a recording (sources in assets/credits.json). A sound without a recording stays silent; the one exception is the music made in code for the SAE DJ (edm.ts). */
 import { G } from '../core/ctx';
-import { EDM_LEN, renderEdmLoop } from './edm';
+import { EDM_GAIN, EDM_LEN, renderEdmLoop } from './edm';
 type N = AudioNode; const BUS = ['music', 'sfx', 'amb', 'ui'] as const;
 interface Track { n: string; a: string; f: string }
 export const TRACKS: Track[] = [{ n: 'Frolic', a: 'Purrple Cat', f: 'music0.mp3' }, { n: 'Coffee Jelly', a: 'Purrple Cat', f: 'music2.mp3' }];
@@ -26,6 +26,13 @@ export class Sound {
   }
   private level(n: string, v: number, rate = 0, ease = .3) { const l = this.loops[n], t = this.ctx!.currentTime; if (!l) return; l.g.gain.setTargetAtTime(v * this.gainOf[n], t, ease); if (rate) l.s.playbackRate.setTargetAtTime(rate, t, .15); }
   volumes() { if (!this.ctx) return; const s = G.set, q = (x: number) => x <= 0 ? 0 : x * x; this.bus.master.gain.value = q(s.master); this.bus.music.gain.value = q(s.music) * .9; this.bus.sfx.gain.value = q(s.sfx); this.bus.amb.gain.value = q(s.amb); this.bus.ui.gain.value = q(s.sfx) * .8; }
+  /** How loud running water is, 0 to 1. Only used on the mountain. */ creek = 0;
+  /** Calls of the mountain's animals. The raven is a crow played low; the others are short whistles made here, shaped like the real calls: a pika's nasal squeak, a marmot's long flat whistle, a gray jay's soft falling notes. */
+  wild(n: 'pika' | 'marmot' | 'jay' | 'raven', v = 1) {
+    const c = this.ctx; if (!c || v <= 0) return; if (n === 'raven') { this.smp('crow', v * .7, this.bus.amb, .56, .07); return; }
+    const call = (at: number, f0: number, f1: number, f2: number, len: number, vol: number, rough: number) => { const t = c.currentTime + at, o = c.createOscillator(), h = c.createOscillator(), g = c.createGain(), k = c.createGain(), b = c.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f1 * 1.4; b.Q.value = .8; o.type = rough > .5 ? 'sawtooth' : 'triangle'; h.type = 'sine'; k.gain.value = rough * .5; for (const [q, m] of [[o, 1], [h, 2.01]] as const) { q.frequency.setValueAtTime(f0 * m, t); q.frequency.exponentialRampToValueAtTime(f1 * m, t + len * .3); q.frequency.exponentialRampToValueAtTime(f2 * m, t + len); q.start(t); q.stop(t + len + .05); } o.connect(b); h.connect(k); k.connect(b); b.connect(g); g.connect(this.bus.sfx); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * v, t + .012); g.gain.setValueAtTime(vol * v * .8, t + len * .7); g.gain.linearRampToValueAtTime(0, t + len); const far = c.createDelay(.6), e = c.createGain(); far.delayTime.value = .31; e.gain.value = .16; g.connect(far); far.connect(e); e.connect(this.bus.sfx); };
+    if (n === 'pika') call(0, 2300, 3150, 2500, .16, .1, .8); else if (n === 'marmot') call(0, 2500, 2750, 2700, .75, .06, .1); else { call(0, 2100, 2350, 1750, .22, .07, .15); call(.27, 1950, 2100, 1550, .26, .06, .15); }
+  }
   /** Barber tools. The clippers run in a loop: 0 is off, 1 is humming, more is biting into hair. */
   clippers(v: number) { if (this.ctx) this.level('clipper', Math.min(1, v * .7), v > 1 ? .88 : 1, .05); }
   barber(n: 'snip' | 'spray') { this.smp(n, 1, undefined, 1, .08); }
@@ -40,6 +47,10 @@ export class Sound {
     if (!this.siz) { const b = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = b.getChannelData(0); let pop = 0; for (let i = 0; i < d.length; i++) { if (Math.random() < 9e-4) pop = .6 + Math.random() * .9; pop *= .985; d[i] = (Math.random() * 2 - 1) * (.16 + pop); } const s = c.createBufferSource(), f = c.createBiquadFilter(), g = this.siz = c.createGain(); s.buffer = b; s.loop = true; f.type = 'bandpass'; f.frequency.value = 5200; f.Q.value = .6; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(this.bus.sfx); s.start(); }
     const g = this.siz.gain, t = c.currentTime; if (n === 'sizzle') g.setTargetAtTime(v * .16, t, .25); else { g.cancelScheduledValues(t); g.setTargetAtTime(.42, t, .02); g.setTargetAtTime(.1, t + .18, .25); }
   }
+  /** A short burst of filtered noise. */
+  private puff(f: number, q: number, sec: number, v: number, to = f, at = 0) { const c = this.ctx!, n = Math.ceil(c.sampleRate * sec), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.min(1, i / (n * .06)) * (1 - i / n) ** 2; const s = c.createBufferSource(), k = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime + at; s.buffer = b; k.type = 'bandpass'; k.frequency.setValueAtTime(f, t); k.frequency.exponentialRampToValueAtTime(to, t + sec); k.Q.value = q; g.gain.value = v; s.connect(k); k.connect(g); g.connect(this.bus.sfx); s.start(t); }
+  /** Hands and breath: a hold taken, an effort, chalk. */
+  gym(n: 'grip' | 'grunt' | 'chalk', v = 1) { if (!this.ctx) return; if (n === 'grip') { this.smp('cloth', v); this.puff(520, 1.2, .3, .3 * v, 360); } else if (n === 'grunt') this.puff(620, 1.4, .34, .2 * v, 420); else this.puff(5200, .7, .16, .16 * v); }
   /** The fall in Red Square. */
   slip(n: 'squeak' | 'up' | 'down' | 'boom' | 'thud' | 'boing' | 'violin') {
     if (n === 'squeak') this.smp('slip_squeak', .8, undefined, 1, .15); else if (n === 'up') this.smp('whistle_up', 1, undefined, 1, .02); else if (n === 'down') this.smp('whistle_down', 1, undefined, 1, .02); else if (n === 'boing') this.smp('boing');
@@ -57,6 +68,18 @@ export class Sound {
   hero(n: 'fall' | 'boom' | 'launch' | 'whoosh' | 'laser' | 'creak') {
     if (n === 'boom') { this.smp('rage_boom', .75, undefined, 1.1); this.smp('impact_heavy', 1); this.smp('crash', .5, undefined, 1, .06, .15); } else if (n === 'fall') this.smp('hero_whoosh', 1.2, undefined, .6); else if (n === 'laser') this.smp('hero_laser', 1, undefined, 1, .02, 0, 2.1); else this.smp('hero_' + n);
   }
+  /** Wind in the ears of someone who flies fast, 0 to about 1.3. */ rush = 0; private shotT = 0;
+  /** The flying suit and the ships: a repulsor, a ship's gun (v: how near), a beam switching on, the suit powering up. */
+  suit(n: 'shot' | 'foe' | 'beam' | 'charge', v = 1) {
+    const c = this.ctx; if (!c) return; if (n === 'shot' || n === 'foe') { if (c.currentTime - this.shotT < .05) return; this.shotT = c.currentTime; }
+    if (n === 'shot') { this.smp('hero_laser', .42, undefined, 2.3, .08, 0, .05); this.smp('punch', .3, undefined, 1.7, .1); } else if (n === 'foe') this.smp('hero_laser', .5 * v, undefined, .8, .1, 0, .12); else if (n === 'beam') { this.smp('drone', .9, undefined, 1.6, .02, 0, 2.6); this.smp('hero_laser', .3, undefined, .45, .02, 0, 1.8); } else { this.smp('hero_launch', .5, undefined, 1.7, .02); this.smp('roy_ping', .5, undefined, .7, 0, .5); }
+  }
+  private drum = 0; private step = 0;
+  /** Battle drums under a mission, scheduled a little ahead of time so they never drift. k: 0 silent, 1 a slow pulse, 2 the whole line. */
+  drums(k: number) {
+    const c = this.ctx, m = this.bus.music, S = 60 / 138 / 2; if (!c || c.state !== 'running' || k <= 0) { this.step = 0; return; } if (this.drum < c.currentTime) { this.drum = c.currentTime + .05; }
+    while (this.drum < c.currentTime + .25) { const i = this.step++ % 32, at = this.drum - c.currentTime, p = (n: string, v: number, r: number) => this.smp(n, v, m, r, .015, at); if (i === 0) { p('rage_boom', .8, .8); p('drone', .7, 1); } if (k >= 2) { if ([0, 3, 6, 8, 11, 14, 16, 19, 22, 24, 26, 28, 30, 31].includes(i)) p('impact_heavy', i % 8 ? .28 : .6, i % 8 ? 1.5 : 1.05); if (i % 8 === 4) p('punch', .8, .7); if (i % 2) p('chess_knock', .3, .6); } else if (i % 8 === 0 || i % 8 === 3) p('heartbeat', i % 8 ? .5 : .9, .9); this.drum += S; }
+  }
   /** Husk. Every sound he makes is a dog sound. */
   dog(n: 'bark' | 'howl' | 'whine' | 'pant' | 'sniff', v = 1) { this.smp('dog_' + n, v, undefined, 1, n === 'bark' ? .05 : .02); }
   /** UW Royale. The puzzle notes are one struck marimba bar, 284 Hz, played at the speed that gives the asked pitch. */
@@ -67,6 +90,9 @@ export class Sound {
   water(n: 'pour' | 'gulp' | 'spill' | 'geyser' | 'plunge' | 'rumble') { if (n === 'rumble') this.smp('drone', 1.1, undefined, 1.3, .02, 0, 1.4); else { this.smp(n, 1); if (n === 'geyser') this.smp('hero_launch', .7); } }
   /** The eruption, a rock going past, and a rock breaking. v: how loud. */
   rock(n: 'erupt' | 'break' | 'meteor', v = 1) { if (n === 'break') { this.smp('rock_break', v); this.smp('rage_boom', v * .6, undefined, 1.1); } else { this.smp(n, v); if (n === 'erupt') this.smp('rage_boom', v * .8, undefined, .7, .02); } }
+  /** The Costco Club warehouse: its twelve jets (0 to 1, a loop) and what happens around it. */
+  jets(v: number) { if (this.ctx) this.level('jet_roar', Math.min(1.2, v), .9 + Math.min(.3, v * .15), .4); }
+  costco(n: 'start' | 'horn' | 'beep' | 'splat' | 'stomp', v = 1) { if (n === 'start') { this.smp('jet_start', v); this.smp('rage_boom', v * .6, undefined, .6, .02); } else if (n === 'horn') this.smp('air_horn', v, undefined, 1, .03); else if (n === 'beep') this.smp('scan_beep', v, this.bus.ui, 1, .02); else if (n === 'splat') this.smp('splat', v, undefined, 1, .15); else { this.smp('impact_heavy', v, undefined, .7, .05); this.smp('rage_boom', v * .35, undefined, .8, .05); } }
   /** The ground shaking, 0 to 1. */
   quake(v: number) { if (this.ctx) this.level('quake', v); }
   horn() { this.smp('horn', .8, undefined, 1, .02); }
@@ -120,8 +146,10 @@ export class Sound {
       s.start(0, ((phase % EDM_LEN) + EDM_LEN) % EDM_LEN);
       this.edmNode = { s, f, p, g };
     }
-    const t = c.currentTime;
-    this.edmNode.g.gain.setTargetAtTime(v * .9, t, .1);
+    const t = c.currentTime, mb = this.bus.music.gain.value;
+    // Cap pre-master gain so maxed music/master sliders and stereo-panner summing do not clip.
+    const g = mb > 0 ? Math.min(EDM_GAIN, 1.15 / (mb * (1 + Math.sin(Math.abs(pan) * Math.PI / 2)))) : 0;
+    this.edmNode.g.gain.setTargetAtTime(v * g, t, .1);
     this.edmNode.f.frequency.setTargetAtTime(cutoff, t, .12);
     this.edmNode.p.pan.setTargetAtTime(pan, t, .08);
   }
@@ -163,8 +191,8 @@ export class Sound {
   update(dt: number) {
     const c = this.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime, k = G.world.sky, y = G.player.p, n = G.crowd.list.reduce((a, q) => a + (q.on && q.dist < 22 ? 1 : 0), 0);
     if (t - this.rollT > .12) for (const q of ['roll_bike', 'roll_scooter', 'roll_board', 'skid']) this.level(q, 0, 0, .06); if (this.dance && t - this.danceT > .4) { this.end(this.dance); this.dance = undefined; } if (this.edmNode && (t - this.edmT > .35 || this.mg >= 0)) { this.end(this.edmNode); this.edmNode = undefined; }
-    this.level('rain', k.cur.rain * .8); const hill = !!G.mission?.away; this.level('wind', .25 + k.cur.cloud * .3 + (hill ? Math.min(.45, Math.max(0, y.y - 1100) / 900) : 0)); this.level('crowd', hill ? 0 : Math.min(.8, n * .05)); const ave = !hill && (Math.abs(y.x + 572) < 60 || Math.abs(y.x + 430) < 40 || y.z < -330); this.level('city', hill ? 0 : ave ? .75 : .22); this.level('birds', k.night > .5 || k.cur.rain > .4 ? 0 : ave ? .12 : .5); this.level('night', k.night > .5 && k.cur.rain < .3 ? .4 : 0);
-    this.level('fountain', Math.max(0, 1 - Math.hypot(y.x + 161, y.z - 464) / 85) ** 1.6); this.level('lake', Math.max(0, 1 - Math.max(0, y.y - 5) / 8) * .6);
-    this.bird -= dt; if (this.bird < 0) { this.bird = 9 + Math.random() * 22; if (k.night < .5) this.smp(Math.random() < (y.z > 600 && !hill ? .6 : .15) ? 'gull' : 'crow', .25 + Math.random() * .4, this.bus.amb, 1, .08); } if (this.mg >= 0) this.el?.pause(); else this.seq();
+    this.level('rain', k.cur.rain * .8); const hill = !!G.mission?.away; this.level('wind', .25 + k.cur.cloud * .3 * (hill ? .4 : 1) + this.rush * 1.5 + (hill ? Math.min(.55, Math.max(0, y.y - 1250) / 550) : 0), .9 + this.rush * .5); const afar = !!G.mission?.hour || hill; this.level('crowd', hill ? 0 : Math.min(.8, n * .05)); const ave = !hill && (Math.abs(y.x + 572) < 60 || Math.abs(y.x + 430) < 40 || y.z < -330); this.level('city', afar ? 0 : ave ? .75 : .22); this.level('birds', k.night > .5 || k.cur.rain > .4 ? 0 : hill ? Math.max(.08, .4 - Math.max(0, y.y - 1150) / 900) : ave ? .12 : .5); this.level('night', k.night > .5 && k.cur.rain < .3 ? .4 : 0);
+    this.level('fountain', hill ? this.creek : Math.max(0, 1 - Math.hypot(y.x + 161, y.z - 464) / 85) ** 1.6, hill ? .82 : 1); this.level('lake', Math.max(0, 1 - Math.max(0, y.y - 5) / 8) * .6);
+    this.bird -= dt; if (this.bird < 0) { this.bird = 9 + Math.random() * 22; if (k.night < .5 && !afar) this.smp(Math.random() < (y.z > 600 ? .6 : .15) ? 'gull' : 'crow', .25 + Math.random() * .4, this.bus.amb, 1, .08); } if (this.mg >= 0) this.el?.pause(); else this.seq();
   }
 }

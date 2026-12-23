@@ -6,9 +6,10 @@ import { createServer } from '../server/index.js';
 import { GATES } from '../server/race.js';
 import { course } from '../server/courses.js';
 import { cleanChat, cleanLook, cleanName, STATE } from '../server/validate.js';
-import { GUBBY, SCOPE, WELLS, rockAt, BOOTH, TRAILHEAD, BEATS, LOOKOUT, BEAT_MS } from '../server/mission.js';
+import { GUBBY, SCOPE, WELLS, rockAt, STALL, FALL_MS, RUN_MS, hotdogs } from '../server/mission.js';
 import { RULES } from '../server/move.js';
 import { ground } from '../server/ground.js';
+import { BOOTH, GOALS, MOMENT_MS, PULL_GAP_MS, REACH_MS } from '../server/pilchuck.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms)), ask = (s, ev, d) => new Promise((ok, no) => s.timeout(3000).emit(ev, d, (e, r) => e ? no(e) : ok(r))), next = (s, ev) => new Promise((ok, no) => { const t = setTimeout(() => no(new Error('no ' + ev)), 3000); s.once(ev, d => { clearTimeout(t); ok(d); }); });
 const look = { shape: 'm0', outfit: 1, hair: 0, skin: 1 }; let pass = 0;
@@ -114,19 +115,20 @@ await test('Gubby: one player starts, another joins, and they fill 20 cups betwe
   for (const [q, w] of [[a, 1], [b, 2], [a, 3], [b, 4], [a, 0]]) { await at(q, WELLS[w]); for (let i = 0; i < 4; i++) assert.ok((await op(q, { op: 'fill', i: w })).ok); assert.equal((await op(q, { op: 'fill', i: w })).ok, false, 'the tray is full'); if (w === 1) { assert.ok((await op(q, { op: 'spill', n: 1 })).ok); await wait(40); assert.equal(seen.gubby.team[0].c, 3); } await at(q, GUBBY); assert.ok((await op(q, { op: 'give' })).ok); }
   await wait(60); assert.equal(seen.gubby.cups, 19); await at(b, WELLS[1]); assert.equal((await op(b, { op: 'fill', i: 1 })).ok, false, 'that fountain is empty for a while');
 });
-await test('Rainier: everyone must skip the opening, beams break rocks, and damage is limited by time', { moveCheck: false }, async ({ join, S }) => {
+await test('Rainier: more than half must vote to skip the opening, beams break rocks, and damage is limited by time', { moveCheck: false }, async ({ join, S }) => {
   const a = await join({ name: 'Ann' }), b = await join({ name: 'Ben' }), op = (q, o) => ask(q.s, 'mis', { k: 'rainier', ...o }); a.s.emit('m', state(SCOPE.x, 50, SCOPE.z)); b.s.emit('m', state(SCOPE.x, 50, SCOPE.z)); await wait(60); let m = null; b.s.on('mis', q => { m = q.rainier; });
   assert.ok((await op(a, { op: 'start' })).ok); assert.ok((await op(b, { op: 'join' })).ok); await op(a, { op: 'skip' }); await wait(60); assert.equal(m.phase, 'intro'); await op(b, { op: 'skip' }); await wait(60); assert.equal(m.phase, 'run');
   const M = [...S.lobby.all.values()][0].mis, r = M.plan[0]; M.m.rainier.runAt = Date.now() - r.at - r.fly * .75; const p = rockAt(r, .75); a.s.emit('m', state(p[0], p[1] - 40, p[2])); await wait(60); await op(a, { op: 'zap', r: 0, ms: 600 }); await op(a, { op: 'zap', r: 0, ms: 9999 }); assert.ok(!M.m.rainier.gone[0], 'asking for more does not help'); for (let i = 0; i < 40 && !M.m.rainier.gone[0]; i++) { await wait(130); await op(a, { op: 'zap', r: 0, ms: 130 }); } assert.equal(M.m.rainier.gone[0], 1); assert.equal(M.m.rainier.team[0].c, 1);
   const beam = next(b.s, 'misb'); a.s.emit('misb', [1, 2, 3]); assert.deepEqual(await beam, { from: a.r.pid, b: [1, 2, 3] }); M.m.rainier.runAt = Date.now() - 400000; await wait(700); assert.equal(m.phase, 'lose'); assert.ok((await op(a, { op: 'leave' })).ok); assert.ok((await op(a, { op: 'start', again: true })).ok, 'another try from anywhere');
 });
-await test('Pilchuck: a team skips the drive, meets each moment on the trail in order, and only the lookout ends it', { moveCheck: false }, async ({ join, S }) => {
-  const a = await join({ name: 'Ann' }), b = await join({ name: 'Ben' }), at = async (q, p) => { q.s.emit('m', state(p.x, 1200, p.z)); await wait(60); }, op = (q, o) => ask(q.s, 'mis', { k: 'pilchuck', ...o }); let m = null; b.s.on('mis', q => { m = q.pilchuck; });
-  assert.equal((await op(a, { op: 'start' })).ok, false, 'start at the table'); await at(a, BOOTH); assert.ok((await op(a, { op: 'start' })).ok); assert.ok((await op(b, { op: 'join' })).ok); await op(a, { op: 'skip' }); await wait(60); assert.equal(m.phase, 'intro'); await op(b, { op: 'skip' }); await wait(60); assert.equal(m.phase, 'hike');
-  const M = [...S.lobby.all.values()][0].mis; await at(a, TRAILHEAD); assert.equal((await op(a, { op: 'top' })).ok, false, 'not from the trailhead'); assert.equal((await op(a, { op: 'reach', i: 1 })).ok, false, 'moments come in order');
-  await at(a, BEATS[0]); assert.ok((await op(a, { op: 'reach', i: 0 })).ok); await at(b, BEATS[1]); assert.equal((await op(b, { op: 'reach', i: 1 })).ok, false, 'one moment at a time');
-  for (const i of [1, 2]) { M.m.pilchuck.beatAt -= BEAT_MS; await at(b, BEATS[i]); assert.ok((await op(b, { op: 'reach', i })).ok); } await at(a, LOOKOUT); assert.equal((await op(a, { op: 'top' })).ok, false, 'the last moment is still playing');
-  M.m.pilchuck.beatAt -= BEAT_MS; assert.ok((await op(a, { op: 'top' })).ok); await wait(60); assert.equal(m.phase, 'win'); assert.equal((await op(a, { op: 'start' })).ok, false, 'already on it');
+await test('Costco: hot dogs go to whoever stands on them first, thieves take the rest, and the drop ends', { moveCheck: false }, async ({ join, S }) => {
+  const a = await join({ name: 'Ann' }), b = await join({ name: 'Ben' }), at = async (q, x, z) => { q.s.emit('m', state(x, 50, z)); await wait(60); }, op = (q, o) => ask(q.s, 'mis', { k: 'costco', ...o }); let m = null; b.s.on('mis', q => { m = q.costco; });
+  assert.equal((await op(a, { op: 'start' })).ok, false, 'start at the table'); await at(a, STALL.x, STALL.z); assert.ok((await op(a, { op: 'start' })).ok); assert.ok((await op(b, { op: 'join' })).ok); await op(a, { op: 'skip' }); await op(b, { op: 'skip' }); await wait(60); assert.equal(m.phase, 'run');
+  const M = [...S.lobby.all.values()][0].mis, D = hotdogs(m.seed), h = D[0]; assert.equal(JSON.stringify(D), JSON.stringify(M.dogs), 'everyone works out the same hot dogs');
+  await at(a, h.x, h.z); assert.equal((await op(a, { op: 'grab', i: 0 })).ok, false, 'still on the roof'); M.m.costco.runAt = Date.now() - h.at - FALL_MS; await at(b, h.x + 40, h.z); assert.equal((await op(b, { op: 'grab', i: 0 })).ok, false, 'too far away');
+  assert.ok((await op(a, { op: 'grab', i: 0 })).ok); assert.equal((await op(a, { op: 'grab', i: 0 })).ok, false, 'one hot dog, one catch'); await wait(60); assert.equal(m.team[0].c, 1);
+  const th = D.find(q => q.th && q.id > 0); M.m.costco.runAt = Date.now() - th.at - FALL_MS - th.steal - 50; await wait(700); assert.ok(m.got[th.id].startsWith('#'), 'a thief got there first'); assert.ok(m.lost >= 1);
+  M.m.costco.runAt = Date.now() - RUN_MS - 10; await wait(700); assert.equal(m.phase, 'win'); assert.equal(Object.keys(m.got).length, D.length, 'every hot dog is accounted for');
 });
 // ---------------- security: movement, codes, floods, headers
 const G0 = ground(), floor = (x, z) => G0.at(x, z) ?? 40, stand = (x, z, mode = 0, flags = 0) => { const b = state(x, floor(x, z) + 1, z); b[16] = mode; b[17] = 1; b[25] = flags; return b; };
@@ -170,6 +172,27 @@ await test('web answers carry security headers and floods get 429', { httpRate: 
 });
 await test('hashed scripts stay cached forever, whichever compression is sent', {}, async ({ url }) => {
   const dir = new URL('../dist/assets/', import.meta.url), js = fs.existsSync(dir) && fs.readdirSync(dir).find(f => /^index-[\w-]{8}\.js$/.test(f) && fs.existsSync(new URL(f + '.br', dir)) && fs.existsSync(new URL(f + '.gz', dir))); if (!js) return console.log('     (no build in dist: run npm run build first. Skipped)');
-  for (const enc of ['br', 'gzip', 'identity']) { const r = await fetch(`${url}/assets/${js}`, { headers: { 'accept-encoding': enc } }); assert.equal(r.status, 200); assert.equal(r.headers.get('content-encoding') ?? 'identity', enc); assert.match(r.headers.get('cache-control'), /immutable/, enc); }
+  for (const enc of ['br', 'gzip', 'identity']) {
+    const headers = { 'accept-encoding': enc }, r = await fetch(`${url}/assets/${js}`, { headers });
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get('content-encoding') ?? 'identity', enc);
+    assert.match(r.headers.get('cache-control'), /immutable/, enc);
+    assert.equal(r.headers.get('vary'), 'Accept-Encoding', enc);
+    await r.arrayBuffer();
+    const cached = await fetch(`${url}/assets/${js}`, { headers: { ...headers, 'cache-control': 'max-age=0', 'if-none-match': r.headers.get('etag') } });
+    assert.equal(cached.status, 304, enc);
+    assert.equal(cached.headers.get('vary'), 'Accept-Encoding', enc);
+  }
+});
+await test('Pilchuck: a team meets every moment on the trail in order, and only hands that hold on pull the professor up', { moveCheck: false }, async ({ join, S }) => {
+  const a = await join({ name: 'Ann' }), b = await join({ name: 'Ben' }), at = async (q, p, off = 0) => { q.s.emit('m', state(p.x + off, 1200, p.z)); await wait(60); }, op = (q, o) => ask(q.s, 'mis', { k: 'pilchuck', ...o }); let m = null; b.s.on('mis', q => { m = q.pilchuck; });
+  assert.equal((await op(a, { op: 'start' })).ok, false, 'start at the booth'); await at(a, BOOTH); assert.ok((await op(a, { op: 'start' })).ok); assert.ok((await op(b, { op: 'join' })).ok); const M = [...S.lobby.all.values()][0].mis.m.pilchuck;
+  await op(a, { op: 'skip' }); await wait(60); assert.equal(m.phase, 'intro', 'one of two is not enough'); await op(b, { op: 'skip' }); await wait(60); assert.equal(m.phase, 'hike');
+  assert.equal((await op(a, { op: 'reach', i: 1 })).ok, false, 'nobody has signed the register'); assert.equal((await op(a, { op: 'sign' })).ok, false, 'too far from the register'); await at(a, GOALS[0]); assert.ok((await op(a, { op: 'sign' })).ok); await wait(60); assert.equal(m.step, 1); assert.equal(m.signed[0][1], 'Ann');
+  await at(b, GOALS[2]); assert.equal((await op(b, { op: 'reach', i: 2 })).ok, false, 'no walking past the old trees');
+  for (const i of [1, 2]) { await at(b, GOALS[i], 90); assert.equal((await op(b, { op: 'reach', i })).ok, false, 'not there yet'); await at(b, GOALS[i]); assert.ok((await op(b, { op: 'reach', i })).ok); await wait(60); assert.equal(m.phase, 'moment'); assert.equal((await op(b, { op: 'reach', i: i + 1 })).ok, false, 'the moment is still playing'); M.beatAt -= MOMENT_MS[GOALS[i].n]; await wait(700); assert.equal(m.phase, 'hike'); assert.equal(m.step, i + 1); }
+  await at(a, GOALS[3]); assert.ok((await op(a, { op: 'reach', i: 3 })).ok); await wait(60); assert.equal(m.phase, 'catch'); assert.equal((await op(a, { op: 'grab' })).ok, false, 'he has not slipped yet'); M.beatAt -= REACH_MS; assert.equal((await op(a, { op: 'pull' })).ok, false, 'pulling takes a hand on him'); assert.ok((await op(a, { op: 'grab' })).ok); assert.ok((await op(b, { op: 'grab' })).ok); assert.equal((await op(b, { op: 'grab' })).ok, false, 'one hand each');
+  await op(a, { op: 'pull' }); const one = M.pull; await op(a, { op: 'pull' }); assert.ok(M.pull <= one, 'a key held down is one pull'); for (let i = 0; i < 90 && !M.upAt; i++) { await Promise.all([op(a, { op: 'pull' }), op(b, { op: 'pull' })]); await wait(PULL_GAP_MS + 10); } assert.ok(M.upAt, 'two people pull him up'); M.upAt -= MOMENT_MS.ledge; await wait(700); assert.equal(m.phase, 'hike'); assert.equal(m.step, 4);
+  await at(a, GOALS[4]); assert.ok((await op(a, { op: 'reach', i: 4 })).ok); M.beatAt -= MOMENT_MS.view; await wait(700); await at(b, GOALS[5]); assert.ok((await op(b, { op: 'reach', i: 5 })).ok); await wait(60); assert.equal(m.phase, 'win'); assert.equal((await op(a, { op: 'start' })).ok, false, 'already on it');
 });
 console.log(`${pass} server tests passed`); process.exit(process.exitCode ?? 0);

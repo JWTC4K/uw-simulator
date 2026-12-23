@@ -24,13 +24,19 @@ export class Relief {
     return (w(lo) * (1 - f) + w(hi) * f) * (1 - k) + y * k;
   }
 }
+/** Pullman's ground: the campus at 4 m and the hills around it at 64 m. */
+export interface SiteGrids { fine: Grid; f: Uint16Array; hills: Grid; g: Uint16Array }
 /** Bilinear terrain sampler used by both threads. Three surveys meet here: the campus at 2 m, the city around it at 8 m, and the relief beyond. */
 export class Terrain {
   constructor(public m: WorldMeta, public d: Uint16Array, public o: Uint16Array, public far: Relief) { }
+  /** Set while Pullman is there. It replaces the mountains that really stand at that spot. */
+  site?: SiteGrids;
   /** A place loaded on top of the survey, such as Mount Pilchuck: its own heights wherever it answers. */
   zone: ((x: number, z: number) => number | undefined) | null = null;
+  private away(s: SiteGrids, x: number, z: number) { const g = s.hills, f = s.fine, y = this.grid(g, s.g, x, z), e = Math.min(x - f.x0, f.x0 + f.w * f.cell - x, z - f.z0, f.z0 + f.h * f.cell - z); if (e <= 0) return y; const k = Math.min(1, e / 60); return y * (1 - k) + this.grid(f, s.f, x, z) * k; }
   at(x: number, z: number): number {
     if (this.zone) { const y = this.zone(x, z); if (y !== undefined) return y; }
+    const s = this.site; if (s && x > s.hills.x0 && z > s.hills.z0 && x < s.hills.x0 + s.hills.w * s.hills.cell && z < s.hills.z0 + s.hills.h * s.hills.cell) return this.away(s, x, z);
     const m = this.m, e = Math.min(x - m.x0, m.x0 + m.w * m.cell - x, z - m.z0, m.z0 + m.h * m.cell - z); if (e > 18) return this.grid(m, this.d, x, z);
     const o = m.outer, q = Math.min(x - o.x0, o.x0 + o.w * o.cell - x, z - o.z0, o.z0 + o.h * o.cell - z); if (q <= 0) return this.wild(x, z);
     let y = this.grid(o, this.o, x, z); if (e > 2) { const k = (e - 2) / 16; y = y * (1 - k) + this.grid(m, this.d, x, z) * k; } if (q < 260) { const k = q / 260; y = y * k + this.wild(x, z) * (1 - k); } return y;

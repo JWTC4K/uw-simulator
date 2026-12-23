@@ -20,9 +20,10 @@ Everything in the game and how to play it. New here? Read [Your first ten minute
 14. [People and animals worth meeting](#people-and-animals-worth-meeting)
 15. [Throwing things and campus security](#throwing-things-and-campus-security)
 16. [Pets](#pets)
-17. [The shop](#the-shop)
-18. [Events](#events)
-19. [Settings and troubleshooting](#settings-and-troubleshooting)
+17. [Inside Suzzallo Library](#inside-suzzallo-library)
+18. [The shop](#the-shop)
+19. [Events](#events)
+20. [Settings and troubleshooting](#settings-and-troubleshooting)
 
 ![The title screen](images/title.webp)
 
@@ -31,7 +32,7 @@ Everything in the game and how to play it. New here? Read [Your first ten minute
 1. Choose **Play** to join other people, or **Play alone**. Pick a look and a name.
 2. Walk with `W` `A` `S` `D`, look with the mouse, run with `Shift`.
 3. Press `F`. You are now on a skateboard. Press it again to get off. Next to a scooter or a bike, `F` takes that instead.
-4. Press `N` for the map. Zoke Jogger, Gubby and the Viewfinder are marked on it: those are missions.
+4. Press `N` for the map. Zoke Jogger, Gubby, the Viewfinder and the WSU graffiti are marked on it: those are missions.
 5. Press `↑` for your phone and open **Gigs**. Mark the burger job and go cook something.
 6. Press `J` to join a scooter race from wherever you are.
 
@@ -297,9 +298,41 @@ Giants only fall to a slash at the back of the neck, at the gold ring. Build spe
 
 Look through the **Viewfinder** south of Drumheller Fountain. The mountain blows up, Siddarth lends you his powers, and you fly around burning lava rocks out of the sky with laser eyes before they hit Suzzallo, the Quad and the stadium. Five may get through. The last rock is enormous. Friends can join at any time with `Y`.
 
+### Peaks and Professors
+
+**Priya** runs a club table on Red Square with a banner over it. Kai, a student, and Prof. Lindqvist, a geologist, are arguing in front of it, and she is taking them both up Mount Pilchuck. The van drops you at the trailhead with packs, poles and jackets. Sign the register (`E`) and follow the trail: 2.7 miles and 2,300 feet of climbing through old trees, past the creek and the talus, to the fire lookout on the summit.
+
+Things happen on the way. Hold still at lunch and a jay lands on your hand too. On the granite slab the professor slips: take hold of him with `E`, then tap `E` to pull. Tired arms lose ground, so keep going; every friend who holds on makes it quicker. If nobody helps, the club gets him up in the end.
+
+The club walks just ahead and waits at the good parts. On the long quiet stretches `E` catches you up with them. Watch for pikas, marmots, mountain goats and ravens: each one goes into your field notes the first time. When you have seen enough of the view, head back to campus from the summit, or ride the van from the parking lot at any time.
+
 ### Gubby's 20 Cups
 
 **Gubby**, a short walk north of the fountain, is very thirsty. Fill cups at the fountain or at the drinking fountains beside the paths, carry up to four at a time and walk back without spilling. Friends can help. Then see what twenty cups do.
+
+### Bring Back Husk
+
+Somebody has sprayed **WSU** in crimson on a plywood fence on campus, with a **!** over it. The fence turns up in a different place after every mission. Look at it and the mission starts; anyone can join with `Y`.
+
+The Cougs take Husk. You follow them to Pullman in a flying bus, put on a husky suit and jump.
+
+| Key | In the suit |
+|---|---|
+| `W` `A` `S` `D` | Fly the way you look |
+| `Space`, `Alt` | Up, down |
+| `Shift` | Faster |
+| Hold left click | Repulsors |
+| `E` | Grab Husk when he is near |
+
+1. Fight your way down through the ships and land in their stadium.
+2. Find Husk. The scanner goes from cold to hot, and the ship that holds him has to be shot down.
+3. Carry him up to the buses. He is heavy, so whoever has him flies at a third of the speed. If you are hit you drop him, so stay together: anybody can catch him. If a ship gets him, shoot it down before it is gone.
+
+Everybody has to make it back to the buses. Ships are tougher when the team is larger.
+
+### Skipping scenes
+
+In every mission, `Space` votes to skip the scene. More than half of the team has to vote, and the count is on the screen.
 
 ### Errands
 
@@ -350,6 +383,17 @@ Pets 'R' Ours is on The Ave. A pet follows you, everyone can see it, and it lear
 | Regret, a goose | $90 | honk on command, chase someone, stare into your soul |
 
 Dawgmart also sells a crow ($150, level 3) and a corgi ($600, level 6).
+
+## Inside Suzzallo Library
+
+Walk up the steps from Red Square and through any of the three portals. The doors open by themselves.
+
+- **First floor:** the lobby with the information desk, room 101 with the espresso bar to one side, room 102 to the other, and the reference desk farther back.
+- **Grand Staircase:** both curved flights lead to the third floor. The great book of Bhutan photographs lies open at the top.
+- **Reading Room:** through the doors on the west side of the landing.
+- **The stacks:** second, third and fourth floor, and government papers and maps on the ground floor. Use the elevators past the reference desk or the stairs beside them.
+
+Walk up to an empty chair to sit down. Coffee costs $3 to $6.
 
 ## The shop
 

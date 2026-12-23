@@ -64,7 +64,7 @@ export class Rainier {
   private put(to: THREE.Vector3, yaw = YAW) { const P = G.player; P.mode = 'foot'; P.col.setEnabled(true); P.first = this.first; this.flying = false; P.person.root.rotation.set(0, yaw, 0); P.teleport(to.x, to.y, to.z, yaw); P.cy = yaw + Math.PI; P.cp = .15; }
   begin() { this.dead = false; this.over.hidden = true; void G.ss.init().catch(() => undefined); if (G.ss.on && !G.ss.busy) G.ss.gone(); this.heard.clear(); if (this.s!.phase === 'run') this.soar(true); }
   /** Out of the mission, for whatever reason. */
-  end() { this.trail(false); this.over.hidden = true; this.st.close(); this.mask.hidden = this.hud.hidden = this.tip.hidden = this.cross.hidden = true; this.stopFire(); if (G.ss.hero && !G.ss.on) G.ss.hero.visible = false; this.hideEyes(); if (this.dead) return; if (this.flying || G.player.mode === 'busy') { this.flying = false; this.put(this.stand(0)); } }
+  end() { if (this.lastS?.phase === 'win') this.reward(); this.trail(false); this.over.hidden = true; this.st.close(); this.mask.hidden = this.hud.hidden = this.tip.hidden = this.cross.hidden = true; this.stopFire(); if (G.ss.hero && !G.ss.on) G.ss.hero.visible = false; this.hideEyes(); if (this.dead) return; if (this.flying || G.player.mode === 'busy') { this.flying = false; this.put(this.stand(0)); } }
   /** Into the air under the player's own control. late: from wherever they stand. */
   private soar(late = false) { this.take(); this.st.close(); this.flying = true; const P = G.player; if (late) { this.vel.set(0, 46, 0); this.surge(P.p); G.snd.hero('launch'); } else { const a = this.stand(this.slot); P.carry(a.x, a.y + 62, a.z); this.vel.set(D.x * 12, 8, D.z * 12); P.cy = YAW + Math.PI; P.cp = .02; } P.yaw = P.cy + Math.PI; this.tipT = 14; this.cfov = G.cam.fov; G.input.lock(); G.snd.ui('mission'); if (late) G.ui.banner('Rainier Erupts', 'Burn the rocks before they land'); }
   private surge(p: THREE.Vector3) { this.fire.add({ x: p.x, y: p.y + 1, z: p.z, s: 3, e: 9, T: .5, c: [3, 2, .6], a: .9 }); this.fire.burst(p.x, p.y + 1, p.z, 40, 5, { s: .16, e: .02, T: .9, c: [4, 2.6, .5], drag: 2 }, 2); this.dust(); G.ss.fx?.puff(p.x, p.y, p.z, 26, 7, .9); }
@@ -128,7 +128,7 @@ export class Rainier {
     const inside = t > .9 && t < 6.1; this.mask.hidden = !inside; if (t < .9) st.shot(rel(-1.9, .75, 1.75), eye.clone().addScaledVector(D, 8), 50); else if (t < 6.1) { const z = t < 4.2 ? lerp(22, 5.5, ease(part(t, .9, 2.6))) : lerp(5.5, 15, ease(part(t, 4.3, 6))); st.shot(eye.clone().addScaledVector(D, .6), peak(t < 4.2 ? 600 : lerp(600, 7200, ease(part(t, 4.3, 6)))), z); }
     else if (t < 9.1) st.shot(rel(-5.2 - part(t, 6.1, 9.1) * .8, 1.6, 1.5), peak(5200), 33); else if (t < 11.35) st.shot(rel(2.2, 1.4, .9), rel(60 - 110 * part(t, 9.1, 11.35), 0, 80), 68); else if (t < 14) st.shot(rel(-4, 2.6, 1.15), hp.clone().setY(hp.y + (t < land ? 2 : 1)), 46); else if (t < 16.6) st.shot(rel(.9, .75, 1.6), hp.clone().setY(hp.y + 1.5), 36); else if (t < 18) st.shot(hp.clone().addScaledVector(D, -1.45).addScaledVector(L, .22).setY(hp.y + 1.62), hp.clone().setY(hp.y + 1.6), 34);
     else if (t < 20.6) st.shot(rel(3.6, 1.7, .8), P.p.clone().setY(P.p.y + 1), 46); else if (t < 22.6) st.shot(P.p.clone().addScaledVector(D, 1.15).addScaledVector(L, .35).setY(P.p.y + 1.62), P.p.clone().setY(P.p.y + 1.58), 34); else { const k = part(t, 22.6, INTRO); st.shot(k < .45 ? rel(2.6, 2.6, .5) : P.p.clone().addScaledVector(D, -7).setY(P.p.y + 2.2), P.p.clone().addScaledVector(D, k < .45 ? 0 : 8).setY(P.p.y + 1), k < .45 ? 60 : 64); }
-    st.lines(t, [[14.2, 16.4, 'Siddarth', 'Too many rocks for one man.'], [16.8, 18.1, 'Siddarth', 'Take my powers.'], [20.7, 22.5, 'Siddarth', 'Burn them before they land.']]); this.tip.hidden = t < 1.5; this.tip.textContent = this.s!.team.find(m => m.id === this.M.id)?.skip ? 'Waiting for the others' : `${G.input.label('jump')} to skip`; st.tick(t);
+    st.lines(t, [[14.2, 16.4, 'Siddarth', 'Too many rocks for one man.'], [16.8, 18.1, 'Siddarth', 'Take my powers.'], [20.7, 22.5, 'Siddarth', 'Burn them before they land.']]); this.tip.hidden = true; st.tick(t);
   }
   /** After the last rock. t: seconds since it broke. */
   private won(t: number, dt: number) {
@@ -140,7 +140,8 @@ export class Rainier {
     st.lines(t, [[3.2, 5, 'Siddarth', 'That was the last one.'], [5.3, 6.9, 'Siddarth', 'UW is still standing. Good work.']]); st.tick(t);
   }
   private hold = new V();
-  private reward() { const s = this.s; if (!s || this.paid === s.seed) return; this.paid = s.seed; const c = G.s.stats, n = s.team.find(t => t.id === this.M.id)?.c ?? 0; c.rainier = (c.rainier ?? 0) + 1; const won = G.econ.reward('rainier', '', 'Rainier Erupts'); if (n) G.econ.money(n * 10, 'Rocks burned'); G.snd.roy('fanfare'); G.ui.banner('UW is saved', `${n} ${n === 1 ? 'rock' : 'rocks'} burned. +$${won.money + n * 10} and ${won.xp} XP`); void G.game.save(); }
+  private lastS: RainierState | null = null;
+  private reward() { const s = this.lastS; if (!s || this.paid === s.seed) return; this.paid = s.seed; const c = G.s.stats, n = s.team.find(t => t.id === this.M.id)?.c ?? 0; c.rainier = (c.rainier ?? 0) + 1; const won = G.econ.reward('rainier', '', 'Rainier Erupts'); if (n) G.econ.money(n * 10, 'Rocks burned'); G.snd.roy('fanfare'); G.ui.banner('UW is saved', `${n} ${n === 1 ? 'rock' : 'rocks'} burned. +$${won.money + n * 10} and ${won.xp} XP`); void G.game.save(); }
   /** A landmark fell. t: seconds since. */
   private lost(t: number, dt: number) {
     const st = this.st, P = G.player, h = TARGETS[this.s?.hit ?? 0]; void dt; if (!st.live) { this.stopFire(); this.take(); this.flying = false; this.hideEyes(); this.dead = true; this.trail(false); } st.open(t); const c = new V(h.x, h.y, h.z), a = 2.4 + t * .04; st.shot(new V(h.x + Math.cos(a) * 150, h.y + 34 + t * 2, h.z + Math.sin(a) * 150), c, 48); st.at(0, t, () => { st.shake = 1.6; G.snd.rock('erupt', .6); }); P.carry(P.p.x, P.p.y, P.p.z); P.person.root.visible = true; st.tick(t);
@@ -150,6 +151,7 @@ export class Rainier {
   private async again() { await G.ui.fade(true); this.M.leave(); this.dead = false; this.st.close(); this.put(this.stand(0)); if (this.s && this.s.phase !== 'lose') this.M.join('rainier'); else await this.M.start('rainier', true); await G.ui.fade(false); G.input.lock(); }
 
   update(dt: number) {
+    if (this.M.mine === 'rainier') this.lastS = this.s;
     if (!this.plume) return; const s = this.s, now = this.M.now, P = G.player, away = G.royale.on || G.titan.air || !!G.chess.rage?.on, d = Math.hypot(P.p.x - this.at.x, P.p.z - this.at.z); this.shake = Math.max(0, this.shake - dt * 1.6); this.hit -= dt; if (s && s.no !== this.no) { this.no = s.no; this.heard.clear(); }
     this.scope.visible = !away && d < 260; this.mark.visible = this.scope.visible && !s && !this.M.mine; if (this.mark.visible) this.mark.position.set(this.at.x, this.at.y + 2.15 + Math.sin(G.t * 3) * .08, this.at.z);
     // everyone on campus sees the mountain and the sky
@@ -157,14 +159,14 @@ export class Rainier {
     this.rocks.update(dt, s, now, !away); G.snd.quake(away ? 0 : ph === 'run' ? .3 : intro > 4.2 ? .75 : 0);
     if (!away) for (const f of this.rocks.list) if (!this.heard.has(f.r.id) && f.p.distanceTo(G.cam.position) < (f.r.boss ? 700 : 190)) { this.heard.add(f.r.id); G.snd.rock('meteor', f.r.boss ? 1.2 : .8); }
     if (this.inIt && s) {
-      if (ph === 'intro') { this.intro(Math.max(0, intro), dt); if (G.input.down.has(G.input.keys.jump) || G.input.pad.on && G.input.raw('jump')) { const me = s.team.find(m => m.id === this.M.id); if (me && !me.skip && intro > 1.5 && !this.asked) { this.asked = true; void this.M.op({ k: 'rainier', op: 'skip' }); } } else this.asked = false; }
+      if (ph === 'intro') { this.intro(Math.max(0, intro), dt); }
       else if (ph === 'run') { if (!this.flying) { this.mask.hidden = true; this.hideEyes(); if (G.ss.hero && !G.ss.on) G.ss.hero.visible = false; this.soar(); } this.fly(dt); } else if (ph === 'win') this.won(Math.max(0, (now - s.at) / 1000), dt); else if (ph === 'lose') this.lost(Math.max(0, (now - s.at) / 1000), dt);
     }
     // beams
     for (const [id, b] of this.beams) { const mine = id === this.M.id, p = mine ? P.person : G.others.map.get(id)?.person; if (!mine) b.t -= dt; if (!p || b.t <= 0 || !b.to || away || !p.root.visible) { b.b.hide(); if (!mine && !G.others.map.has(id)) { b.b.free(); this.beams.delete(id); } continue; } b.b.show(this.eyesOf(p), b.to, b.hit); }
     if (this.flying && this.firing) { const b = this.beams.get(this.M.id); if (b?.to) this.glowEyes(P.person, 1.4); } else if (this.flying) this.hideEyes(); this.screen(dt, s);
   }
-  private asked = false;
+
   private screen(dt: number, s: RainierState | null) {
     const on = this.flying && s?.phase === 'run'; this.hud.hidden = !on || G.ui.paused; this.cross.hidden = !on || G.ui.blocking; if (!on) { if (s?.phase !== 'intro' || !this.inIt) this.tip.hidden = true; return; } const I = G.input; this.tipT -= dt; this.tip.hidden = this.tipT < 0; this.tip.textContent = `Hold ${I.pad.on ? 'RT' : 'click'}: laser eyes   ${I.label('sprint')}: faster   ${I.label('jump')}: up   ${I.label('walk')}: down`;
     this.lm.forEach((l, i) => { const n = s.hp[i]; if (n === l.n) return; if (l.n > n) { l.e.classList.remove('bad'); void l.e.offsetWidth; l.e.classList.add('bad'); } l.n = n; [...l.e.lastChild!.childNodes].forEach((p, j) => (p as HTMLElement).classList.toggle('off', j >= n)); });

@@ -8,16 +8,18 @@ export const EDM_BARS = 16;
 export const EDM_LEN = EDM_BARS * 4 * EDM_BEAT; // 30.0 s
 /** Distance (m) from the DJ booth where the music hits full volume and full bandwidth. */
 export const EDM_NEAR = 14;
-/** Distance (m) from the DJ booth where the music fades completely out. */
-export const EDM_FAR = 78;
+/** Distance (m) from the DJ booth where the music fades completely out (stays audible at the Memorial Way W, ~60 m). */
+export const EDM_FAR = 105;
+/** Output gain applied on the music bus at full proximity (default music=0.5 scales that bus to 0.225). */
+export const EDM_GAIN = 2.5;
 
-/** Returns proximity gain (0..1) and low-pass cutoff (Hz) so bass thumps from down the block. */
+/** Returns proximity gain (0..1) and low-pass cutoff (Hz) so bass and muffled mids carry to the W sign. */
 export function edmMix(dist: number): { gain: number; cutoff: number } {
-  if (!Number.isFinite(dist) || dist >= EDM_FAR) return { gain: 0, cutoff: 240 };
+  if (!Number.isFinite(dist) || dist >= EDM_FAR) return { gain: 0, cutoff: 320 };
   const u = Math.min(1, Math.max(0, 1 - (dist - EDM_NEAR) / (EDM_FAR - EDM_NEAR)));
   return {
-    gain: Math.pow(u, 1.65),
-    cutoff: 240 * Math.pow(14000 / 240, Math.pow(u, 1.15)),
+    gain: Math.pow(u, 1.45),
+    cutoff: 320 * Math.pow(16000 / 320, Math.pow(u, 0.95)),
   };
 }
 

@@ -66,7 +66,10 @@ export class Gubby {
 
   /** The player has just joined. */
   begin() { this.slosh = 0; this.tip = 12; G.snd.ui('mission'); }
-  end() { this.hud.hidden = true; this.slosh = 0; }
+  /** Out of the mission. Skipping the ending still pays. */
+  end() { this.hud.hidden = true; this.slosh = 0; this.st.close(); if (this.ending) { this.back = 12; this.reward(this.ending); } this.ending = 0; }
+  private ending = 0;
+  private reward(seed: number) { if (this.paid === seed) return; this.paid = seed; const c = G.s.stats; c.gubby = (c.gubby ?? 0) + 1; const won = G.econ.reward('gubby', '', "Gubby's 20 Cups"); G.snd.roy('fanfare'); G.ui.banner('Gubby is full', `+$${won.money} and ${won.xp} XP`); void G.game.save(); }
 
   /** Running shakes the tray, walking settles it. Falls, flips, wall runs and wheels lose every cup. */
   private carry(dt: number) {
@@ -105,7 +108,7 @@ export class Gubby {
   }
   /** The ending. t: seconds since the last cup arrived. Everyone on campus sees him do it; the team also gets the camera. */
   private show(t: number, dt: number) {
-    const p = this.person!, r = p.root, st = this.st, W = this.wet, a = this.at, f = new V(Math.sin(FACE), 0, Math.cos(FACE)), side = new V(f.z, 0, -f.x), inIt = this.M.mine === 'gubby', P = G.player; if (inIt && t < 16) { if (!st.live && P.mode === 'vehicle') G.veh.leave(true); st.open(t); } r.visible = true; p.setLod(0);
+    const p = this.person!, r = p.root, st = this.st, W = this.wet, a = this.at, f = new V(Math.sin(FACE), 0, Math.cos(FACE)), side = new V(f.z, 0, -f.x), inIt = this.M.mine === 'gubby', P = G.player; if (inIt) this.ending = this.s!.seed; if (inIt && t < 16) { if (!st.live && P.mode === 'vehicle') G.veh.leave(true); st.open(t); } r.visible = true; p.setLod(0);
     // twenty cups, each faster than the one before
     const n = CUPS * (Math.min(t, 5.2) / 5.2) ** 2.1, drunk = Math.min(CUPS, Math.floor(n)); if (t < .4) this.gulps = 0; if (drunk > this.gulps) { G.snd.water('gulp'); this.gulps = drunk; } this.cups.count = this.water.count = CUPS - drunk;
     const pt = part(t, 6.9, 11.2), fly = (k: number) => { const q = new V().lerpVectors(a, POOL, k * k * k * (k * (k * 6 - 15) + 10)); q.y = lerp(a.y, POOL.y, k); q.y += Math.sin(k * Math.PI) ** .8 * 46; return q; };
@@ -124,7 +127,7 @@ export class Gubby {
     else if (t < 7.75) { st.shot(from(8, .5, 4), q.clone().add(new V(0, 1, 0)), 50); st.shake = Math.max(st.shake, .25); } else if (t < 10.2) st.shot(q.clone().addScaledVector(new V(POOL.z - a.z, 0, a.x - POOL.x).normalize(), 15).add(new V(0, 5, 0)), q.clone(), 52);
     else if (t < 13) st.shot(new V(POOL.x + 4, POOL.y + 2.1, POOL.z - 33), new V(q.x, Math.max(POOL.y + 2.5, q.y), q.z), 44); else st.shot(new V(POOL.x + 2.4 - part(t, 13, 16) * .6, POOL.y + 1.7, POOL.z - 3.4), new V(POOL.x, POOL.y + .1, POOL.z), 42);
     st.lines(t, [[.3, 2.6, 'Gubby', 'Finally.'], [5.4, 6.8, 'Gubby', 'Uh oh.'], [13.2, 15.6, 'Gubby', 'Much better.']]); st.tick(t);
-    if (t >= 16 && st.live) { st.close(); if (this.paid !== this.s!.seed) { this.paid = this.s!.seed; const c = G.s.stats; c.gubby = (c.gubby ?? 0) + 1; const won = G.econ.reward('gubby', '', "Gubby's 20 Cups"); G.snd.roy('fanfare'); G.ui.banner('Gubby is full', `+$${won.money} and ${won.xp} XP`); void G.game.save(); } }
+    if (t >= 16 && st.live) { st.close(); this.reward(this.s!.seed); }
   }
   /** Cup to mouth and back. k: 0 on the knee, 1 drinking. */
   private drink(p: Person, f: THREE.Vector3, side: THREE.Vector3, k: number) {
