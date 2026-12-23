@@ -1,4 +1,4 @@
-// Gubby's cups and Mount Rainier played through the same calls the game makes: a team fills 20 cups at fountains that run dry for a while, rocks fall on a fixed schedule and break after enough beam time, landmarks fall after five hits, and every mission ends and makes room for the next one. Bring Back Husk is in wsu.mjs.
+// Gubby's cups and Mount Rainier played through the same calls the game makes: a team fills 20 cups at fountains that run dry for a while, rocks fall on a fixed schedule and break after enough beam time, landmarks fall after five hits, and every mission ends and makes room for the next one. Bring Back Husk is in wsu.mjs, and the Costco hot dog drop in server.mjs.
 import assert from 'node:assert/strict';
 import { Missions, KINDS, MAX_TEAM, GUBBY, CUPS, TRAY, DRY_MS, REACH, WELLS, SCOPE, INTRO_MS, OUTRO_MS, RANGE, LIVES, TARGETS, NEED, NEED_BOSS, SCENE, rocks, rockAt, tough, votes, cleanMission, cleanBeam } from '../server/mission.js';
 import { WALLS, HP, shipsIn, shipAt } from '../server/wsu.js';
@@ -105,7 +105,7 @@ for (const [shoots, why] of [[() => false, 'nobody fires'], [(i, r) => r.k !== 1
   assert.deepEqual([0, 1, 2, 3, 9, 10, MAX_TEAM].map(tough), [1, 1, 1.35, 1.7, 3.8, 3.8, 3.8], 'each player after the first adds 35%, up to nine'); }
 
 // starting, joining and leaving: one mission of a kind at a time, one mission per player, MAX_TEAM at most, and the last one out ends it
-{ const M = new Missions(), t = T0, G = [GUBBY.x, 40, GUBBY.z], S = [SCOPE.x, 60, SCOPE.z]; assert.equal(M.state(), M.m); assert.deepEqual(KINDS, ['gubby', 'rainier', 'wsu']);
+{ const M = new Missions(), t = T0, G = [GUBBY.x, 40, GUBBY.z], S = [SCOPE.x, 60, SCOPE.z]; assert.equal(M.state(), M.m); assert.deepEqual(KINDS, ['gubby', 'rainier', 'costco', 'wsu']);
   assert.equal(op(M, 'a', 'gubby', { op: 'start' }, [GUBBY.x, 40, GUBBY.z + 14.01], t), false, 'too far from Gubby'); assert.equal(op(M, 'a', 'gubby', { op: 'start' }, null, t), false, 'nowhere');
   assert.equal(op(M, 'a', 'gubby', { op: 'join' }, G, t), false, 'nothing to join'); assert.equal(op(M, 'a', 'gubby', { op: 'leave' }, G, t), false); assert.equal(op(M, 'a', 'moon', { op: 'start', again: true }, G, t), false, 'no such mission');
   assert.ok(M.op('a', 'Ann', { k: 'gubby', op: 'start' }, [GUBBY.x, 40, GUBBY.z + 14], t)); const g = M.m.gubby; assert.equal(M.has('a'), 'gubby');
@@ -174,7 +174,7 @@ function rain(n, t = T0) {
   assert.equal(M.tick(R.at + OUTRO_MS), false); assert.ok(M.tick(R.at + OUTRO_MS + 1)); assert.equal(M.m.rainier, null); }
 
 // skipping scenes: only the opening and the win scene, and someone who leaves no longer counts, so their leaving can end a scene
-{ assert.deepEqual(SCENE, { gubby: ['win'], rainier: ['intro', 'win'], wsu: ['abduct', 'brief', 'win'] });
+{ assert.deepEqual(SCENE, { gubby: ['win'], rainier: ['intro', 'win'], costco: ['intro'], wsu: ['abduct', 'brief', 'win'] });
   const M = new Missions(), t = T0, s = id => op(M, id, 'rainier', { op: 'skip' }, null, t + 100); assert.ok(op(M, 'a', 'rainier', { op: 'start', again: true }, home(M, 'rainier'), t)); for (const id of ['b', 'c', 'd']) op(M, id, 'rainier', { op: 'join' }, null, t);
   assert.ok(s('a')); assert.equal(s('a'), false, 'one vote each'); assert.ok(s('b')); assert.equal(M.m.rainier.phase, 'intro', `${votes(4)} of 4 needed`); assert.ok(op(M, 'c', 'rainier', { op: 'leave' }, null, t + 200));
   assert.deepEqual([M.m.rainier.phase, M.m.rainier.runAt], ['run', t + 200], 'two of three is enough: the rocks start now'); assert.ok(M.m.rainier.team.every(p => !p.skip), 'the votes start over'); assert.equal(s('d'), false, 'the run is not a scene');
