@@ -18,6 +18,10 @@ The [MIT License](LICENSE) covers the code of UW Simulator. It does not cover th
 
 **Not for reuse:** the Costco Club at UW wordmark, `public/assets/tex/costco_club_logo.webp`, belongs to the Costco Club at University of Washington, a student club at the University of Washington, and is used for a collaboration with the club. It came from the club's Instagram profile (https://www.instagram.com/costcoclubatuw/) and is not covered by the MIT License. Ask the club before using it anywhere else.
 
+**Not for reuse:** the Peaks and Professors crest, `public/assets/tex/pnp_logo.webp`, belongs to Peaks and Professors UW, a student club at the University of Washington. It came from the club's own website (https://www.peaksandprofessorsuw.org/) and is not covered by the MIT License. The club has not given permission; ask them before using it anywhere else, and remove it if they ask.
+
+The Mount Pilchuck zone uses OpenStreetMap data (ODbL) for the trail, road, parking lot and lookout, and USGS 3DEP elevation and USGS imagery (public domain) for the ground, the country around it and the volcanoes on the horizon (`public/data/pilchuck*`, made by `tools/fetch_pilchuck.py`, `tools/fetch_pilchuck_ring.py` and `tools/fetch_pilchuck_peaks.py`). Its textures in `public/assets/pnw` are painted by `tools/make_pnw.py`.
+
 Three licenses ask something of you:
 
 - **CC BY** needs credit to the author.
@@ -28,7 +32,7 @@ Three licenses ask something of you:
 
 UW Simulator is an unofficial, student-made parody. It is not affiliated with, endorsed by or sponsored by the University of Washington. University names and marks belong to the university, and the MIT License gives no rights to them. The same is true of the UW Simulator name and logo: if you run a changed version, please give it a name of its own.
 
-Businesses, products, teams and people in the game are invented or parodies. Costco Club at University of Washington is a real UW student club; its name and wordmark are the club's. The club members in its mission are invented, and Costco Wholesale is not involved with the mission or the game. The flying warehouse is a parody of a Costco store; its signs are drawn in the game's code, not taken from Costco's artwork, and COSTCO and COSTCO WHOLESALE are trademarks of Costco Wholesale Corporation.
+Businesses, products, teams and people in the game are invented or parodies. Peaks and Professors is a real UW student club; its name and crest are the club's, and the club does not endorse the game. The student, the professor and the trip lead in its mission are invented. Costco Club at University of Washington is a real UW student club; its name and wordmark are the club's. The club members in its mission are invented, and Costco Wholesale is not involved with the mission or the game. The flying warehouse is a parody of a Costco store; its signs are drawn in the game's code, not taken from Costco's artwork, and COSTCO and COSTCO WHOLESALE are trademarks of Costco Wholesale Corporation.
 
 ## Something here is yours?
 

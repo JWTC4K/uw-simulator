@@ -17,7 +17,7 @@ export class Slip {
   constructor(private rags: Rags) { }
 
   /** Open ground where the game can have some fun with the player. */
-  private free() { return G.playing && !G.game.scene && !G.royale.on && !G.titan.on && !G.mog.on && !G.chess.on && !G.ss.flying && !G.undead.on && !G.mission?.air; }
+  private free() { return G.playing && !G.game.scene && !G.royale.on && !G.titan.on && !G.mog.on && !G.chess.on && !G.ss.flying && !G.undead.on && !G.mission?.air && !G.mission?.away; }
   private onSquare() {
     const P = G.player.p, c = G.world.chunkOf(P.x, P.z); if (!c || P.x < -345 || P.x > -225 || P.z < 145 || P.z > 290 || P.y > G.world.T.at(P.x, P.z) + 1) return false;
     return Math.hypot(P.x + 286, P.z - 219) < 46 || (c.data.a ?? []).some(a => a.k === 'B' && inside(P.x, P.z, a.p));

@@ -124,6 +124,8 @@ export class Person {
   private armor = false;
   /** Puts the flying suit on over everything, or takes it off and gives the clothes back. */
   suit(on: boolean) { if (on === this.armor) return; this.armor = on; for (const f of this.off.splice(0)) f(); this.covered = on; if (on) this.off.push(wear(this, 'rocket')); const l = this.lod; this.lod = -1; this.setLod(Math.max(0, l)); if (!on) this.put(this.look.wear ?? 0); }
+  /** Adds or takes away parts of one detail level. */
+  part(low: boolean, m: THREE.Object3D, out = false) { const L = low ? this.lo : this.hi; if (!out) L.push(m); else if (L.includes(m)) L.splice(L.indexOf(m), 1); }
   /** Skinned parts of one detail level, hair included. */
   meshes(low: boolean) { return (low && this.lo.length ? this.lo : this.hi) as THREE.SkinnedMesh[]; }
   /** Recolours the main garment without rebuilding the character. */

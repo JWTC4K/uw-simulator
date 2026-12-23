@@ -13,7 +13,7 @@ export const XP = {
   race: [60, 15], raceWin: [150, 40],
   chessWin: [120, 30], chessDraw: [40, 10], chessLoss: [20, 5],
   mogWin: [100, 25], mogLoss: [20, 5],
-  gubby: [300, 60], husk: [250, 0], bob: [300, 0], jerimiah: [400, 0], rainier: [400, 80], costco: [350, 70], wsu: [600, 150],
+  gubby: [300, 60], husk: [250, 0], bob: [300, 0], jerimiah: [400, 0], rainier: [400, 80], pilchuck: [500, 100], costco: [350, 70], wsu: [600, 150],
   job: [80, 25], help: [40, 10],
 } as const satisfies Record<string, readonly [number, number]>;
 export type XpKind = keyof typeof XP;
@@ -23,7 +23,7 @@ export const PAY = {
   raceWin: [80, 25], race: [20, 5],
   chessWin: [30, 8],
   mogWin: [50, 15],
-  gubby: [250, 60], husk: [150, 0], bob: [200, 0], jerimiah: [300, 0], rainier: [400, 90], costco: [200, 50], wsu: [600, 150],
+  gubby: [250, 60], husk: [150, 0], bob: [200, 0], jerimiah: [300, 0], rainier: [400, 90], pilchuck: [400, 90], costco: [200, 50], wsu: [600, 150],
   help: [25, 10],
 } as const satisfies Record<string, readonly [number, number]>;
 export type PayKind = keyof typeof PAY;
