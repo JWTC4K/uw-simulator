@@ -1,4 +1,38 @@
-# Handoff (2026-12-14)
+# Handoff (2026-12-22)
+
+## Suzzallo Library, inside
+
+The code is in `src/world/suzzallo/`: `plan.ts` holds the measurements, `hall.ts`, `reading.ts`, `west.ts` and `wing.ts` the rooms, `props.ts` and `books.ts` the furniture, `paint.ts` the textures, `shade.ts` the material and `suz.ts` everything that happens while playing. All geometry and textures are made by this code when the player comes within 190 m.
+
+**After any change to the rooms, the lamps or a surface colour, run `node tools/bake_suzzallo.mjs 192`** (about 45 seconds). It writes `public/assets/suzzallo/light.bin`. If the plan and that file do not match, the library stays shut and the console says why.
+
+Taken from public sources: the layout of the floors (the university's floor plans), the size of the Reading Room (65 by 52 by 250 feet), and the materials and furniture (photographs). Photographs were looked at for comparison only and none is in the game.
+
+Worked out or guessed, because no public source gives it:
+- Storey heights of the wing, and the direction of some stairs.
+- The finish of the first floor lobby in part.
+- The ground floor plan is off by 2 to 4 m in places.
+- The windows of the wing. The books, their spines and the prices at the espresso bar are made up.
+- The Smith Room and staff rooms are closed doors.
+
+Checked in the dev server with `tools/dev/lib.js`:
+- Five scripted walks with the ordinary keys cover the porch, lobby, rooms 101 and 102, both curved stairs, the Reading Room from end to end, the enclosed stair and all five floors, and going back out to Red Square.
+- Elevators, sitting and getting up, coffee, the great book, both desks.
+- Day, night and rain, and low, medium and high quality.
+
+Checked with the production build on the real game server: two players in the Reading Room see each other, and the Grand Staircase can be climbed online without being sent back.
+
+Not checked:
+- Controllers, and browsers other than Chromium.
+- The sound inside. It is the ordinary mix, turned down.
+
+Frame times at 1920x1080, medium quality, in the test pane, processor and graphics card one after the other: Reading Room 32 to 34 ms, stair hall 38 to 40, lower hall 40, stacks 34 to 41, in front of the library 48 to 65, Red Square 36 to 41. Having the library loaded costs about 4 ms at the front steps.
+
+## Exteriors
+
+`src/world/facades.ts` describes each building, `src/world/parts.ts` builds the masonry, `src/world/homes.ts` the houses. `tools/dev/survey.js` takes pictures of a building for comparing with photographs.
+
+# Earlier handoff (2026-12-14)
 
 A log of what was checked and what was not while each feature was built. For the current picture read [ARCHITECTURE.md](ARCHITECTURE.md).
 

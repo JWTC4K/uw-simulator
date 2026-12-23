@@ -6,7 +6,7 @@ import { createServer } from '../server/index.js';
 import { GATES } from '../server/race.js';
 import { course } from '../server/courses.js';
 import { cleanChat, cleanLook, cleanName, STATE } from '../server/validate.js';
-import { GUBBY, SCOPE, WELLS, rockAt } from '../server/mission.js';
+import { GUBBY, SCOPE, WELLS, rockAt, STALL, FALL_MS, RUN_MS, hotdogs } from '../server/mission.js';
 import { RULES } from '../server/move.js';
 import { ground } from '../server/ground.js';
 
@@ -119,6 +119,15 @@ await test('Rainier: more than half must vote to skip the opening, beams break r
   assert.ok((await op(a, { op: 'start' })).ok); assert.ok((await op(b, { op: 'join' })).ok); await op(a, { op: 'skip' }); await wait(60); assert.equal(m.phase, 'intro'); await op(b, { op: 'skip' }); await wait(60); assert.equal(m.phase, 'run');
   const M = [...S.lobby.all.values()][0].mis, r = M.plan[0]; M.m.rainier.runAt = Date.now() - r.at - r.fly * .75; const p = rockAt(r, .75); a.s.emit('m', state(p[0], p[1] - 40, p[2])); await wait(60); await op(a, { op: 'zap', r: 0, ms: 600 }); await op(a, { op: 'zap', r: 0, ms: 9999 }); assert.ok(!M.m.rainier.gone[0], 'asking for more does not help'); for (let i = 0; i < 40 && !M.m.rainier.gone[0]; i++) { await wait(130); await op(a, { op: 'zap', r: 0, ms: 130 }); } assert.equal(M.m.rainier.gone[0], 1); assert.equal(M.m.rainier.team[0].c, 1);
   const beam = next(b.s, 'misb'); a.s.emit('misb', [1, 2, 3]); assert.deepEqual(await beam, { from: a.r.pid, b: [1, 2, 3] }); M.m.rainier.runAt = Date.now() - 400000; await wait(700); assert.equal(m.phase, 'lose'); assert.ok((await op(a, { op: 'leave' })).ok); assert.ok((await op(a, { op: 'start', again: true })).ok, 'another try from anywhere');
+});
+await test('Costco: hot dogs go to whoever stands on them first, thieves take the rest, and the drop ends', { moveCheck: false }, async ({ join, S }) => {
+  const a = await join({ name: 'Ann' }), b = await join({ name: 'Ben' }), at = async (q, x, z) => { q.s.emit('m', state(x, 50, z)); await wait(60); }, op = (q, o) => ask(q.s, 'mis', { k: 'costco', ...o }); let m = null; b.s.on('mis', q => { m = q.costco; });
+  assert.equal((await op(a, { op: 'start' })).ok, false, 'start at the table'); await at(a, STALL.x, STALL.z); assert.ok((await op(a, { op: 'start' })).ok); assert.ok((await op(b, { op: 'join' })).ok); await op(a, { op: 'skip' }); await op(b, { op: 'skip' }); await wait(60); assert.equal(m.phase, 'run');
+  const M = [...S.lobby.all.values()][0].mis, D = hotdogs(m.seed), h = D[0]; assert.equal(JSON.stringify(D), JSON.stringify(M.dogs), 'everyone works out the same hot dogs');
+  await at(a, h.x, h.z); assert.equal((await op(a, { op: 'grab', i: 0 })).ok, false, 'still on the roof'); M.m.costco.runAt = Date.now() - h.at - FALL_MS; await at(b, h.x + 40, h.z); assert.equal((await op(b, { op: 'grab', i: 0 })).ok, false, 'too far away');
+  assert.ok((await op(a, { op: 'grab', i: 0 })).ok); assert.equal((await op(a, { op: 'grab', i: 0 })).ok, false, 'one hot dog, one catch'); await wait(60); assert.equal(m.team[0].c, 1);
+  const th = D.find(q => q.th && q.id > 0); M.m.costco.runAt = Date.now() - th.at - FALL_MS - th.steal - 50; await wait(700); assert.ok(m.got[th.id].startsWith('#'), 'a thief got there first'); assert.ok(m.lost >= 1);
+  M.m.costco.runAt = Date.now() - RUN_MS - 10; await wait(700); assert.equal(m.phase, 'win'); assert.equal(Object.keys(m.got).length, D.length, 'every hot dog is accounted for');
 });
 await test('Rainier: whoever leaves hears the state without them before the answer, and a new try takes nobody else along', {}, async ({ join, S }) => {
   const a = await join({ name: 'Ann' }), b = await join({ name: 'Ben' }), op = (q, o) => ask(q.s, 'mis', { k: 'rainier', ...o }), heard = []; a.s.emit('m', state(SCOPE.x, 50, SCOPE.z)); await wait(60); assert.ok((await op(a, { op: 'start' })).ok); assert.ok((await op(b, { op: 'join' })).ok);

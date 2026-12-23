@@ -79,6 +79,9 @@ export class Sound {
   water(n: 'pour' | 'gulp' | 'spill' | 'geyser' | 'plunge' | 'rumble') { if (n === 'rumble') this.smp('drone', 1.1, undefined, 1.3, .02, 0, 1.4); else { this.smp(n, 1); if (n === 'geyser') this.smp('hero_launch', .7); } }
   /** The eruption, a rock going past, and a rock breaking. v: how loud. */
   rock(n: 'erupt' | 'break' | 'meteor', v = 1) { if (n === 'break') { this.smp('rock_break', v); this.smp('rage_boom', v * .6, undefined, 1.1); } else { this.smp(n, v); if (n === 'erupt') this.smp('rage_boom', v * .8, undefined, .7, .02); } }
+  /** The Costco Club warehouse: its twelve jets (0 to 1, a loop) and what happens around it. */
+  jets(v: number) { if (this.ctx) this.level('jet_roar', Math.min(1.2, v), .9 + Math.min(.3, v * .15), .4); }
+  costco(n: 'start' | 'horn' | 'beep' | 'splat' | 'stomp', v = 1) { if (n === 'start') { this.smp('jet_start', v); this.smp('rage_boom', v * .6, undefined, .6, .02); } else if (n === 'horn') this.smp('air_horn', v, undefined, 1, .03); else if (n === 'beep') this.smp('scan_beep', v, this.bus.ui, 1, .02); else if (n === 'splat') this.smp('splat', v, undefined, 1, .15); else { this.smp('impact_heavy', v, undefined, .7, .05); this.smp('rage_boom', v * .35, undefined, .8, .05); } }
   /** The ground shaking, 0 to 1. */
   quake(v: number) { if (this.ctx) this.level('quake', v); }
   horn() { this.smp('horn', .8, undefined, 1, .02); }

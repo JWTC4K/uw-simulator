@@ -6,16 +6,17 @@ import type { Prompt } from '../game/game';
 import { Dust, Pins, Stage, div } from './kit';
 import { Gubby } from './gubby';
 import { Rainier } from './rainier';
+import { Costco } from './costco';
 import { Wsu } from './wsu';
 
 const ME = 'me';
-export const TITLE: Record<Kind, string> = { gubby: 'Gubby’s 20 cups', rainier: 'Rainier Erupts', wsu: 'Bring Back Husk' };
-const NONE: MissionState = { gubby: null, rainier: null, wsu: null, wall: 0 };
+export const TITLE: Record<Kind, string> = { gubby: 'Gubby’s 20 cups', rainier: 'Rainier Erupts', costco: 'Costco Club: the hot dog drop', wsu: 'Bring Back Husk' };
+const NONE: MissionState = { gubby: null, rainier: null, costco: null, wsu: null, wall: 0 };
 
 export class SideMissions {
-  s: MissionState = NONE; gubby: Gubby; rainier: Rainier; wsu: Wsu; private solo = new Missions(); private smoke = new Dust(1100, false); private fire = new Dust(1300, true); private pins = new Pins(); private told: Record<Kind, number> = { gubby: 0, rainier: 0, wsu: 0 }; private leaving = false; private in: Kind | null = null; private team = new Set<string>();
-  constructor() { this.gubby = new Gubby(this, new Stage(), this.smoke, this.pins); this.rainier = new Rainier(this, new Stage(), this.smoke, this.fire, this.pins); this.wsu = new Wsu(this, new Stage(), this.smoke, this.fire, this.pins); this.vote.hidden = true; document.querySelector('#ui')!.append(this.vote); }
-  async init() { this.rainier.init(); await this.gubby.init(); this.sync(G.net.mis); }
+  s: MissionState = NONE; gubby: Gubby; rainier: Rainier; costco: Costco; wsu: Wsu; private solo = new Missions(); private smoke = new Dust(1100, false); private fire = new Dust(1300, true); private pins = new Pins(); private told: Record<Kind, number> = { gubby: 0, rainier: 0, costco: 0, wsu: 0 }; private leaving = false; private in: Kind | null = null; private team = new Set<string>();
+  constructor() { this.gubby = new Gubby(this, new Stage(), this.smoke, this.pins); this.rainier = new Rainier(this, new Stage(), this.smoke, this.fire, this.pins); this.costco = new Costco(this, new Stage(), this.smoke, this.fire, this.pins); this.wsu = new Wsu(this, new Stage(), this.smoke, this.fire, this.pins); this.vote.hidden = true; document.querySelector('#ui')!.append(this.vote); }
+  async init() { this.rainier.init(); this.costco.init(); await this.gubby.init(); this.sync(G.net.mis); }
   get id() { return G.net.on ? G.net.pid : ME; }
   get now() { return G.net.on ? G.net.now() : this.clock; }
   /** The clock of a mission played alone. It stands still while the game is paused. */
@@ -24,7 +25,7 @@ export class SideMissions {
   /** Flying, with Siddarth's powers or in the suit. */
   get flying() { return this.rainier.flying || this.wsu.flying; }
   /** In a scene or in the air. */
-  get air() { return this.rainier.busy || this.wsu.busy; }
+  get air() { return this.rainier.busy || this.costco.busy || this.wsu.busy; }
   /** The screen after a lost mission is open, so a free mouse is no reason to pause. */
   get over() { return this.rainier.asking || this.wsu.asking; }
   get red() { return this.rainier.red; }
@@ -43,15 +44,15 @@ export class SideMissions {
   /** The mission that can be joined with the key, if there is one. */
   get offer(): Kind | null { if (this.mine) return null; const L = KINDS.filter(k => { const M = this.s[k]; return M && M.phase !== 'win' && M.phase !== 'lose'; }); return L.sort((a, b) => this.s[b]!.at - this.s[a]!.at)[0] ?? null; }
 
-  prompts(L: Prompt[]) { this.gubby.prompts(L); this.rainier.prompts(L); this.wsu.prompts(L); }
-  marks() { return [...this.gubby.marks(), ...this.rainier.marks(), ...this.wsu.marks()]; }
+  prompts(L: Prompt[]) { this.gubby.prompts(L); this.rainier.prompts(L); this.costco.prompts(L); this.wsu.prompts(L); }
+  marks() { return [...this.gubby.marks(), ...this.rainier.marks(), ...this.costco.marks(), ...this.wsu.marks()]; }
   beamOf(id: string, b: [number, number, number] | null) { if (id === this.id) return; if (this.s.wsu?.team.some(p => p.id === id)) this.wsu.beamOf(id, b); else this.rainier.beamOf(id, b); }
   update(dt: number) {
     if (!G.playing) return; if (this.mine && !this.leaving && (G.royale.on || G.titan.on)) { this.leaving = true; void this.op({ k: this.mine, op: 'leave' }).finally(() => { this.leaving = false; }); } if (!G.net.on) { if (G.ui.paused) return; this.clock += dt * 1000; if (this.solo.tick(this.clock)) this.sync(null); }
     for (const k of KINDS) { const M = this.s[k]; if (!M || M.seed === this.told[k]) continue; this.told[k] = M.seed; if (!G.net.on || G.royale.on || M.team[0]?.id === this.id || M.phase === 'win' || M.phase === 'lose') continue; G.ui.soc.say(null, `${M.by} started ${TITLE[k]}.`, { t: `Join (${G.input.label('mission')})`, go: () => { G.ui.closeAll(); this.join(k); }, on: () => this.offer === k }); G.snd.ui('mission'); }
     const me = this.mine; if (me !== this.in) { const was = this.in; this.in = me; this.team.clear(); if (was) this[was].end(); if (me) { for (const p of this.s[me]!.team) this.team.add(p.id); this[me].begin(); } } else if (me && G.net.on) for (const p of this.s[me]!.team) if (!this.team.has(p.id)) { this.team.add(p.id); G.ui.soc.say(null, `${p.name} joined ${TITLE[me]}.`); }
     if (G.input.consume('mission') && !G.ui.blocking) { const k = this.offer; if (k) this.join(k); }
-    for (const o of this.hid) o.visible = true; this.hid.length = 0; this.pins.begin(); this.gubby.update(dt); this.rainier.update(dt); this.wsu.update(dt); this.skip(); this.smoke.update(dt); this.fire.update(dt); this.pins.end();
+    for (const o of this.hid) o.visible = true; this.hid.length = 0; this.pins.begin(); this.gubby.update(dt); this.rainier.update(dt); this.costco.update(dt); this.wsu.update(dt); this.skip(); this.smoke.update(dt); this.fire.update(dt); this.pins.end();
   }
   /** After the other players have moved. */
   late(dt: number) { this.gubby.trays(); this.wsu.late(dt); }
@@ -63,7 +64,7 @@ export class SideMissions {
     if (G.input.down.has(G.input.keys.jump) || G.input.pad.on && G.input.raw('jump')) { if (!me.skip && !this.asked) { this.asked = true; void this.op({ k: k!, op: 'skip' }); } } else this.asked = false;
   }
   camera(dt: number) {
-    if (!this.gubby.camera(dt)) return this.rainier.camera(dt) || this.wsu.camera(dt);
+    if (!this.gubby.camera(dt) && !this.costco.camera(dt)) return this.rainier.camera(dt) || this.wsu.camera(dt);
     // a friend standing where the camera has to be is not drawn for that frame
     const c = G.cam.position; for (const p of [G.player.person, ...[...G.others.map.values()].map(o => o.person)]) if (p?.root.visible && Math.hypot(p.root.position.x - c.x, p.root.position.z - c.z) < 1.4) { p.root.visible = false; this.hid.push(p.root); }
     return true;

@@ -1,8 +1,11 @@
+import custom from './styles.json';
 /** Facade styles shared by the exterior shader, exterior geometry and interior window cutting, so openings line up. */
-export interface Style{bay:number;w:number;sill:number;h:number;mx:number;my:number;inset:number;arch:number;layer:number;store:number;frame:string;trim:string}
+export interface Style{bay:number;w:number;sill:number;h:number;mx:number;my:number;inset:number;arch:number;layer:number;store:number;frame:string;trim:string;
+ /** Window layout: 1 stone surround, 2 tracery, 3 uneven rhythm with a coloured panel beside each window, 4 coloured spandrels between floors, 5 curtain wall, 6 metal frame standing out, 8 louvres. */ kind?:number;
+ /** Cladding pattern: 1 ribs, 2 panel joints, 3 boards, 4 strips of mixed colour, 5 masonry stripes, 6 patchwork, 7 rusticated blocks. */ pat?:number;/** Size of the pattern in metres, or how uneven the layout is. */ pp?:number;/** Second colour. */ acc?:string;/** One window fills the whole height of its band. */ tall?:1}
 export const LAYERS=['brick','brickold','stone','concrete','stucco','siding','metal','panel','shingle','gravelroof','carpet','plaster','planks'] as const;
 export const layer=(n:typeof LAYERS[number])=>LAYERS.indexOf(n);
-const S=(bay:number,w:number,sill:number,h:number,mx:number,my:number,inset:number,arch:number,l:typeof LAYERS[number],store=0,frame='#e8e4da',trim='#cfc6b2'):Style=>({bay,w,sill,h,mx,my,inset,arch,layer:layer(l),store,frame,trim});
+const S=(bay:number,w:number,sill:number,h:number,mx:number,my:number,inset:number,arch:number,l:typeof LAYERS[number],store=0,frame='#e8e4da',trim='#cfc6b2',more:Partial<Style>={}):Style=>({bay,w,sill,h,mx,my,inset,arch,layer:layer(l),store,frame,trim,...more});
 export const STYLES:Record<string,Style>={
  house:S(3.1,1.15,.95,1.35,2,2,.1,0,'siding'),
  brick:S(3,1.5,.9,1.5,2,2,.16,0,'brick'),
@@ -37,11 +40,103 @@ export const STYLES:Record<string,Style>={
  pier:S(5.2,2.7,.02,9,3,1,.22,0,'brick',0,'#8f8f8b','#9d9c97'),
  finhall:S(1.45,.82,.3,2.6,1,1,.4,1,'concrete',0,'#4b4641','#b9b4a6'),
  patch:S(2.5,1.2,.7,1.9,1,1,.12,0,'panel',0,'#2b2d2f','#93583a'),
+
+ // Pieces for the composed facades in facades.ts. Each is one storey, or one tall window, of a real building type.
+ cg:S(4.4,3.3,.7,2.9,4,2,.3,0,'brick',0,'#8b9089','#d6cfc4',{kind:1}),
+ cgs:S(4.4,3.3,.7,2.9,4,2,.3,0,'stone',0,'#8b9089','#d6cfc4',{kind:1}),
+ cgtall:S(4.4,3.3,.5,30,4,5,.38,0,'brick',0,'#8b9089','#d6cfc4',{kind:1,tall:1}),
+ cgstall:S(4.4,2.7,.7,30,3,7,.42,0,'stone',0,'#6d726c','#cfc6b4',{kind:1,tall:1}),
+ cgseg:S(4.4,3.3,.6,30,4,3,.38,4,'brick',0,'#8b9089','#d6cfc4',{kind:1,tall:1}),
+ pair:S(3.7,1.9,.85,2.1,2,3,.22,0,'brick',0,'#55605c','#d3cabc',{kind:1}),
+ pairs:S(3.7,1.9,.85,2.1,2,3,.22,0,'stone',0,'#55605c','#d0c7b9',{kind:1}),
+ lancet:S(3.7,1.7,.7,2.7,2,2,.34,3,'brick',0,'#4d5450','#d2c9bb',{kind:2}),
+ lancets:S(4,1.9,.7,2.9,2,2,.36,3,'stone',0,'#4d5450','#d2c9bb',{kind:2}),
+ trac:S(5.4,3.1,.7,30,3,4,.45,3,'brick',0,'#5a605b','#d8cfc2',{kind:2,tall:1}),
+ tracs:S(5.4,3.1,.7,30,3,4,.45,3,'stone',0,'#5a605b','#d8cfc2',{kind:2,tall:1}),
+ belfry:S(3.2,1,.8,30,1,1,.5,3,'stone',0,'#6f6a60','#d6cab2',{kind:8,tall:1}),
+ stonebase:S(3.7,1.5,.8,1.5,2,2,.34,0,'stone',0,'#59605c','#ccc4b8',{pat:7,pp:.62}),
+ stoneblank:S(50,0,0,0,1,1,0,0,'stone',0,'#59605c','#ccc4b8',{pat:7,pp:.62}),
+ brickblank:S(50,0,0,0,1,1,0,0,'brick'),
+ concblank:S(50,0,0,0,1,1,0,0,'concrete',0,'#444444','#b7b2a6',{pat:2,pp:2.4}),
+ deco:S(5.2,2.9,.75,2.4,3,3,.34,0,'brick',0,'#d5d2c8','#b9ac9c'),
+ punch:S(3,1.45,.8,1.9,1,2,.3,0,'brick',0,'#26292b','#a99b86'),
+ punchc:S(3,1.45,.8,1.9,1,2,.3,0,'concrete',0,'#26292b','#a99b86'),
+ punchw:S(3.4,1.9,.85,1.7,2,2,.18,0,'brick',0,'#eceae2','#d8d1c0'),
+ square:S(3.2,1.9,.75,1.9,1,1,.32,0,'brick',0,'#2a2c2d','#a99b86'),
+ slot:S(3.4,1.15,.15,9,1,2,.4,0,'brick',0,'#26292b','#8d8778',{kind:4,acc:'#4b4a46'}),
+ vstrip:S(4.6,2,.75,2.1,2,1,.3,0,'brick',0,'#2f3436','#cfc7b5',{kind:4,acc:'#8c8778'}),
+ vwhite:S(4.6,2.2,.8,2,2,2,.2,0,'brick',0,'#e9e6dc','#cfc7b5',{kind:4,acc:'#dcd8cc'}),
+ band:S(4.6,4.4,1,1.7,3,1,.22,0,'brick',0,'#2f3437','#b9b1a2'),
+ bandc:S(4.6,4.4,1,1.7,3,1,.3,0,'concrete',0,'#33383b','#c9bda8'),
+ bandt:S(3.4,3.2,1.15,1.35,2,1,.34,0,'concrete',0,'#33383b','#c9bda8'),
+ bandm:S(4.6,4.5,.95,1.8,3,1,.12,0,'metal',0,'#40474b','#b8bdbf',{pat:2,pp:1.55}),
+ deep:S(4.8,4,.95,2.1,3,1,1.05,0,'concrete',0,'#2b2624','#b9ad98'),
+ cwg:S(1.7,1.62,.62,9,1,1,.05,0,'panel',0,'#8f999b','#9aa1a5',{kind:5,acc:'#3f5a52',pp:.05}),
+ cwb:S(1.7,1.62,.62,9,1,1,.05,0,'panel',0,'#9aa3a7','#9aa1a5',{kind:5,acc:'#4c6a80',pp:.14}),
+ cwd:S(1.7,1.62,.5,9,1,1,.05,0,'panel',0,'#23282b','#3a3f43',{kind:5,acc:'#23292d',pp:.04}),
+ cww:S(1.7,1.62,.7,9,1,1,.05,0,'panel',0,'#c9cfd1','#c9cfd1',{kind:5,acc:'#d6dbdc',pp:.2}),
+ lobby:S(2.4,2.32,.06,9,1,1,.06,0,'panel',0,'#2a2e30','#5a5e60',{kind:5,acc:'#2a2e30'}),
+ atrium:S(2.2,2.12,.05,30,1,5,.06,0,'panel',0,'#3a4043','#5a5e60',{kind:5,acc:'#3a4043',tall:1}),
+ rnd:S(3.3,1.5,.6,1.95,2,1,.16,0,'brick',0,'#e9e8e2','#8b857b',{kind:3,acc:'#d8a93a',pp:.7}),
+ rndw:S(3.3,1.5,.6,1.95,2,1,.16,0,'brick',0,'#eeede8','#8b857b',{kind:3,acc:'#e6e4dc',pp:.7}),
+ rndp:S(3.3,1.6,.6,1.95,2,1,.14,0,'panel',0,'#f0efea','#a7a49a',{kind:3,acc:'#c9c5b8',pp:.7,pat:2}),
+ rndm:S(3.3,1.5,.55,2,1,1,.12,0,'metal',0,'#dfe2e2','#9ba1a3',{kind:3,acc:'#e4e6e4',pp:.6,pat:1}),
+ tallrnd:S(2.6,1.15,.25,3.2,1,1,.26,0,'brick',0,'#23282a','#6f675d',{kind:3,acc:'#3a3734',pp:.8}),
+ woodmix:S(2.9,1.25,.3,3.1,1,1,.12,0,'panel',0,'#1f2325','#3b3e40',{kind:3,pat:4,pp:.62,acc:'#a5764a'}),
+ greymix:S(2.4,1,.25,3.1,1,1,.12,0,'panel',0,'#2a2f32','#6d7275',{kind:3,pat:4,pp:.5,acc:'#9da2a3'}),
+ finmix:S(1.5,1.42,.3,9,1,1,.05,0,'panel',0,'#9fa9ae','#d8dcdd',{kind:5,acc:'#aeb9bd',pp:.16}),
+ boards:S(50,0,0,0,1,1,0,0,'planks',0,'#33312f','#5b4a3b',{pat:3,pp:.24}),
+ boardw:S(7,3.4,.9,2.2,3,1,.14,0,'planks',0,'#25292b','#5b4a3b',{pat:3,pp:.24}),
+ cedar:S(3.6,1.7,.6,2.2,2,1,.14,0,'planks',0,'#2c2d2d','#5b4a3b',{pat:1,pp:.16}),
+ ribbed:S(50,0,0,0,1,1,0,0,'metal',0,'#555b5e','#84898a',{pat:1,pp:.32}),
+ ribbedw:S(5,2.2,1,1.4,2,1,.1,0,'metal',0,'#3f4548','#84898a',{pat:1,pp:.32}),
+ metalp:S(3.4,2.1,.8,1.8,2,1,.12,0,'metal',0,'#363c40','#9aa0a2',{pat:2,pp:1.2}),
+ stonep:S(3.6,1.6,.7,2.2,1,2,.2,0,'plaster',0,'#3a4146','#c9c0ae',{pat:2,pp:1.2}),
+ polyc:S(50,0,0,0,1,1,0,0,'panel',0,'#d9dedd','#c9cfd0',{pat:1,pp:.6}),
+ clap:S(3.1,1.1,.85,1.5,1,2,.1,0,'siding',0,'#f1efe8','#ecebe4',{kind:6}),
+ shing:S(3.1,1.1,.85,1.5,1,2,.1,0,'shingle',0,'#f1efe8','#ecebe4',{kind:6}),
+ clapv:S(3.2,1.3,.9,1.3,2,1,.1,0,'siding',0,'#f1efe8','#ecebe4',{kind:6,pat:1,pp:.3}),
+ stuc:S(3.4,1.5,.9,1.5,2,1,.16,0,'stucco',0,'#33383b','#cfc8b8'),
+ stucw:S(3.4,1.5,.9,1.5,2,2,.14,0,'stucco',0,'#efeee9','#e6e2d6',{kind:6}),
+ steelw:S(4.6,3.5,1,2.3,4,3,.14,0,'brick',0,'#39443f','#b9a98d'),
+ louvre:S(3.4,3.1,.3,9,1,1,.12,0,'metal',0,'#6e7573','#6e7573',{kind:8}),
+ banded:S(4.2,2.4,.75,2,2,2,.24,0,'brick',0,'#46504e','#dccfb4',{kind:1,pat:5,pp:1.9,acc:'#d8c8a8'}),
+ cgq:S(5.4,3.5,.75,2.8,4,2,.32,0,'brick',0,'#8b9089','#d6cfc4',{kind:7}),
+ cgtallb:S(5,3.7,.6,30,4,6,.4,0,'brick',0,'#5d6763','#cdbfa4',{kind:1,tall:1}),
+ cgstone:S(1.6,1.3,.55,2.7,2,2,.12,0,'stone',0,'#8b9089','#d6cfc4'),
+ deepn:S(3.6,2.7,.7,2.2,2,1,.9,0,'concrete',0,'#2e2f30','#bdb3a3',{pat:2,pp:3.6}),
+ cedarw:S(3.6,1.8,.5,2.4,2,1,.16,0,'planks',0,'#2c2d2d','#5b4a3b',{pat:3,pp:.2}),
+ arched:S(3.2,1.5,.85,2.5,2,2,.28,2,'brick',0,'#d8cdb4','#c7a888',{kind:1}),
+ archst:S(3.4,1.6,.7,2.7,2,2,.36,2,'stone',0,'#4b4f4d','#ddd3bc',{pat:7,pp:.62}),
+ siegw:S(2.6,2.2,.75,2.5,2,2,.24,4,'brick',0,'#a8a69c','#8c5a42',{kind:4,acc:'#7f5d4b'}),
+ punchs:S(3.6,1.3,.85,2.2,1,2,.26,0,'brick',0,'#e4decd','#e0d6c0',{kind:1}),
+ bandblank:S(50,0,0,0,1,1,0,0,'brick',0,'#444444','#d8c8a8',{pat:5,pp:1.9,acc:'#d8c8a8'}),
+ arcbase:S(4.6,3,.1,30,3,2,.6,2,'brick',0,'#30363a','#cfc0a4',{kind:1,tall:1}),
+ vslot:S(4.6,2.5,.4,2.8,3,1,.34,0,'brick',0,'#2b3134','#cfc0a4',{kind:4,acc:'#33393c'}),
+ powerw:S(6.4,6,.3,30,5,8,.1,0,'panel',0,'#e8ebe6','#4f6a5c',{tall:1}),
+ vconc:S(4.6,2.6,.75,2,2,1,.36,0,'concrete',0,'#33383a','#c9c0ad',{kind:4,acc:'#a89e8a'}),
+ russ:S(5,3.8,.7,2.5,4,3,.24,0,'brick',0,'#1f2325','#d9ccb0',{kind:4,acc:'#d9ccb0'}),
+ towerw:S(3.1,1.85,.9,2,1,1,.5,0,'concrete',0,'#2c2d2d','#a89b86',{kind:4,acc:'#94866f'}),
+ steelcl:S(5,3.8,1,1.9,5,2,.1,0,'siding',0,'#3f4a45','#e6e2d6',{kind:6}),
+ sporth:S(9,5.2,.0,30,4,5,.45,2,'brick',0,'#5b625e','#c9b99b',{kind:1,tall:1}),
+ imaw:S(4.6,4.5,1.3,1.9,3,1,.14,0,'panel',0,'#3b4a50','#cfd2cf',{pat:2,pp:1.5}),
+ bandp:S(4.6,4.5,1,1.9,3,1,.14,0,'panel',0,'#32383b','#cfd0ca',{pat:2,pp:1.5}),
+ canoew:S(4.4,3.2,1.6,30,5,5,.12,0,'shingle',0,'#e0ddd0','#4f3d30',{tall:1}),
+ concr:S(1.8,.9,.9,1.8,1,1,.25,0,'concrete',0,'#33383a','#c3b69c'),
+ // Apartment blocks and shops of the city.
+ aptp:S(3.4,1.9,.35,2.15,2,1,.12,0,'panel',0,'#24282b','#8b8d8e',{pat:6,pp:1,acc:'#c4beb2'}),
+ aptb:S(3.4,1.8,.5,1.9,2,1,.2,0,'brick',0,'#2a2e30','#b8ab96'),
+ aptm:S(3.4,1.7,.45,2,1,1,.12,0,'metal',0,'#24282b','#7a8083',{pat:1,pp:.35}),
+ apts:S(3.4,1.7,.8,1.5,2,1,.12,0,'stucco',0,'#e6e4dd','#cfc8b8'),
  /** Sports halls (Hec Ed, the pool): one tall storey of brick with big arched windows high up. */
  sport:S(9,5,9,5.5,1,1,.35,1,'brick',0,'#2f3437','#c2b9a6'),
 };
+/** Facades matched to one real building, from tools/looks.json via tools/apply_looks.py. Each starts from a base style and overrides what differs. */
+for(const [k,o] of Object.entries(custom as Record<string,Partial<Style>&{base:string;mat?:typeof LAYERS[number]}>)){const{base,mat,...r}=o;STYLES[k]={...STYLES[base],...r,...(mat?{layer:layer(mat)}:{})};}
 export const SID=Object.keys(STYLES);
-export const PLAIN=100,GLASS=90,SIGN=92;
+if(SID.length>=990)throw new Error('Too many facade styles: ids from 990 up are glass, signs and plain materials');
+/** Codes above every facade style: a plain material (PLAIN + layer), lit window glass, and sign lettering. */
+export const PLAIN=1000,GLASS=990,SIGN=992;
 /** Split a wall of length L into window bays. */
 export const bays=(st:Style,L:number)=>L<st.w+.9?0:Math.max(1,Math.round(L/st.bay));
 /** Ground-floor elevation: the terrain height at the main entrance, or the low corner. */

@@ -1,7 +1,8 @@
-// Side missions that a whole campus can play together: Gubby's 20 cups of water, Mount Rainier erupting, and getting Husk back from WSU (rules in wsu.js).
+// Side missions that a whole campus can play together: Gubby's 20 cups of water, Mount Rainier erupting,
+// the Costco Club hot dog drop, and getting Husk back from WSU (rules in wsu.js).
 // One player starts a mission, everyone else may join at any time, and this class keeps the score. Playing alone uses this class too.
 import { WALLS, Wsu } from './wsu.js';
-export const KINDS = ['gubby', 'rainier', 'wsu'], MAX_TEAM = 30;
+export const KINDS = ['gubby', 'rainier', 'costco', 'wsu'], MAX_TEAM = 30;
 
 // ---------------- Gubby
 export const GUBBY = { x: -124.8, z: 359.6 }, CUPS = 20, TRAY = 4, DRY_MS = 25000, REACH = 6;
@@ -28,20 +29,37 @@ export function rockAt(r, u, out = [0, 0, 0]) { for (let i = 0; i < 3; i++) out[
 /** More players break rocks faster, so each rock takes a little more. */
 export const tough = n => 1 + .35 * Math.min(8, Math.max(0, n - 1));
 
+// ---------------- Costco
+/** The Costco Club at UW table on the Quad, where the warehouse hovers, and how the hot dogs fall. */
+export const STALL = { x: -112, z: 98 }, HOVER = { x: -128, z: 84, y: 78 }, CC_INTRO_MS = 27000, CC_OUTRO_MS = 14000, FALL_MS = 2600, GRAB = 3.2, DOG_PAY = 15;
+/** Thieves: who goes for a hot dog nobody has picked up, and how long it takes them to get there after it lands. */
+export const THIEVES = ['goose', 'dog', 'npc'];
+/** Every hot dog of one drop: when it leaves the roof (ms after the run starts), who throws it, where it lands, and which thief comes for it and when (0: nobody). The same seed gives the same hot dogs. */
+export function hotdogs(seed) {
+  let s = (seed ^ 0x5bd1e995) >>> 0 || 1; const rnd = () => { s = Math.imul(s ^ (s >>> 15), 2246822519) ^ Math.imul(s ^ (s >>> 13), 3266489917); s >>>= 0; return s / 4294967296; }, L = [];
+  // a few at a time at first, then a downpour, then one enormous last one
+  for (let i = 0; i < 44; i++) { const at = i < 8 ? 1500 + i * 2600 : i < 30 ? 22000 + (i - 8) * 1500 : 55000 + (i - 30) * 900, a = rnd() * Math.PI * 2, d = 4 + Math.sqrt(rnd()) * 30, th = rnd() < (i < 8 ? .35 : .7) ? 1 + Math.floor(rnd() * 3) : 0;
+    L.push({ id: i, at, by: Math.floor(rnd() * 6), x: HOVER.x + Math.cos(a) * d, z: HOVER.z + Math.sin(a) * d, th, steal: th ? 3500 + rnd() * 5000 : 0, big: false }); }
+  L.push({ id: 44, at: 72000, by: 0, x: HOVER.x, z: HOVER.z, th: 0, steal: 0, big: true }); return L;
+}
+/** When the run is over: the last hot dog has had time to land and be fought over. */
+export const RUN_MS = 72000 + 2600 + 14000;
+
 const fine = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 60000;
 /** Scenes can be skipped once more than half of the team asked for it. */
 export const votes = n => Math.floor(n / 2) + 1;
-export const SCENE = { gubby: ['win'], rainier: ['intro', 'win'], wsu: ['abduct', 'brief', 'win'] };
+export const SCENE = { gubby: ['win'], rainier: ['intro', 'win'], costco: ['intro'], wsu: ['abduct', 'brief', 'win'] };
 export class Missions {
-  constructor() { this.m = { gubby: null, rainier: null, wsu: null, wall: Math.floor(Math.random() * WALLS.length) }; this.wsu = new Wsu(tough); this.plan = null; this.dirty = false; this.sentAt = 0; }
+  constructor() { this.m = { gubby: null, rainier: null, costco: null, wsu: null, wall: Math.floor(Math.random() * WALLS.length) }; this.wsu = new Wsu(tough); this.plan = null; this.dogs = null; this.dirty = false; this.sentAt = 0; }
   has(id) { return KINDS.find(k => this.m[k]?.team.some(p => p.id === id)) ?? null; }
   /** One message from a player. Returns true when something changed, false when it was refused. */
   op(id, name, d, pos, now) {
     const k = d.k, M = this.m[k]; if (!KINDS.includes(k)) return false; const me = M?.team.find(p => p.id === id), near = (x, z, r) => !!pos && Math.hypot(pos[0] - x, pos[2] - z) <= r;
     if (d.op === 'start') {
-      if (this.has(id) || M && M.phase !== 'win' && M.phase !== 'lose') return false; const at = k === 'gubby' ? GUBBY : k === 'wsu' ? WALLS[this.m.wall] : SCOPE; if (!d.again && !near(at.x, at.z, 14)) return false;
+      if (this.has(id) || M && M.phase !== 'win' && M.phase !== 'lose') return false; const at = k === 'gubby' ? GUBBY : k === 'costco' ? STALL : k === 'wsu' ? WALLS[this.m.wall] : SCOPE; if (!d.again && !near(at.x, at.z, 14)) return false;
       const b = { k, by: name, seed: (Math.random() * 2 ** 31) | 0, team: [{ id, name, c: 0 }], at: now, no: (M?.no ?? 0) + 1 };
       if (k === 'gubby') this.m[k] = { ...b, phase: 'run', cups: 0, wells: WELLS.map(() => [TRAY, 0]) };
+      else if (k === 'costco') { this.m[k] = { ...b, phase: 'intro', runAt: now + CC_INTRO_MS, got: {}, lost: 0 }; this.dogs = hotdogs(b.seed); }
       else if (k === 'wsu') { this.m.wsu = Wsu.fresh(b, now); this.wsu.join(this.m.wsu.team[0]); }
       else { this.m[k] = { ...b, phase: 'intro', runAt: now + INTRO_MS, hp: TARGETS.map(() => LIVES), gone: {}, left: {} }; this.plan = rocks(b.seed); this.beam = new Map(); }
       return true;
@@ -55,6 +73,10 @@ export class Missions {
       if (d.op === 'fill') { const w = WELLS[d.i], s = M.wells[d.i]; if (!w || !near(w.x, w.z, REACH) || me.c >= TRAY) return false; if (!s[0] && now >= s[1]) s[0] = TRAY; if (!s[0]) return false; me.c++; if (--s[0] === 0) s[1] = now + DRY_MS; return true; }
       if (d.op === 'spill') { const n = Math.max(1, Math.min(TRAY, d.n | 0)); if (!me.c) return false; me.c = Math.max(0, me.c - n); return true; }
       if (d.op === 'give') { if (!me.c || !near(GUBBY.x, GUBBY.z, REACH + 1)) return false; M.cups = Math.min(CUPS, M.cups + me.c); me.c = 0; if (M.cups >= CUPS) { M.phase = 'win'; M.at = now; } return true; }
+    }
+    if (k === 'costco') {
+      // a hot dog on the ground (or about to land) goes to whoever stands on it first, unless a thief already took it
+      if (d.op === 'grab' && M.phase === 'run') { const h = this.dogs?.[d.i], t = now - M.runAt; if (!h || M.got[h.id] || !pos || t < h.at + FALL_MS - 400 || !near(h.x, h.z, GRAB * (h.big ? 2 : 1))) return false; M.got[h.id] = id; me.c += h.big ? 10 : 1; return true; }
     }
     if (k === 'rainier') {
       if (d.op === 'zap' && M.phase === 'run') {
@@ -75,7 +97,8 @@ export class Missions {
   over(k) { this.m[k] = null; if (k === 'wsu') this.m.wall = (this.m.wall + 1 + Math.floor(Math.random() * (WALLS.length - 1))) % WALLS.length; }
   /** Lets time pass. Returns true when everyone should hear about it. */
   tick(now) {
-    let ch = false; const R = this.m.rainier, B = this.m.gubby, W = this.m.wsu; if (W) { const r = this.wsu.tick(W, now); if (r === 'over') this.over('wsu'); if (r) ch = true; }
+    let ch = false; const R = this.m.rainier, B = this.m.gubby, C = this.m.costco, W = this.m.wsu; if (W) { const r = this.wsu.tick(W, now); if (r === 'over') this.over('wsu'); if (r) ch = true; }
+    if (C) { if (C.phase === 'intro' && now >= C.runAt) { C.phase = 'run'; ch = true; } if (C.phase === 'run') { const t = now - C.runAt; for (const h of this.dogs) if (!C.got[h.id] && h.th && t >= h.at + FALL_MS + h.steal) { C.got[h.id] = '#' + THIEVES[h.th - 1]; C.lost++; ch = true; } if (t >= RUN_MS) { for (const h of this.dogs) if (!C.got[h.id]) { C.got[h.id] = '#giant'; C.lost++; } C.phase = 'win'; C.at = now; ch = true; } } else if (C.phase === 'win' && now - C.at > CC_OUTRO_MS + 4000) { this.m.costco = null; ch = true; } }
     if (B && B.phase === 'win' && now - B.at > OUTRO_MS + 4000) { this.m.gubby = null; ch = true; }
     if (R) {
       if (R.phase === 'intro' && now >= R.runAt) { R.phase = 'run'; ch = true; }
