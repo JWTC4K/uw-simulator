@@ -20,9 +20,10 @@ Everything in the game and how to play it. New here? Read [Your first ten minute
 14. [People and animals worth meeting](#people-and-animals-worth-meeting)
 15. [Throwing things and campus security](#throwing-things-and-campus-security)
 16. [Pets](#pets)
-17. [The shop](#the-shop)
-18. [Events](#events)
-19. [Settings and troubleshooting](#settings-and-troubleshooting)
+17. [Inside Suzzallo Library](#inside-suzzallo-library)
+18. [The shop](#the-shop)
+19. [Events](#events)
+20. [Settings and troubleshooting](#settings-and-troubleshooting)
 
 ![The title screen](images/title.webp)
 
@@ -374,6 +375,17 @@ Pets 'R' Ours is on The Ave. A pet follows you, everyone can see it, and it lear
 | Regret, a goose | $90 | honk on command, chase someone, stare into your soul |
 
 Dawgmart also sells a crow ($150, level 3) and a corgi ($600, level 6).
+
+## Inside Suzzallo Library
+
+Walk up the steps from Red Square and through any of the three portals. The doors open by themselves.
+
+- **First floor:** the lobby with the information desk, room 101 with the espresso bar to one side, room 102 to the other, and the reference desk farther back.
+- **Grand Staircase:** both curved flights lead to the third floor. The great book of Bhutan photographs lies open at the top.
+- **Reading Room:** through the doors on the west side of the landing.
+- **The stacks:** second, third and fourth floor, and government papers and maps on the ground floor. Use the elevators past the reference desk or the stairs beside them.
+
+Walk up to an empty chair to sit down. Coffee costs $3 to $6.
 
 ## The shop
 
