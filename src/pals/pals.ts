@@ -135,7 +135,7 @@ export class Pals {
   // ---------------- every frame
   update(dt: number) {
     if (G.input.consume('pals')) void this.call(); for (const b of this.bits) if (b.t < b.T) { b.t += dt; const k = clamp(b.t / b.T, 0, 1); b.s.visible = b.t > 0 && k < 1; b.s.position.addScaledVector(b.v, dt); if (b.s.material.map === this.tex.soft) b.v.multiplyScalar(Math.exp(-3 * dt)); b.s.scale.setScalar(b.r * (b.s.material.map === this.tex.heart ? Math.min(1, k * 6) : .5 + k)); b.s.material.opacity = b.o * (1 - k * k); }
-    const d = this.dog, b = this.bob; if (!d || !b) return; this.danceT = Math.max(0, this.danceT - dt); if (G.royale.on || G.titan?.air || G.mission?.air) { if (this.on) this.release(); this.show(false); this.fresh = true; return; }
+    const d = this.dog, b = this.bob; if (!d || !b) return; this.danceT = Math.max(0, this.danceT - dt); if (G.royale.on || G.titan?.air || G.mission?.air || G.mission?.away) { if (this.on) this.release(); this.show(false); this.fresh = true; return; }
     if (this.on && G.ss.flying) { this.say(L.LEFT); this.release(); } if (!this.on) { this.ghost(dt, d, b); return; } this.seen = true;
     const hide = G.mog.on || G.chess.rage.on; if (hide !== this.hidden) { this.hidden = hide; d.root.visible = !hide; b.visible = !hide; if (hide) this.quit(); else { trail.length = 0; leaveTrail(); } } if (hide) return; if (this.stay.dog && this.stay.bob && this.near > 45) { this.release(); return; }
     if (leaveTrail()) { if (!this.stay.dog || !this.stay.bob) { this.quit(); this.stay = { dog: false, bob: false }; this.warp(); } }
