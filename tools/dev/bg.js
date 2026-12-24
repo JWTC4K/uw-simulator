@@ -1,4 +1,0 @@
-// Runs a long script without holding the tool: bg(async () => ...) writes "BGDONE <result>" into the page when finished.
-window.bg = f => { let d = document.getElementById('__bg'); if (!d) { d = document.createElement('div'); d.id = '__bg'; d.style.cssText = 'position:fixed;left:0;bottom:0;z-index:1e6;font:11px monospace;background:#fff;color:#000;max-width:60vw'; document.body.append(d); } d.textContent = 'BG…'; f().then(r => d.textContent = 'BGDONE ' + JSON.stringify(r), e => d.textContent = 'BGDONE ERR ' + e.stack?.slice(0, 600)); return 'started'; };
-// Collects pictures from several shots() calls into one sheet.
-window.kp = []; window.keep = () => kp.push(...document.getElementById('__v').children); window.sheet2 = (cols = 2) => { let v = document.getElementById('__v'); v.style.gridTemplateColumns = `repeat(${cols},1fr)`; v.replaceChildren(...kp); kp = []; };

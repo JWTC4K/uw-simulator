@@ -1,8 +1,0 @@
-<!doctype html><base href="/"><title>model viewer</title><style>body{margin:0;background:#889}</style><script type="module">
-// Looks at baked models from four sides: /tools/dev/model.html?m=jet,hawk
-import * as THREE from 'three'; import { loadBaked } from '/src/core/assets.ts';
-const L = new URLSearchParams(location.search).get('m').split(','), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); document.body.append(r.domElement); r.setScissorTest(true); r.autoClear = false;
-const W = innerWidth / 4, H = innerHeight / L.length; for (const [j, n] of L.entries()) { const b = await loadBaked(n), s = new THREE.Scene(); s.background = new THREE.Color('#9ab'); s.add(new THREE.HemisphereLight('#fff', '#667', 2)); const d = new THREE.DirectionalLight('#fff', 3); d.position.set(3, 6, 4); s.add(d, new THREE.Mesh(b.g, b.m)); const bb = new THREE.Box3().setFromBufferAttribute(b.g.attributes.position), c = bb.getCenter(new THREE.Vector3()), R = bb.getSize(new THREE.Vector3()).length() * .95; console.log(n, JSON.stringify(bb));
-  for (const [i, v] of [[1, .4, 1], [1, 0.05, 0], [0, 1, .01], [0, .1, 1]].entries()) { const cam = new THREE.PerspectiveCamera(40, W / H, .1, 500); cam.position.copy(c).addScaledVector(new THREE.Vector3(...v).normalize(), R); cam.lookAt(c); r.setViewport(i * W, innerHeight - (j + 1) * H, W, H); r.setScissor(i * W, innerHeight - (j + 1) * H, W, H); r.render(s, cam); } }
-document.title = 'ready';
-</script>
