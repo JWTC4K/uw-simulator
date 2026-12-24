@@ -2,10 +2,10 @@
 // The team walks a real trail. Five places on it start a moment that everybody on the team sees, and at one of them the whole team has to pull the professor back up.
 /** The club's table on Red Square. */
 export const BOOTH = { x: -268.5, z: 238.5 };
-/** Points on Trail #700 in the game frame, from public/data/pilchuck.json (tools/fetch_pilchuck.py): the register, the old trees, the lunch log, the slab, the first view of Rainier and the fire lookout. */
+/** Points on Trail #700 in the game frame, from public/data/pilchuck.json (tools/fetch_pilchuck.py), as far along the trail with its corners cut as STOPS in src/mission/pilchuck/peak.ts says: the register, the old trees, the lunch log, the slab, the first view of Rainier and the fire lookout. */
 export const GOALS = [
-  { n: 'sign', x: 36154.2, z: -46258 }, { n: 'trees', x: 35999.2, z: -45575.4 }, { n: 'jay', x: 36783.2, z: -45440 },
-  { n: 'ledge', x: 36924.3, z: -45316.3 }, { n: 'view', x: 37143.2, z: -44908.7 }, { n: 'top', x: 37438.5, z: -44921.7 },
+  { n: 'sign', x: 36154.2, z: -46258 }, { n: 'trees', x: 35996.2, z: -45556.5 }, { n: 'jay', x: 36821.7, z: -45453.2 },
+  { n: 'ledge', x: 36946.4, z: -45273.4 }, { n: 'view', x: 37249.6, z: -44883.2 }, { n: 'top', x: 37438.5, z: -44921.7 },
 ];
 export const HIKE_IN_MS = 47000, TOP_MS = 58000, STAY_MS = 180000;
 /** How long each moment lasts once it starts. The one at the slab has two parts: the fall, until he is up again, and what they say after. */

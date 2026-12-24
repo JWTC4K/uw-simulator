@@ -22,7 +22,7 @@ function onLine(L: [number, number][], x: number, z: number, from = 0, to = L.le
 function inPoly(P: [number, number][], x: number, z: number) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, az] = P[i], [bx, bz] = P[j]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) c = !c; } return c; }
 const sums = (L: [number, number][]) => { const S = [0]; for (let i = 1; i < L.length; i++) S.push(S[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1])); return S; };
 /** Cuts the corners of a surveyed line, so that it bends the way feet do. */
-function soften(L: [number, number][], n: number) { for (let k = 0; k < n; k++) { const o: [number, number][] = [L[0]]; for (let i = 0; i < L.length - 1; i++) { const [a, b] = [L[i], L[i + 1]]; o.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } o.push(L.at(-1)!); L = o; } return L; }
+export function soften(L: [number, number][], n: number) { for (let k = 0; k < n; k++) { const o: [number, number][] = [L[0]]; for (let i = 0; i < L.length - 1; i++) { const [a, b] = [L[i], L[i + 1]]; o.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } o.push(L.at(-1)!); L = o; } return L; }
 
 export class Peak {
   d!: Data; private H!: Float32Array; root = new THREE.Group(); on = false; /** Everything is made and placed. */ built = false; private ready?: Promise<void>;
