@@ -1,8 +1,9 @@
 // Side missions that a whole campus can play together: Gubby's 20 cups of water, Mount Rainier erupting,
-// the Costco Club hot dog drop, and getting Husk back from WSU (rules in wsu.js).
+// the Costco Club hot dog drop, getting Husk back from WSU (rules in wsu.js) and the Peaks and Professors hike (rules in pilchuck.js).
 // One player starts a mission, everyone else may join at any time, and this class keeps the score. Playing alone uses this class too.
 import { WALLS, Wsu } from './wsu.js';
-export const KINDS = ['gubby', 'rainier', 'costco', 'wsu'], MAX_TEAM = 30;
+import { BOOTH, Hike } from './pilchuck.js';
+export const KINDS = ['gubby', 'rainier', 'costco', 'wsu', 'pilchuck'], MAX_TEAM = 30;
 
 // ---------------- Gubby
 export const GUBBY = { x: -124.8, z: 359.6 }, CUPS = 20, TRAY = 4, DRY_MS = 25000, REACH = 6;
@@ -48,19 +49,20 @@ export const RUN_MS = 72000 + 2600 + 14000;
 const fine = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 60000;
 /** Scenes can be skipped once more than half of the team asked for it. */
 export const votes = n => Math.floor(n / 2) + 1;
-export const SCENE = { gubby: ['win'], rainier: ['intro', 'win'], costco: ['intro'], wsu: ['abduct', 'brief', 'win'] };
+export const SCENE = { gubby: ['win'], rainier: ['intro', 'win'], costco: ['intro'], wsu: ['abduct', 'brief', 'win'], pilchuck: ['intro', 'moment', 'win'] };
 export class Missions {
-  constructor() { this.m = { gubby: null, rainier: null, costco: null, wsu: null, wall: Math.floor(Math.random() * WALLS.length) }; this.wsu = new Wsu(tough); this.plan = null; this.dogs = null; this.dirty = false; this.sentAt = 0; }
+  constructor() { this.m = { gubby: null, rainier: null, costco: null, wsu: null, pilchuck: null, wall: Math.floor(Math.random() * WALLS.length) }; this.wsu = new Wsu(tough); this.hike = new Hike(tough); this.plan = null; this.dogs = null; this.dirty = false; this.sentAt = 0; }
   has(id) { return KINDS.find(k => this.m[k]?.team.some(p => p.id === id)) ?? null; }
   /** One message from a player. Returns true when something changed, false when it was refused. */
   op(id, name, d, pos, now) {
     const k = d.k, M = this.m[k]; if (!KINDS.includes(k)) return false; const me = M?.team.find(p => p.id === id), near = (x, z, r) => !!pos && Math.hypot(pos[0] - x, pos[2] - z) <= r;
     if (d.op === 'start') {
-      if (this.has(id) || M && M.phase !== 'win' && M.phase !== 'lose') return false; const at = k === 'gubby' ? GUBBY : k === 'costco' ? STALL : k === 'wsu' ? WALLS[this.m.wall] : SCOPE; if (!d.again && !near(at.x, at.z, 14)) return false;
+      if (this.has(id) || M && M.phase !== 'win' && M.phase !== 'lose') return false; const at = k === 'gubby' ? GUBBY : k === 'costco' ? STALL : k === 'wsu' ? WALLS[this.m.wall] : k === 'pilchuck' ? BOOTH : SCOPE; if (!d.again && !near(at.x, at.z, 14)) return false;
       const b = { k, by: name, seed: (Math.random() * 2 ** 31) | 0, team: [{ id, name, c: 0 }], at: now, no: (M?.no ?? 0) + 1 };
       if (k === 'gubby') this.m[k] = { ...b, phase: 'run', cups: 0, wells: WELLS.map(() => [TRAY, 0]) };
       else if (k === 'costco') { this.m[k] = { ...b, phase: 'intro', runAt: now + CC_INTRO_MS, got: {}, lost: 0 }; this.dogs = hotdogs(b.seed); }
       else if (k === 'wsu') { this.m.wsu = Wsu.fresh(b, now); this.wsu.join(this.m.wsu.team[0]); }
+      else if (k === 'pilchuck') this.m.pilchuck = Hike.fresh(b, now);
       else { this.m[k] = { ...b, phase: 'intro', runAt: now + INTRO_MS, hp: TARGETS.map(() => LIVES), gone: {}, left: {} }; this.plan = rocks(b.seed); this.beam = new Map(); }
       return true;
     }
@@ -69,6 +71,7 @@ export class Missions {
     if (!me) return false; if (d.op === 'leave') return this.drop(id, now);
     if (d.op === 'skip') { if (me.skip || !SCENE[k].includes(M.phase)) return false; me.skip = true; this.skip(k, now); return true; }
     if (k === 'wsu') { const r = this.wsu.op(M, me, d, pos, now); if (r === 'soon') { this.dirty = true; return false; } return r; }
+    if (k === 'pilchuck') { const r = this.hike.op(M, me, d, pos, now); if (r === 'soon') { this.dirty = true; return false; } return r; }
     if (k === 'gubby' && M.phase === 'run') {
       if (d.op === 'fill') { const w = WELLS[d.i], s = M.wells[d.i]; if (!w || !near(w.x, w.z, REACH) || me.c >= TRAY) return false; if (!s[0] && now >= s[1]) s[0] = TRAY; if (!s[0]) return false; me.c++; if (--s[0] === 0) s[1] = now + DRY_MS; return true; }
       if (d.op === 'spill') { const n = Math.max(1, Math.min(TRAY, d.n | 0)); if (!me.c) return false; me.c = Math.max(0, me.c - n); return true; }
@@ -92,12 +95,12 @@ export class Missions {
   /** Ends the scene of a mission when enough of the team voted for it. */
   skip(k, now) {
     const M = this.m[k]; if (!M || !SCENE[k].includes(M.phase) || M.team.filter(p => p.skip).length < votes(M.team.length)) return; for (const p of M.team) delete p.skip;
-    if (M.phase === 'win') this.over(k); else if (k === 'wsu') this.wsu.go(M, M.phase === 'abduct' ? 'brief' : 'drop', now); else { M.runAt = now; M.phase = 'run'; }
+    if (k === 'pilchuck') this.hike.skip(M, now); else if (M.phase === 'win') this.over(k); else if (k === 'wsu') this.wsu.go(M, M.phase === 'abduct' ? 'brief' : 'drop', now); else { M.runAt = now; M.phase = 'run'; }
   }
   over(k) { this.m[k] = null; if (k === 'wsu') this.m.wall = (this.m.wall + 1 + Math.floor(Math.random() * (WALLS.length - 1))) % WALLS.length; }
   /** Lets time pass. Returns true when everyone should hear about it. */
   tick(now) {
-    let ch = false; const R = this.m.rainier, B = this.m.gubby, C = this.m.costco, W = this.m.wsu; if (W) { const r = this.wsu.tick(W, now); if (r === 'over') this.over('wsu'); if (r) ch = true; }
+    let ch = false; const R = this.m.rainier, B = this.m.gubby, C = this.m.costco, W = this.m.wsu, H = this.m.pilchuck; if (H) { const r = this.hike.tick(H, now); if (r === 'over') this.over('pilchuck'); if (r === 'soon') this.dirty = true; else if (r) ch = true; } if (W) { const r = this.wsu.tick(W, now); if (r === 'over') this.over('wsu'); if (r) ch = true; }
     if (C) { if (C.phase === 'intro' && now >= C.runAt) { C.phase = 'run'; ch = true; } if (C.phase === 'run') { const t = now - C.runAt; for (const h of this.dogs) if (!C.got[h.id] && h.th && t >= h.at + FALL_MS + h.steal) { C.got[h.id] = '#' + THIEVES[h.th - 1]; C.lost++; ch = true; } if (t >= RUN_MS) { for (const h of this.dogs) if (!C.got[h.id]) { C.got[h.id] = '#giant'; C.lost++; } C.phase = 'win'; C.at = now; ch = true; } } else if (C.phase === 'win' && now - C.at > CC_OUTRO_MS + 4000) { this.m.costco = null; ch = true; } }
     if (B && B.phase === 'win' && now - B.at > OUTRO_MS + 4000) { this.m.gubby = null; ch = true; }
     if (R) {
@@ -110,7 +113,7 @@ export class Missions {
     if (this.dirty && now - this.sentAt > 250) ch = true; if (ch) { this.dirty = false; this.sentAt = now; } return ch;
   }
   /** Someone leaves a mission. The last one out ends it. */
-  drop(id, now) { let ch = false; for (const k of KINDS) { const M = this.m[k], i = M ? M.team.findIndex(p => p.id === id) : -1; if (i < 0) continue; const [me] = M.team.splice(i, 1); ch = true; if (k === 'wsu') this.wsu.left(M, me, now); if (!M.team.length && (M.phase !== 'win' || k === 'wsu')) this.over(k); else if (M.team.length) this.skip(k, now); } return ch; }
+  drop(id, now) { let ch = false; for (const k of KINDS) { const M = this.m[k], i = M ? M.team.findIndex(p => p.id === id) : -1; if (i < 0) continue; const [me] = M.team.splice(i, 1); ch = true; if (k === 'wsu') this.wsu.left(M, me, now); if (!M.team.length && (M.phase !== 'win' || k === 'wsu' || k === 'pilchuck')) this.over(k); else if (M.team.length) this.skip(k, now); } return ch; }
   state() { return this.m; }
 }
 export const cleanMission = d => ({ k: d.k, op: d.op, i: fine(d.i) ? d.i | 0 : -1, n: fine(d.n) ? d.n : 1, r: fine(d.r) ? d.r | 0 : -1, ms: fine(d.ms) ? d.ms : 0, again: d.again === true });

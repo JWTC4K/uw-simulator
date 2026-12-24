@@ -31,8 +31,11 @@ export class Terrain {
   constructor(public m: WorldMeta, public d: Uint16Array, public o: Uint16Array, public far: Relief) { }
   /** Set while Pullman is there. It replaces the mountains that really stand at that spot. */
   site?: SiteGrids;
+  /** A place loaded on top of the survey, such as Mount Pilchuck: its own heights wherever it answers. */
+  zone: ((x: number, z: number) => number | undefined) | null = null;
   private away(s: SiteGrids, x: number, z: number) { const g = s.hills, f = s.fine, y = this.grid(g, s.g, x, z), e = Math.min(x - f.x0, f.x0 + f.w * f.cell - x, z - f.z0, f.z0 + f.h * f.cell - z); if (e <= 0) return y; const k = Math.min(1, e / 60); return y * (1 - k) + this.grid(f, s.f, x, z) * k; }
   at(x: number, z: number): number {
+    if (this.zone) { const y = this.zone(x, z); if (y !== undefined) return y; }
     const s = this.site; if (s && x > s.hills.x0 && z > s.hills.z0 && x < s.hills.x0 + s.hills.w * s.hills.cell && z < s.hills.z0 + s.hills.h * s.hills.cell) return this.away(s, x, z);
     const m = this.m, e = Math.min(x - m.x0, m.x0 + m.w * m.cell - x, z - m.z0, m.z0 + m.h * m.cell - z); if (e > 18) return this.grid(m, this.d, x, z);
     const o = m.outer, q = Math.min(x - o.x0, o.x0 + o.w * o.cell - x, z - o.z0, o.z0 + o.h * o.cell - z); if (q <= 0) return this.wild(x, z);

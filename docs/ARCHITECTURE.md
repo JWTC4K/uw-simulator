@@ -31,7 +31,7 @@ Online, the server runs them and sends out the state. When you play alone, your 
 | `vehicles/` | Skateboard, scooters, bikes, cars, buses, traffic |
 | `npc/` | Students, geese, hair, emotes, pets |
 | `game/` | Money, jobs, kitchens, football, races, barbershop, shop, security |
-| `mission/` | Rainier Erupts, Gubby's 20 Cups, Bring Back Husk and the errands |
+| `mission/` | Rainier Erupts, Gubby's 20 Cups, Peaks and Professors, Bring Back Husk and the errands |
 | `titan/` | The Tumbling |
 | `chess/`, `mog/` | Chess and mog battles |
 | `hero/`, `pals/`, `undead/` | Siddarth; Husk and Bob; Jimmy |

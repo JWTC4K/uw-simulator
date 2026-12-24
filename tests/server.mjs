@@ -9,6 +9,7 @@ import { cleanChat, cleanLook, cleanName, STATE } from '../server/validate.js';
 import { GUBBY, SCOPE, WELLS, rockAt, STALL, FALL_MS, RUN_MS, hotdogs } from '../server/mission.js';
 import { RULES } from '../server/move.js';
 import { ground } from '../server/ground.js';
+import { BOOTH, GOALS, MOMENT_MS, PULL_GAP_MS, REACH_MS } from '../server/pilchuck.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms)), ask = (s, ev, d) => new Promise((ok, no) => s.timeout(3000).emit(ev, d, (e, r) => e ? no(e) : ok(r))), next = (s, ev) => new Promise((ok, no) => { const t = setTimeout(() => no(new Error('no ' + ev)), 3000); s.once(ev, d => { clearTimeout(t); ok(d); }); });
 const look = { shape: 'm0', outfit: 1, hair: 0, skin: 1 }; let pass = 0;
@@ -182,5 +183,16 @@ await test('hashed scripts stay cached forever, whichever compression is sent', 
     assert.equal(cached.status, 304, enc);
     assert.equal(cached.headers.get('vary'), 'Accept-Encoding', enc);
   }
+});
+await test('Pilchuck: a team meets every moment on the trail in order, and only hands that hold on pull the professor up', { moveCheck: false }, async ({ join, S }) => {
+  const a = await join({ name: 'Ann' }), b = await join({ name: 'Ben' }), at = async (q, p, off = 0) => { q.s.emit('m', state(p.x + off, 1200, p.z)); await wait(60); }, op = (q, o) => ask(q.s, 'mis', { k: 'pilchuck', ...o }); let m = null; b.s.on('mis', q => { m = q.pilchuck; });
+  assert.equal((await op(a, { op: 'start' })).ok, false, 'start at the booth'); await at(a, BOOTH); assert.ok((await op(a, { op: 'start' })).ok); assert.ok((await op(b, { op: 'join' })).ok); const M = [...S.lobby.all.values()][0].mis.m.pilchuck;
+  await op(a, { op: 'skip' }); await wait(60); assert.equal(m.phase, 'intro', 'one of two is not enough'); await op(b, { op: 'skip' }); await wait(60); assert.equal(m.phase, 'hike');
+  assert.equal((await op(a, { op: 'reach', i: 1 })).ok, false, 'nobody has signed the register'); assert.equal((await op(a, { op: 'sign' })).ok, false, 'too far from the register'); await at(a, GOALS[0]); assert.ok((await op(a, { op: 'sign' })).ok); await wait(60); assert.equal(m.step, 1); assert.equal(m.signed[0][1], 'Ann');
+  await at(b, GOALS[2]); assert.equal((await op(b, { op: 'reach', i: 2 })).ok, false, 'no walking past the old trees');
+  for (const i of [1, 2]) { await at(b, GOALS[i], 90); assert.equal((await op(b, { op: 'reach', i })).ok, false, 'not there yet'); await at(b, GOALS[i]); assert.ok((await op(b, { op: 'reach', i })).ok); await wait(60); assert.equal(m.phase, 'moment'); assert.equal((await op(b, { op: 'reach', i: i + 1 })).ok, false, 'the moment is still playing'); M.beatAt -= MOMENT_MS[GOALS[i].n]; await wait(700); assert.equal(m.phase, 'hike'); assert.equal(m.step, i + 1); }
+  await at(a, GOALS[3]); assert.ok((await op(a, { op: 'reach', i: 3 })).ok); await wait(60); assert.equal(m.phase, 'catch'); assert.equal((await op(a, { op: 'grab' })).ok, false, 'he has not slipped yet'); M.beatAt -= REACH_MS; assert.equal((await op(a, { op: 'pull' })).ok, false, 'pulling takes a hand on him'); assert.ok((await op(a, { op: 'grab' })).ok); assert.ok((await op(b, { op: 'grab' })).ok); assert.equal((await op(b, { op: 'grab' })).ok, false, 'one hand each');
+  await op(a, { op: 'pull' }); const one = M.pull; await op(a, { op: 'pull' }); assert.ok(M.pull <= one, 'a key held down is one pull'); for (let i = 0; i < 90 && !M.upAt; i++) { await Promise.all([op(a, { op: 'pull' }), op(b, { op: 'pull' })]); await wait(PULL_GAP_MS + 10); } assert.ok(M.upAt, 'two people pull him up'); M.upAt -= MOMENT_MS.ledge; await wait(700); assert.equal(m.phase, 'hike'); assert.equal(m.step, 4);
+  await at(a, GOALS[4]); assert.ok((await op(a, { op: 'reach', i: 4 })).ok); M.beatAt -= MOMENT_MS.view; await wait(700); await at(b, GOALS[5]); assert.ok((await op(b, { op: 'reach', i: 5 })).ok); await wait(60); assert.equal(m.phase, 'win'); assert.equal((await op(a, { op: 'start' })).ok, false, 'already on it');
 });
 console.log(`${pass} server tests passed`); process.exit(process.exitCode ?? 0);

@@ -298,6 +298,14 @@ Giants only fall to a slash at the back of the neck, at the gold ring. Build spe
 
 Look through the **Viewfinder** south of Drumheller Fountain. The mountain blows up, Siddarth lends you his powers, and you fly around burning lava rocks out of the sky with laser eyes before they hit Suzzallo, the Quad and the stadium. Five may get through. The last rock is enormous. Friends can join at any time with `Y`.
 
+### Peaks and Professors
+
+**Priya** runs a club table on Red Square with a banner over it. Kai, a student, and Prof. Lindqvist, a geologist, are arguing in front of it, and she is taking them both up Mount Pilchuck. The van drops you at the trailhead with packs, poles and jackets. Sign the register (`E`) and follow the trail: 2.7 miles and 2,300 feet of climbing through old trees, past the creek and the talus, to the fire lookout on the summit.
+
+Things happen on the way. Hold still at lunch and a jay lands on your hand too. On the granite slab the professor slips: take hold of him with `E`, then tap `E` to pull. Tired arms lose ground, so keep going; every friend who holds on makes it quicker. If nobody helps, the club gets him up in the end.
+
+The club walks just ahead and waits at the good parts. On the long quiet stretches `E` catches you up with them. Watch for pikas, marmots, mountain goats and ravens: each one goes into your field notes the first time. When you have seen enough of the view, head back to campus from the summit, or ride the van from the parking lot at any time.
+
 ### Gubby's 20 Cups
 
 **Gubby**, a short walk north of the fountain, is very thirsty. Fill cups at the fountain or at the drinking fountains beside the paths, carry up to four at a time and walk back without spilling. Friends can help. Then see what twenty cups do.

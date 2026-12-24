@@ -33,7 +33,7 @@ export class World {
   grass!: Grass; far = new Far();
   T!: Terrain; meta!: WorldMeta; mats = new Materials(); sky!: Sky; trees!: Trees; /** Falling petals and leaves, and birds. */ amb!: Ambience; chunks = new Map<string, Chunk>(); pois: Poi[] = []; reg: RegEntry[] = []; bmeta = new Map<number, BData>(); landmarks: Landmark[] = [];
   private ws: Worker[] = []; private pend = new Map<string, { near: boolean; w: number }>(); private load = [0, 0, 0]; private exists = new Set<string>(); private nid = 0; private done: GenRes[] = []; private pools: Record<string, Pool> = {}; private scatter: Pool[] = []; private signs = new Map<string, GenReq['signs']>(); private lmBody = new Map<string, RAPIER.Collider[]>();
-  private jets?: { m: THREE.Points; y: number }; view = 900; nearD = 100; parked: Pool[] = []; parkedItems = new Map<string, [number, number, number][]>(); onChunk?: (c: Chunk, near: boolean) => void; onDrop?: (k: string) => void;
+  private jets?: { m: THREE.Points; y: number }; view = 900; nearD = 100; /** True while the player is on Mount Pilchuck, an hour from campus: no streets are asked for. */ peak = false; parked: Pool[] = []; parkedItems = new Map<string, [number, number, number][]>(); onChunk?: (c: Chunk, near: boolean) => void; onDrop?: (k: string) => void;
   constructor(public scene: THREE.Scene, public r: THREE.WebGLRenderer, public phys: RAPIER.World, public R: typeof RAPIER) { }
 
   /** The shrub whose branches reach within r of a point, if any: [x, z, size]. */
@@ -117,18 +117,18 @@ export class World {
   coverage(x: number, z: number, rad: number) { let a = 0, b = 0; for (const [cx, cz] of this.meta.chunks) if (this.dist(cx, cz, x, z) < rad) { a++; if (this.chunks.has(key(cx, cz))) b++; } return a ? b / a : 1; }
   private turn = false; private last = 0; private wants: { cx: number; cz: number; near: boolean; d: number }[] = [];
   update(p: THREE.Vector3, cam: THREE.PerspectiveCamera, t: number, budget = 1) {
-    for (let i = 0; i < budget && this.done.length; i++) { const q = this.done.shift()!; if (!this.away && atSite(q.cx * CH, q.cz * CH)) this.pend.delete(key(q.cx, q.cz)); /* ordered before Pullman was put away */ else this.install(q); }
+    for (let i = 0; i < budget && this.done.length; i++) { const q = this.done.shift()!; if (this.peak || (!this.away && atSite(q.cx * CH, q.cz * CH))) this.pend.delete(key(q.cx, q.cz)); /* ordered before Pullman was put away */ else this.install(q); }
     const f = cam.getWorldDirection(new THREE.Vector3()); view.set(cam, f.y); f.y = 0; f.normalize(); const c = cam.getWorldPosition(new THREE.Vector3());
     if (t - this.last > .25 || budget > 1) {
       for (const h of this.chunks.values()) { const d = this.dist(h.cx, h.cz, c.x, c.z); if (h.arch) h.arch.renderOrder = -1000 + Math.round(d / 32); h.ground.renderOrder = 100 + Math.round(d / 32); } // near walls first and the ground after everything that stands on it, so hidden pixels are never shaded
       this.last = t; this.wants.length = 0;
-      for (const h of [...this.chunks.values()]) if (this.dist(h.cx, h.cz, p.x, p.z) > (this.exists.has(h.key) ? this.view + 120 : 520)) this.drop(h, true); const N = Math.ceil(this.view / CH), px = Math.floor(p.x / CH), pz = Math.floor(p.z / CH);
+      for (const h of [...this.chunks.values()]) if (this.dist(h.cx, h.cz, p.x, p.z) > (this.exists.has(h.key) ? this.view + 120 : this.peak ? -1 : 520)) this.drop(h, true); const N = this.peak ? -1 : Math.ceil(this.view / CH), px = Math.floor(p.x / CH), pz = Math.floor(p.z / CH);
       for (let cx = px - N; cx <= px + N; cx++) for (let cz = pz - N; cz <= pz + N; cz++) { const d = this.dist(cx, cz, p.x, p.z), k = key(cx, cz); if (d > this.view) continue; if (!this.exists.has(k) && (d > 400 || !this.wild(cx, cz))) continue; const h = this.chunks.get(k), pd = this.pend.get(k); const near = d < this.nearD || (!!h?.near && d < this.nearD + 45); if ((h && h.near === near) || pd) continue; const mx = (cx + .5) * CH - p.x, mz = (cz + .5) * CH - p.z; this.wants.push({ cx, cz, near, d: d - (near ? 400 : 0) + (mx * f.x + mz * f.z < -60 ? 200 : 0) + (h ? 150 : 0) }); }
       this.wants.sort((a, b) => a.d - b.d);
     }
     while (this.wants.length) { const w = this.wants[0]; if (!this.pend.has(key(w.cx, w.cz)) && !this.request(w.cx, w.cz, w.near)) break; this.wants.shift(); }
     this.amb.update(c, t, this.sky.night, this.sky.cur.rain, this.sky.cur.cloud);
-    this.grass.update(p, true); this.far.update(this.sky, cam, this.view, t); ((this.sky.water.material as THREE.ShaderMaterial).uniforms.view).value = this.view; if (this.turn = !this.turn) this.trees.update(c.x, c.z, f.x, f.z, this.view); else { for (const n in this.pools) this.pools[n].update(c.x, c.z, f.x, f.z); for (const s of this.scatter) s.update(c.x, c.z, f.x, f.z); } // turn about: a frame late is inside the slack of the view test
+    this.grass.update(p, !this.peak); this.far.update(this.sky, cam, this.view, t); ((this.sky.water.material as THREE.ShaderMaterial).uniforms.view).value = this.view; if (this.turn = !this.turn) this.trees.update(c.x, c.z, f.x, f.z, this.view); else { for (const n in this.pools) this.pools[n].update(c.x, c.z, f.x, f.z); for (const s of this.scatter) s.update(c.x, c.z, f.x, f.z); } // turn about: a frame late is inside the slack of the view test
     for (const l of this.landmarks) { const d = Math.hypot(l.x - p.x, l.z - p.z) - l.r; l.obj.visible = d < l.far; const on = d < 90, b = this.lmBody.get(l.name + l.x); if (on && !b) { const v = new Float32Array(l.col.v), q = new Uint32Array(l.col.i); if (q.length) this.lmBody.set(l.name + l.x, [this.phys.createCollider(this.R.ColliderDesc.trimesh(v, q).setCollisionGroups(grp(CG.BUILD, 0xffff)))]); } else if (!on && b && d > 130) { b.forEach(e => this.phys.removeCollider(e, false)); this.lmBody.delete(l.name + l.x); } }
     if (this.jets) { const u = (this.jets.m.material as THREE.ShaderMaterial).uniforms; u.t.value = t; u.l.value = 1 - this.sky.night * .8; this.jets.m.visible = Math.hypot(p.x - this.jets.m.position.x, p.z - this.jets.m.position.z) < 500; }
   }
