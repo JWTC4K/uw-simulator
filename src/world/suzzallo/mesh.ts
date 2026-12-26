@@ -1,10 +1,10 @@
-/** Mesh builder for the library interior. Everything is made of swept mouldings, turned shafts, pierced plates and chamfered boards; one vertex format feeds one shader (shade.ts) and the light bake (tools/bake_suzzallo.mjs). */
+/** Mesh builder for the library interior. Everything is made of swept mouldings, turned shafts, pierced plates and chamfered boards; one vertex format feeds one shader (shade.ts) and the light bake (tools/bake_library.mjs). */
 import { Matrix4, ShapeUtils, Vector2, Vector3 } from 'three';
 
 export type V3 = [number, number, number];
 export type P2 = [number, number];
 /** Texture layers drawn in paint.ts, in order. */
-export const TEX = ['ashlar', 'stone', 'plaster', 'oak', 'flag', 'travertine', 'carpet', 'vinyl', 'coffer', 'web', 'books', 'frieze', 'metal', 'lantern', 'tile', 'sign', 'art', 'stud', 'globe', 'wave'] as const;
+export const TEX = ['ashlar', 'stone', 'plaster', 'oak', 'flag', 'travertine', 'carpet', 'vinyl', 'coffer', 'web', 'books', 'frieze', 'metal', 'lantern', 'tile', 'sign', 'art', 'stud', 'globe', 'wave', 'plank', 'perf', 'brick', 'slat', 'maple', 'rubber', 'mosaic', 'rock', 'net'] as const;
 export type Tex = typeof TEX[number];
 /** What a surface gives off: nothing, daylight through glass, or lamp light. */
 export const DAY = 1, LAMP = 2, GLOW = 3;

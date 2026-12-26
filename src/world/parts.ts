@@ -162,6 +162,13 @@ export function tower(g: Geo, col: Col | null, E: Edge, s0: number, w: number, f
   }
   g.set(P('gravelroof'), [120, 124, 120]); g.flat(q.flatMap(v => [v[0], v[2]]), undefined, hi - .15); col?.flat(q.flatMap(v => [v[0], v[2]]), undefined, hi - .15);
 }
+/** An eight-sided spire of copper plates in herringbone courses with a cross, for a square tower w metres wide. */
+export function steeple(g: Geo, E: Edge, s: number, w: number, y: number, h: number, near: boolean) {
+  const c = E.p(s, .35 - w / 2, 0), N = 8, R = w * .47, rows = near ? 14 : 3, at = (k: number, r: number, v: number): V3 => { const t = (k + .5) / N * Math.PI * 2; return [c[0] + Math.cos(t) * r, v, c[2] + Math.sin(t) * r]; };
+  for (let j = 0; j < rows; j++) { const a = j / rows, b = (j + 1) / rows, ra = R * (1 - a) + .05, rb = R * (1 - b) + .05, lip = near ? .035 : 0; for (let k = 0; k < N; k++) { const t = (k + 1) / N * Math.PI * 2, v = ((j * 5 + k * 3) % 7 - 3) * 2.2; g.set(P('metal'), [112 + v, 150 + v, 134 + v]); face(g, at(k, ra + lip, y + a * h), at(k + 1, ra + lip, y + a * h), at(k + 1, rb, y + b * h), at(k, rb, y + b * h), [Math.cos(t), R / h, Math.sin(t)]); } }
+  g.set(P('metal'), [126, 164, 146]); if (near) for (let k = 0; k < N; k++) g.beam(at(k, R + .05, y), at(k, .07, y + h), .09);
+  const T = y + h; g.beam([c[0], T - .2, c[2]], [c[0], T + 2.3, c[2]], .13); g.beam([c[0] - E.ux * .7, T + 1.5, c[2] - E.uz * .7], [c[0] + E.ux * .7, T + 1.5, c[2] + E.uz * .7], .13);
+}
 /** A folded parapet: thin plates in peaks and valleys that stand out over the wall. */
 export function folds(g: Geo, E: Edge, y: number, step: number, h: number, d: number, c: V3) {
   const n = Math.max(1, Math.round(E.L / step)), w = E.L / n; g.set(P('concrete'), c); for (let k = 0; k < n; k++) { const a = k * w, m = a + w / 2, b = a + w, A0 = E.p(a, .1, y - h * .5), A1 = E.p(a, d, y + h), M0 = E.p(m, .1, y), M1 = E.p(m, d * .5, y + h * .45), B0 = E.p(b, .1, y - h * .5), B1 = E.p(b, d, y + h); face(g, A0, M0, M1, A1, E.d(.4, 1, -.3)); face(g, M0, B0, B1, M1, E.d(-.4, 1, -.3)); const Ab = E.p(a, -.3, y + h), Mb = E.p(m, -.3, y + h * .45), Bb = E.p(b, -.3, y + h); face(g, A1, M1, Mb, Ab, [0, 1, 0]); face(g, M1, B1, Bb, Mb, [0, 1, 0]); face(g, Ab, Mb, E.p(m, -.3, y - .1), E.p(a, -.3, y - .1), E.d(0, -1, 0)); face(g, Mb, Bb, E.p(b, -.3, y - .1), E.p(m, -.3, y - .1), E.d(0, -1, 0)); }

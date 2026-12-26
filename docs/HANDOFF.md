@@ -1,10 +1,30 @@
-# Handoff (2026-12-22)
+# Handoff (2026-12-23)
+
+# Earlier handoff (2026-12-22)
+
+## Mount Pilchuck and Peaks and Professors
+
+The code is in `src/mission/pilchuck/`: `hike.ts` is the mission, `peak.ts` the ground and the trail, `forest.ts` where trees and plants stand, `firs.ts` and `growth.ts` what they look like, `air.ts` fog and light shafts, `sea.ts` the clouds that fill the valleys (ray-marched a tile at a time into a map around the viewer, with their distance, so ridges and trees in front hide them), `ring.ts` the country around and the volcanoes, `camp.ts` everything built along the trail, `lookout.ts` the cabin, `gear.ts` clothes, packs and hats, `moves.ts` walking with poles, climbing and hands that reach real things, `grip.ts` how elbows, knees, wrists and fingers bend and how a hand closes round a pole, a rung or a wrist, `fauna.ts` the animals and `rescue.ts` the slip and the catch. The rules are in `server/pilchuck.js`.
+
+The zone is a place of its own, about 37 km east of campus in the same coordinates. It loads when the mission starts and the campus is not drawn while the player is there. The trail, road and lookout are from OpenStreetMap, the ground from USGS elevation and imagery: `tools/fetch_pilchuck.py`, `tools/fetch_pilchuck_ring.py` and `tools/fetch_pilchuck_peaks.py`. `STOPS` in `peak.ts` (metres along the trail) and `GOALS` in `server/pilchuck.js` name the same places; change both.
+
+Not true to life on purpose: Rainier, Baker and Glacier Peak are drawn larger than they are (`Ring.LENS`), because a game camera is much wider than an eye looking at a mountain. The day is short: morning fog at the trailhead, sunset at the top. The slab where the professor slips stands beside the real talus but is invented, and so are the people.
+
+`tools/dev/pkgo.js` puts a `?debug` page on the mountain, `tools/dev/pkm.js` plays the real mission by the clock and saves pictures, and `trail()` measures frame cost along the trail. On integrated graphics at 1920x1080, medium: 31 to 37 ms a frame at full resolution and 21 to 25 ms at the resolution the game picks by itself, against 25 to 26 ms on Red Square and the Quad.
+
+## Odegaard Library, inside, and its mission
+
+The code is in `src/world/odegaard/`: `plan.ts` holds the measurements, `build.ts`, `rooms.ts` and `atrium.ts` the rooms, `props.ts` the furniture, `throng.ts` the students and `ode.ts` what happens while playing. `src/world/indoor.ts` is the part shared with Suzzallo: loading, light, doors, collision and elevators. The campus is not drawn while the player is inside.
+
+Taken from public sources: the level map of the library, the classroom drawings and photographs. The first floor follows a measured plan. The second and third floor were read off the library's own map drawing, so walls there can be off by a metre or two. Storey heights are estimated from photographs. The third floor is really closed for new carpet until summer 2027; here it is open. Staff offices are closed doors.
+
+The mission (kind `ode`) has its rules in `server/ode.js` and everything that is seen and heard in `src/mission/ode.ts`. `LEADS`, `SEAT` and `WAY` are points in the building; `tests/ode.test.ts` fails when furniture or stairs move away from them. `tools/dev/odeplay.js` plays the whole mission alone in a `?debug` page.
 
 ## Suzzallo Library, inside
 
 The code is in `src/world/suzzallo/`: `plan.ts` holds the measurements, `hall.ts`, `reading.ts`, `west.ts` and `wing.ts` the rooms, `props.ts` and `books.ts` the furniture, `paint.ts` the textures, `shade.ts` the material and `suz.ts` everything that happens while playing. All geometry and textures are made by this code when the player comes within 190 m.
 
-**After any change to the rooms, the lamps or a surface colour, run `node tools/bake_suzzallo.mjs 192`** (about 45 seconds). It writes `public/assets/suzzallo/light.bin`. If the plan and that file do not match, the library stays shut and the console says why.
+**After any change to the rooms, the lamps or a surface colour, run `node tools/bake_library.mjs suzzallo 192` and `node tools/bake_library.mjs odegaard 192`** (about 45 and 15 seconds). They write `light.bin` in `public/assets/suzzallo/` and `public/assets/odegaard/`. If the plan and that file do not match, the library stays shut and the console says why.
 
 Taken from public sources: the layout of the floors (the university's floor plans), the size of the Reading Room (65 by 52 by 250 feet), and the materials and furniture (photographs). Photographs were looked at for comparison only and none is in the game.
 
@@ -227,7 +247,15 @@ Not checked: another player's board on a second screen; a bail in the browser; h
 # Map pass 1, 2026-12-17
 
 East side and University Village, see `docs/MAP_CHECKLIST.md` for the list by area and `docs/map/` for before and after pictures. New facade style `sport` (`src/world/spec.ts`); `levels()` in `src/world/types.ts` keeps sports halls to one storey and lets shops have storeys up to 7.5 m before adding another. Building looks are set in `tools/looks.json` (by name, or `#id` for unnamed buildings) and written into the chunk files with `python tools/apply_looks.py`.
-Not done: the rest of campus building by building (the checklist lists 121 named buildings still on automatic style), curved roofs, U Village landscaping.
+Not done: the rest of campus building by building (the checklist lists 121 named buildings still on automatic style), curved roofs.
+
+# University Village, 2026-12-24
+
+Rebuilt completely in `src/world/uv/`. Start with `docs/uvillage/RESEARCH.md`: sources, tenants, guesses, files and checks. The old generated shops are skipped by id (`src/world/uv/ids.ts`). After changing a sign, run `python tools/make_letters.py`.
+
+# University District, 2026-12-24
+
+Rebuilt in `src/world/ud/`. Start with `docs/udistrict/RESEARCH.md`: area, sources, names, what is judgement, files and checks. An entry in `facades.ts` wins over the `looks.ts` table. A wall with shop fronts gets no automatic door (`fronted` in `shops.ts`). After changing a sign, run `python tools/make_letters.py`.
 
 # Money and levels, 2026-12-17
 

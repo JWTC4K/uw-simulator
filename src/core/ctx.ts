@@ -43,9 +43,13 @@ import type { Gear } from '../game/gear';
 import type { Extras } from '../game/extras';
 import type { Rags } from '../ragdoll/ragdoll';
 import type { Suz } from '../world/suzzallo/suz';
+import type { Ode } from '../world/odegaard/ode';
+import type { MccartyHall } from '../world/mccarty/mccarty';
 import type { SaveState, Settings } from './state';
-export interface Ctx { suz: Suz; foot: Foot; kart: Kart; pizza: PizzaRun; barber: Barber; kitchen: Kitchen; scene: THREE.Scene; cam: THREE.PerspectiveCamera; r: THREE.WebGLRenderer; R: typeof RAPIER; phys: RAPIER.World; world: World; input: Input; player: Player; veh: Vehicles; crowd: Crowd; ui: UI; game: Game; econ: Econ; sec: Security; carry: Carry; jobs: Jobs; errands: Errands; secret: Secret; transit: Transit; trials: Trials; hood: Neighbors; thieves: Thieves; pets: Pets; gear: Gear; extras: Extras; ss: SS; mog: Mog; chess: Chess; pals: Pals; geese: Geese; snd: Sound; net: Net; others: Others; voice: Voice; race: Races; royale: UWRoyale; titan: Tumbling; undead: Undead; rag: Rags; duel: Duels; mission: SideMissions; s: SaveState; set: Settings; t: number; paused: boolean; playing: boolean }
+export interface Ctx { suz: Suz; ode: Ode; mcc: MccartyHall; foot: Foot; kart: Kart; pizza: PizzaRun; barber: Barber; kitchen: Kitchen; scene: THREE.Scene; cam: THREE.PerspectiveCamera; r: THREE.WebGLRenderer; R: typeof RAPIER; phys: RAPIER.World; world: World; input: Input; player: Player; veh: Vehicles; crowd: Crowd; ui: UI; game: Game; econ: Econ; sec: Security; carry: Carry; jobs: Jobs; errands: Errands; secret: Secret; transit: Transit; trials: Trials; hood: Neighbors; thieves: Thieves; pets: Pets; gear: Gear; extras: Extras; ss: SS; mog: Mog; chess: Chess; pals: Pals; geese: Geese; snd: Sound; net: Net; others: Others; voice: Voice; race: Races; royale: UWRoyale; titan: Tumbling; undead: Undead; rag: Rags; duel: Duels; mission: SideMissions; s: SaveState; set: Settings; t: number; paused: boolean; playing: boolean }
 export const G = {} as Ctx;
+/** The building the player is inside, if any. */
+export const room = () => G.suz?.inside ? G.suz : G.ode?.inside ? G.ode : G.mcc?.inside ? G.mcc : null;
 type Ev = { hour: { hour: number }; photo: { targets: string[] }; ride: { kind: string }; /** Something campus security would object to, at x, z: ram (knocking people over with a vehicle), steal (taking a parked car), throw. */ crime: { k: string; x: number; z: number } };
 const H: { [K in keyof Ev]?: ((e: Ev[K]) => void)[] } = {};
 export function on<K extends keyof Ev>(k: K, f: (e: Ev[K]) => void) { ((H[k] ??= []) as ((e: Ev[K]) => void)[]).push(f); }
