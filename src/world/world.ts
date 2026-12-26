@@ -2,11 +2,15 @@
 import * as THREE from 'three';
 import { readGrid } from '../../server/grid.js';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { AVE, AVE_TEXT } from './avedata';
+import { AVE_TEXT } from './avedata';
+import { FRONT } from './ud/shops';
 import { Terrain, Relief, hash, type WorldMeta, type Poi, type RegEntry, type ChunkData, type BData } from './types';
 import { Materials, loadPhotos } from './materials';
 import { KM, Pool } from './kit';
 import { propKits } from './props';
+import { UV } from './uv/ids';
+import { UV_SOLID } from './uv/props';
+import { UD_SOLID } from './ud/props';
 import { Trees } from './trees';
 import { Ambience } from './ambience';
 import { Grass } from './grass';
@@ -20,7 +24,7 @@ import { SITE, SITE_PHOTO, SITE_SKIP, atSite, hillMat, hillMesh, loadSite, siteL
 import { loadModel } from '../core/assets';
 
 /** Collision groups: high 16 bits membership, low 16 bits filter. */
-export const CG = { TERRAIN: 1, BUILD: 2, CHAR: 8, CAR: 16, PROP: 32, /** Rooms inside a building, which only count for someone who is in them. */ ROOM: 64 };
+export const CG = { TERRAIN: 1, BUILD: 2, CHAR: 8, CAR: 16, PROP: 32, /** Rooms inside a building, which only count for someone who is in them. */ ROOM: 64, /** Loose bodies. */ RAG: 128 };
 /** A loose prop standing in the world: what it is, where, and the chunk it belongs to. */
 export interface Prop { n: string; x: number; z: number; key: string }
 const pid = (n: string, x: number, z: number) => `${n}:${x.toFixed(1)}:${z.toFixed(1)}`;
@@ -53,7 +57,7 @@ export class World {
   async init(progress: (p: number, s: string) => void) {
     const J = (f: string) => fetch('data/' + f).then(r => { if (!r.ok) throw new Error(`Missing game data: ${f}`); return r.json(); });
     progress(.05, 'Reading the survey maps'); const B = (f: string) => fetch('data/' + f).then(r => r.arrayBuffer()), [meta, allPois, reg, tb, ob, info, rb] = await Promise.all([J('world.json'), J('pois.json'), J('registry.json'), B('terrain.bin'), B('outer.bin'), J('far.json'), B('far.bin')]), o16 = readGrid(ob), rel = new Relief(info, Int32Array.from(new Int16Array(rb), v => v < -1000 ? v + 65536 : v));
-    const pois: Poi[] = allPois.filter((p: Poi) => !AVE[p.b]); this.meta = meta; this.pois = pois; this.reg = reg; const h = readGrid(tb); this.T = new Terrain(meta, h, o16, rel); for (const [x, z] of meta.chunks) this.exists.add(key(x, z));
+    const pois: Poi[] = allPois.filter((p: Poi) => !FRONT.has(p.b) && !UV.has(p.b)); this.meta = meta; this.pois = pois; this.reg = reg; const h = readGrid(tb); this.T = new Terrain(meta, h, o16, rel); for (const [x, z] of meta.chunks) this.exists.add(key(x, z));
     pois.forEach((p: Poi, i: number) => { const k = key(Math.floor((p.x - p.nx) / CH), Math.floor((p.z - p.nz) / CH)); (this.signs.get(k) ?? this.signs.set(k, []).get(k)!).push({ b: p.b, x: p.x, z: p.z, nx: p.nx, nz: p.nz, c: SIGNC[(hash(i, 2) * SIGNC.length) | 0], i }); });
     progress(.15, 'Mixing concrete and brick'); await this.mats.load(Math.min(8, this.r.capabilities.getMaxAnisotropy()), [...pois.map(p => ({ n: p.n, f: -1 })), ...AVE_TEXT]);
     progress(.45, 'Planting trees'); const tl = new THREE.TextureLoader(), bark = await Promise.all(['bark', 'bark2'].map(n => tl.loadAsync(`assets/tex/${n}.webp`))); for (const b of bark) { b.wrapS = b.wrapT = THREE.RepeatWrapping; b.colorSpace = THREE.SRGBColorSpace; b.anisotropy = 4; }
@@ -97,8 +101,8 @@ export class World {
     const n = q.terrain.pos.length / 3, v = new Float32Array(n * 3); for (let i = 0; i < n; i++) { v[i * 3] = q.terrain.pos[i * 3] + c.cx * CH; v[i * 3 + 1] = q.terrain.pos[i * 3 + 1]; v[i * 3 + 2] = q.terrain.pos[i * 3 + 2] + c.cz * CH; } add(R.ColliderDesc.trimesh(v, q.terrain.idx), CG.TERRAIN);
     if (q.col && q.col.i.length) add(R.ColliderDesc.trimesh(q.col.v, q.col.i), CG.BUILD);
     const t = q.data.t ?? []; for (let i = 0; i < t.length; i += 5) { const y = this.T.at(t[i], t[i + 1]), h = Math.min(3, t[i + 2] * .4); add(R.ColliderDesc.cylinder(h / 2, Math.min(.45, .1 + t[i + 2] * .014)).setTranslation(t[i], y + h / 2, t[i + 1]), CG.PROP); }
-    const S: Record<string, [number, number, number]> = { streetlamp: [.15, 4, .15], lamp: [.14, 1.9, .14], avelamp: [.16, 1.9, .16], redtable: [.5, .5, .5], aframe: [.3, .5, .25], aframe2: [.3, .5, .25], bench: [.9, .4, .28], bollard: [.12, .45, .12], bin: [.3, .55, .3], recycle: [.93, .6, .3], hydrant: [.16, .36, .16], postbox: [.28, .65, .28], vending: [.48, .93, .4], picnic: [.92, .38, .8], signal: [.14, 3, .14], rock: [.8, .4, .7], block: [.75, .25, .3], stop: [.05, 1.2, .05], bikerack: [1.4, .4, .3], bookcase: [.3, .8, .2], plaque: [.3, .5, .2] };
-    for (const p of q.data.p ?? []) { if (this.lifted.has(pid(p[0], Math.fround(p[1]), Math.fround(p[2])))) continue; const y = this.T.at(p[1], p[2]), s = S[p[0]], o = (x: number, yy: number, z: number, h: [number, number, number]) => { const a = p[3], X = p[1] + Math.cos(a) * x + Math.sin(a) * z, Z = p[2] - Math.sin(a) * x + Math.cos(a) * z; add(R.ColliderDesc.cuboid(...h).setTranslation(X, y + yy, Z).setRotation({ x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) }), CG.PROP); }; if (s) o(0, s[1], 0, s); else if (p[0] === 'busstop') { o(0, 1.3, -.72, [1.9, 1.2, .05]); o(-1.9, 1.3, -.1, [.05, 1.2, .6]); o(0, .25, -.45, [1.2, .25, .2]); } }
+    const S: Record<string, [number, number, number]> = { streetlamp: [.15, 4, .15], lamp: [.14, 1.9, .14], avelamp: [.16, 1.9, .16], redtable: [.5, .5, .5], aframe: [.3, .5, .25], aframe2: [.3, .5, .25], bench: [.9, .4, .28], bollard: [.12, .45, .12], bin: [.3, .55, .3], recycle: [.93, .6, .3], hydrant: [.16, .36, .16], postbox: [.28, .65, .28], vending: [.48, .93, .4], picnic: [.92, .38, .8], signal: [.14, 3, .14], rock: [.8, .4, .7], block: [.75, .25, .3], stop: [.05, 1.2, .05], bikerack: [1.4, .4, .3], bookcase: [.3, .8, .2], plaque: [.3, .5, .2], ...UV_SOLID, ...UD_SOLID };
+    for (const p of q.data.p ?? []) { if (this.lifted.has(pid(p[0], Math.fround(p[1]), Math.fround(p[2])))) continue; const y = this.T.at(p[1], p[2]), s = S[p[0]], o = (x: number, yy: number, z: number, h: [number, number, number]) => { const a = p[3], X = p[1] + Math.cos(a) * x + Math.sin(a) * z, Z = p[2] - Math.sin(a) * x + Math.cos(a) * z; add(R.ColliderDesc.cuboid(...h).setTranslation(X, y + yy, Z).setRotation({ x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) }), CG.PROP); }; if (s) o(0, s[1], 0, s); else if (p[0].startsWith('uddeck')) { o(-1, .6, 0, [.06, .6, 2.9]); for (const e of [-2.86, 2.86]) o(0, .6, e, [1, .6, .05]); o(-.45, .45, 0, [.35, .45, 2.3]); } else if (p[0] === 'busstop' || p[0] === 'udshelter') { o(0, 1.3, -.72, [1.9, 1.2, .05]); o(-1.9, 1.3, -.1, [.05, 1.2, .6]); o(0, .25, -.45, [1.2, .25, .2]); } }
   }
   private drop(c: Chunk, full: boolean) {
     this.scene.remove(c.group); c.ground.geometry.dispose(); (c.ground.material as THREE.Material).dispose(); c.arch?.geometry.dispose(); (c.arch?.userData.cast as THREE.BufferGeometry | undefined)?.dispose(); c.tex.forEach(t => t.dispose()); for (const b of c.bodies) this.phys.removeCollider(b, false); this.chunks.delete(c.key);

@@ -3,17 +3,15 @@ import { atFront } from '../game/front/keep';
 import { Terrain, hash, pts, type BData, type ChunkData } from './types';
 import { Geo, Col, rgb, type V3 } from './geo';
 import { PLAIN, GLASS, SIGN, layer } from './spec';
-import { AVE, T as X, text, WH, BK, YE, RE, TE, BL, type Dir, type Shop } from './avedata';
+import { AVE, T as X, WH, BK, YE, RE, TE, BL, type Dir } from './avedata';
 
 type Mat = Parameters<typeof layer>[0];
 type P2 = [number, number];
 const P = (l: Mat) => PLAIN + layer(l), shade = (c: V3, k: number): V3 => [Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)];
-const NORM: Record<Dir, P2> = { E: [1, 0], W: [-1, 0], N: [0, -1], S: [0, 1] }, DIRS: Dir[] = ['E', 'W', 'N', 'S'], PANE: V3 = [60, 62, 64];
+const NORM: Record<Dir, P2> = { E: [1, 0], W: [-1, 0], N: [0, -1], S: [0, 1] }, PANE: V3 = [60, 62, 64];
 
-/** Applies colours and facade types before anything is built from the data. */
-export function looks(d: ChunkData) { for (const b of d.b ?? []) { const a = AVE[b.i]; if (!a) continue; if (a.s) b.s = a.s; if (a.c) b.c = a.c; if (a.rc) b.rc = a.rc; if (a.f) b.f = a.f; } }
-/** True when the named fronts already cover this side of a building. */
-export const hasFront = (i: number, nx: number, nz: number) => { const a = AVE[i]; return !!a && DIRS.some(d => a.fr[d] && NORM[d][0] * nx + NORM[d][1] * nz > .8); };
+/** Facade types and storeys of the landmark fronts, before anything is built from the data. */
+export function looks(d: ChunkData) { for (const b of d.b ?? []) { const a = AVE[b.i]; if (!a) continue; if (a.s) b.s = a.s; if (a.f) b.f = a.f; } }
 
 /** A straight piece of wall, measured from its middle. u runs to the reader's right when facing the wall. */
 interface Face { x: number; z: number; L: number; ux: number; uz: number; nx: number; nz: number }
@@ -48,54 +46,9 @@ export class Dresser {
     }
     this.bx(f, s, .2, y + h - .1, .05, .05, .5, 'metal', [40, 42, 44]);
   }
-  private awning(f: Face, s: number, w: number, hi: number, lo: number, out: number, c: V3, i = -1, fg = 1) {
-    const g = this.g, q = (t: number, o: number, y: number) => this.v(f, s + t * w / 2, o, y), sl = Math.hypot(out, hi - lo), n: V3 = [f.nx * (hi - lo) / sl, out / sl, f.nz * (hi - lo) / sl], uv: [number, number, number, number, number, number, number, number] = [0, 0, w, 0, w, sl, 0, sl], v = i >= 0 ? .66 : .26;
-    g.set(P('carpet'), c); g.quad(q(-1, out, lo), q(1, out, lo), q(1, .2, hi), q(-1, .2, hi), n, uv); g.quad(q(-1, out, lo - .02), q(1, out, lo - .02), q(1, .2, hi - .02), q(-1, .2, hi - .02), [0, -1, 0], uv);
-    g.quad(q(-1, out, lo - v), q(1, out, lo - v), q(1, out, lo), q(-1, out, lo), [f.nx, 0, f.nz], [0, 0, w, 0, w, v, 0, v]); for (const t of [-1, 1]) g.quad(q(t, .2, lo - v), q(t, out, lo - v), q(t, out, lo), q(t, .2, hi), [f.ux * t, 0, f.uz * t], [0, 0, out, 0, out, v, 0, sl]);
-    if (i >= 0) this.text(f, i, s, out + .012, lo - v + .04, w - .3, v - .08, c, fg);
-    this.col?.quad(q(-1, .1, hi), q(1, .1, hi), q(1, out, lo), q(-1, out, lo));
-  }
-  /** One shop: piers, a low wall, windows with a door, a sign band. */
-  private shop(b: BData, f: Face, s: number, w: number, d: Shop, k: number) {
-    const h = (n: number) => hash(b.i * 13 + k, n), gy = [-.5, 0, .5].map(t => this.gy(f, s + t * w)), y = Math.max(...gy), lo = Math.min(...gy) - .6, wall = rgb(d.g ?? '#3a3c3e'), trim = rgb(d.trim ?? '#26292c');
-    if (d.k === 'x') { this.bx(f, s, .05, lo, w, y + 4.05 - lo, .1, 'panel', shade(wall, .8)); return; }
-    const H = Math.min(b.g + b.e - y - .1, b.f > 1 ? 3.75 : 4.1), top = y + H, sb = Math.min(.95, H * .25), gt = top - sb - .18, plain = d.k === 'l' || d.k === 'n';
-    this.bx(f, s, .05, lo, w, top - lo, .1, 'panel', shade(wall, .8)); for (const e of [-1, 1]) this.bx(f, s + e * (w / 2 - .16), .16, lo, .32, top - lo, .3, 'plaster', wall);
-    this.bx(f, s, .17, top - sb - .12, w, sb + .12, .28, 'plaster', plain ? wall : shade(wall, .92)); this.bx(f, s, .21, top - .06, w + .02, .14, .42, 'plaster', shade(wall, 1.12));
-    const iw = w - .72, dw = Math.min(1.15, iw * .45), side = iw < 2.6 || h(1) < .4 ? -1 : h(1) < .75 ? 1 : 0, ds = side * (iw - dw) / 2, parts: P2[] = [[-iw / 2, ds - dw / 2], [ds + dw / 2, iw / 2]], bh = .34 + h(2) * .3;
-    for (const [a, e] of parts) {
-      const L = e - a; if (L < .35) continue; const m = (a + e) / 2, n = Math.max(1, Math.round(L / 1.45)), pw = L / n; this.bx(f, s + m, .13, lo, L, y + bh - lo, .22, 'plaster', shade(d.trim ? trim : wall, .86));
-      for (let i = 0; i < n; i++) {
-        const c = s + a + (i + .5) * pw; this.win(f, c, .115, y + bh, pw, gt - y - bh);
-        if (d.p && hash(b.i + i, k + 5) > .25) { const [x0, z0] = this.pt(f, c - pw * .34, .125), [x1, z1] = this.pt(f, c + pw * .34, .125); this.g.set(P('plaster'), ([[226, 178, 40], [196, 52, 40], [240, 236, 226], [60, 130, 90], [222, 110, 40]] as V3[])[(hash(b.i * 3 + i, k) * 5) | 0]); this.g.wall(x0, z0, x1, z1, y + bh + .12, y + bh + .95, f.nx, f.nz, y); }
-      }
-      for (let i = 0; i <= n; i++) this.bx(f, s + a + i * pw, .14, y + bh, .07, gt - y - bh, .08, 'metal', trim); this.bx(f, s + m, .14, gt - .55, L, .06, .08, 'metal', trim); this.bx(f, s + m, .15, y + bh - .04, L, .07, .26, 'metal', trim);
-    }
-    const dh = Math.min(2.35, gt - y - .1); this.win(f, s + ds, .105, y, dw - .12, dh, 1, trim); if (gt - y - dh > .25) this.win(f, s + ds, .105, y + dh + .08, dw - .12, gt - y - dh - .08); this.bx(f, s + ds, .14, y + dh, dw, .08, .08, 'metal', trim); for (const e of [-1, 1]) this.bx(f, s + ds + e * dw / 2, .14, y, .08, gt - y, .1, 'metal', trim); this.bx(f, s + ds, .45, lo, dw, y - lo + .01, .9, 'concrete', [168, 164, 156]);
-    if (!d.n) { if (w > 2.4 && h(6) > .6) this.awning(f, s, w - .5, gt + .25, gt - .3, 1.15, shade(wall, .7)); return; }
-    const bg = rgb(d.bg), i = text(d.n, d.font), ty = top - sb + .02, th = sb - .14;
-    if (d.k === 'a') this.awning(f, s, w - .2, top + .25, gt + .25, 1.5, bg, i, d.fg); else if (d.k === 'l') this.text(f, i, s, .325, ty, w - .5, th, bg, d.fg);
-    else {
-      const bw = Math.min(w - .4, Math.max(3.2, th * 7)); this.bx(f, s, .36, ty - .04, bw, th + .08, .12, 'metal', shade(bg, .8)); this.text(f, i, s, .43, ty, bw - .12, th, bg, d.fg);
-      if (h(8) > .55) for (const e of bw > 3 ? [-.3, .3] : [0]) { this.bx(f, s + e * bw, .62, top + .02, .04, .05, .5, 'metal', [38, 40, 42]); this.bx(f, s + e * bw, .84, top - .1, .16, .14, .16, 'metal', [38, 40, 42]); }
-    }
-    if (d.aw) this.awning(f, s, w - .5, gt + .22, gt - .35, 1.25, rgb(d.aw)); if (d.bl) this.blade(f, i, s + w / 2 - .5, top - sb - .75, 1.15, .55, d.k === 'l' ? trim : bg, d.k === 'l' ? WH : d.fg);
-  }
-  /** Shops are listed north to south or west to east; u runs the other way on the east and north sides. */
-  private row(b: BData, dir: Dir, list: Shop[]) {
-    const F = faces(b, dir), tot = F.reduce((a, f) => a + f.L, 0), W = list.reduce((a, s) => a + (s.w ?? 1), 0); if (!tot || !list.length) return; let fi = 0, at = 0;
-    (dir === 'E' || dir === 'N' ? list.slice().reverse() : list).forEach((s, k) => {
-      let w = (s.w ?? 1) / W * tot, named = false; while (w > .05 && fi < F.length) {
-        const f = F[fi], t = Math.min(w, f.L - at), big = t >= 2.4 || t > w - .05; if (t >= 1.3) { this.shop(b, f, at - f.L / 2 + t / 2, t, named || !big ? { ...s, n: '', k: 'n' } : s, k + fi * 11); if (big) named = true; }
-        at += t; w -= t; if (at >= f.L - .06) { at = 0; fi++; }
-      }
-    });
-  }
-  /** A projecting cornice with brackets under it. */
-  private cornice(b: BData, c: V3) { const top = b.g + b.e; for (const d of DIRS) for (const f of faces(b, d)) { this.bx(f, 0, .22, top + .28, f.L + .4, .3, .5, 'concrete', c); this.bx(f, 0, .13, top - .12, f.L + .2, .4, .3, 'concrete', shade(c, .92)); const n = Math.min(40, Math.round(f.L / .7)); for (let i = 0; i < n; i++) this.bx(f, (i + .5) * f.L / n - f.L / 2, .3, top + .1, .16, .18, .3, 'concrete', shade(c, .85)); } }
   building(b: BData) {
-    const a = AVE[b.i]; if (!a) return; for (const d of DIRS) if (a.fr[d]) this.row(b, d, a.fr[d]!); if (a.corn && b.r.t === 'f') this.cornice(b, rgb(a.corn));
-    const f: Record<string, (b: BData) => void> = { varsity: this.varsity, bank: this.bank, books: this.books, hmart: this.hmart, post: this.post, chapel: this.chapel, solstice: this.solstice, jones: this.jones, tudor: this.tudor, inn: this.inn, neptune: this.neptune, station: this.station, graduate: this.graduate }; if (a.x) f[a.x].call(this, b);
+    const a = AVE[b.i]; if (!a?.x) return;
+    const f: Record<string, (b: BData) => void> = { varsity: this.varsity, bank: this.bank, books: this.books, hmart: this.hmart, post: this.post, chapel: this.chapel, solstice: this.solstice, jones: this.jones, tudor: this.tudor, inn: this.inn, neptune: this.neptune, station: this.station, graduate: this.graduate }; f[a.x].call(this, b);
   }
 
   /** Varsity Theatre: stepped white front, yellow-framed reader boards, green edge, red letters. */
@@ -192,36 +145,50 @@ export class Dresser {
   /** Overhead trolley wires along the Ave, hung from cross wires. */
   wires(cx: number, cz: number) {
     const x0 = cx * 128, z0 = cz * 128; for (let z = Math.ceil(z0 / 16) * 16; z < z0 + 128; z += 16) {
-      const x = aveX(z); if (z < -760 || z > 180 || x < x0 || x >= x0 + 128) continue; const y = this.T.at(x, z) + 5.9, e = aveX(z + 16), y2 = this.T.at(e, z + 16) + 5.9;
+      const x = aveX(z); if (z < NORTH + 8 || z > 180 || x < x0 || x >= x0 + 128) continue; const y = this.T.at(x, z) + 5.9, e = aveX(z + 16), y2 = this.T.at(e, z + 16) + 5.9;
       this.g.set(P('metal'), [46, 48, 50]); for (const o of [-2.9, -2.3, 2.3, 2.9]) this.g.beam([x + o, y, z], [e + o, y2, z + 16], .028); if (z % 48 === 0) this.g.beam([x - 8.6, y + .9, z], [x + 8.6, y + .9, z], .024);
     }
+  }
+  /** Power lines between the wooden poles north of 52nd. */
+  lines(cz: number) {
+    const z0 = cz * 128, S = 32; for (let i = Math.floor((z0 - 9) / S); i * S + 9 < z0 + 128; i++) { const z = i * S + 9, e = z + S; if (z < z0 || z < TOP + 14 || e > NORTH - 12) continue; const X = (q: number) => aveX(q) - HALF - .7, a = this.T.at(X(z), z), b = this.T.at(X(e), e); this.g.set(P('metal'), [38, 39, 41]);
+      for (const [o, y] of [[-1.1, 10.95], [-.5, 10.95], [.5, 10.95], [1.1, 10.95], [.9, 9.95], [0, 8.2], [0, 7.7]]) { let p: [number, number, number] = [X(z) + .16, a + y, z + o * 0]; p[0] += o; for (let k = 1; k <= 4; k++) { const t = k / 4, q: [number, number, number] = [X(z) + (X(e) - X(z)) * t + .16 + o, a + (b - a) * t + y - 4 * .55 * t * (1 - t), z + S * t]; this.g.beam(p, q, .022); p = q; } } }
   }
 }
 
 // ---------- the street itself
-const LINE: P2[] = [[-765, -566.65], [-628, -567.4], [-500, -568.1], [-362, -569.33], [-244, -570], [-116, -571.15], [12, -572.4], [131, -573.46], [201, -574.27], [288, -575.84], [330, -576]];
+const LINE: P2[] = [[-1441, -570.5], [-1396, -570.2], [-1268, -569.5], [-1140, -568.7], [-1012, -567.9], [-900, -567], [-765, -566.65], [-628, -567.4], [-500, -568.1], [-362, -569.33], [-244, -570], [-116, -571.15], [12, -572.4], [131, -573.46], [201, -574.27], [288, -575.84], [330, -576]];
 /** The middle of the Ave at a given z. */
 export const aveX = (z: number) => { let i = 1; while (i < LINE.length - 1 && LINE[i][0] < z) i++; const [a, x] = LINE[i - 1], [b, w] = LINE[i]; return x + (w - x) * Math.min(1.2, Math.max(-.2, (z - a) / (b - a))); };
+/** Where the Ave ends at Ravenna Boulevard, and where the poles and slanted parking of its north end begin. */
+const TOP = -1436, NORTH = -936;
 /** Cross streets: middle, and half width of the stretch that stays clear. */
-const CROSS: P2[] = [[-765, 17], [-564, 12], [-362, 17], [-198, 12], [-34, 12], [130, 12], [215, 24], [296, 14]];
-const onAve = (x: number, z: number, r: number) => z > -765 && z < 330 && Math.abs(x - aveX(z)) < r, HALF = 5.6;
+const CROSS: P2[] = [[-1441, 20], [-1270, 12], [-1163, 14], [-936, 12], [-765, 17], [-564, 12], [-362, 17], [-198, 12], [-34, 12], [130, 12], [215, 24], [296, 14]];
+const onAve = (x: number, z: number, r: number) => z > TOP && z < 330 && Math.abs(x - aveX(z)) < r, HALF = 5.6;
 
 /** Widens the Ave to its real width and fills the kerbs: parked cars, trees, lamps with banners, sandwich boards. */
 export function dress(d: ChunkData, cx: number, cz: number) {
-  const x0 = cx * 128, z0 = cz * 128; if (x0 > -540 || x0 + 128 < -600 || z0 > 330 || z0 + 128 < -765) return;
-  for (const r of d.r ?? []) { const p = r.p, n = p.length; if (!r.x && r.c === 'sec' && !r.o && onAve(p[0], p[1], 3) && Math.abs(p[n - 1] - p[1]) > Math.abs(p[n - 2] - p[0])) { r.w = HALF * 2; r.m = 1; } }
+  const x0 = cx * 128, z0 = cz * 128; if (x0 > -540 || x0 + 128 < -600 || z0 > 330 || z0 + 128 < TOP) return;
+  for (const r of d.r ?? []) { const p = r.p, n = p.length; if (!r.x && (r.c === 'sec' || r.c === 'ter' && p[1] < -765) && !r.o && onAve(p[0], p[1], 3) && Math.abs(p[n - 1] - p[1]) > Math.abs(p[n - 2] - p[0])) { r.w = HALF * 2; r.m = 1; } }
+  { const a = Math.max(z0 - 20, -1148), b = Math.min(z0 + 148, NORTH - 13); if (b > a) { const q: number[] = []; for (let z = a; z <= b; z += 16) q.push(aveX(z) + HALF + .7, z); q.push(aveX(b) + HALF + .7, b); if (q.length > 3) (d.r ??= []).push({ k: 'A', c: 'ser', sv: 'par', w: 3.6, m: 1, p: q } as never); } } // the kerb steps back for cars parked at an angle
   const t = d.t ??= []; for (let i = 0; i < t.length; i += 5) if (onAve(t[i], t[i + 1], 10)) t[i + 3] = 0; // plane trees and locusts, no firs
   for (let i = t.length - 5; i >= 0; i -= 5) if (atFront(t[i], t[i + 1], .6)) t.splice(i, 5);
   const mine = (x: number, z: number) => x >= x0 && x < x0 + 128 && z >= z0 && z < z0 + 128, cross = (z: number, m = 0) => CROSS.some(([c, w]) => Math.abs(z - c) < w + m), each = (step: number, shift: number, f: (z: number) => void) => { for (let i = Math.floor((z0 - shift) / step); i * step + shift < z0 + 128; i++) f(i * step + shift); };
   const p = d.p = (d.p ?? []).filter(q => !(q[0] !== 'busstop' && atFront(q[1], q[2], .4)) && (!onAve(q[1], q[2], 9) || q[0] !== 'lamp' && q[0] !== 'vending' && (q[0] !== 'streetlamp' || cross(q[2], 3))));
   for (const q of p) if (['busstop', 'bin', 'recycle', 'vending', 'hydrant', 'postbox', 'bikerack', 'bench'].includes(q[0]) && onAve(q[1], q[2], 11)) { const a = aveX(q[2]), s = q[1] > a ? 1 : -1, o = HALF + (q[0] === 'busstop' ? 1.5 : 1); if (Math.abs(q[1] - a) < o) q[1] = a + s * o; }
   const stop = (z: number, s: number, r: number) => p.some(q => q[0] === 'busstop' && Math.abs(q[2] - z) < r && (q[1] - aveX(z)) * s > 0), zeb = (d.r ?? []).filter(r => r.x && onAve(r.p[0], r.p[1], 9)).map(r => r.p[1]), clear = (x: number, z: number, r: number) => !p.some(q => Math.hypot(q[1] - x, q[2] - z) < r);
-  const v = d.v = (d.v ?? []).filter(c => !onAve(c[0], c[1], 8)), DECK = [-63, -59.6, -56.2, -52.8];
+  const v = d.v = (d.v ?? []).filter(c => !onAve(c[0], c[1], 8)), DECK = [-63, -59.6, -56.2, -52.8], EAT: [string, number][] = [['uddeckr', 29], ['uddeckc', -4], ['uddeckp', -74], ['uddecko', -171]], ANG = (z: number) => z < NORTH - 14 && z > -1147, fair = (z: number) => z < -786 && z > NORTH + 16;
   for (const s of [1, -1]) {
-    each(5.9, 0, z => { const x = aveX(z) + s * (HALF - 1.08); if (!mine(x, z) || z < -745 || z > 285 || cross(z, 3.5) || zeb.some(q => Math.abs(q - z) < 7) || stop(z, s, 16) || (s > 0 && DECK.some(q => Math.abs(q - z) < 5)) || hash(z * 10 | 0, s + 3) < .17) return; v.push([x, z, s > 0 ? Math.PI : 0]); });
-    each(29, s > 0 ? 0 : 14.5, z => { const x = aveX(z) + s * (HALF + .55); if (mine(x, z) && !cross(z, -2) && !atFront(x, z, -.8)) p.push(['avelamp', x, z, s > 0 ? -Math.PI / 2 : Math.PI / 2]); });
-    each(14.5, 7.2, z => { const x = aveX(z) + s * (HALF + .75); if (!mine(x, z) || atFront(x, z, 1) || cross(z, 1) || !clear(x, z, 2.6) || stop(z, s, 6) || hash(z | 0, s + 9) < .22) return; for (let i = 0; i < t.length; i += 5) if (Math.hypot(t[i] - x, t[i + 1] - z) < 8) return; t.push(x, z, 9.5 + hash(z | 0, 4) * 4, 0, 2.7 + hash(z | 0, 6) * .9); });
-    each(17, 3, z => { const x = aveX(z) + s * (HALF + 1.7 + hash(z | 0, 2) * .4); if (mine(x, z) && !atFront(x, z, 1) && z < 120 && z > -700 && !cross(z, 4) && clear(x, z, 1.6) && hash(z | 0, s + 31) > .45) p.push([hash(z | 0, 8) > .5 ? 'aframe' : 'aframe2', x, z, hash(z | 0, 3) > .5 ? 0 : Math.PI]); });
+    each(5.9, 0, z => { const x = aveX(z) + s * (HALF - 1.08); if (!mine(x, z) || z < TOP + 22 || z > 285 || fair(z) || s > 0 && ANG(z) || s < 0 && EAT.some(q => Math.abs(q[1] - z) < 6.2) || cross(z, 3.5) || zeb.some(q => Math.abs(q - z) < 7) || stop(z, s, 16) || (s > 0 && DECK.some(q => Math.abs(q - z) < 5)) || hash(z * 10 | 0, s + 3) < .17) return; v.push([x, z, s > 0 ? Math.PI : 0]); });
+    each(29, s > 0 ? 0 : 14.5, z => { const x = aveX(z) + s * (HALF + .55); if (mine(x, z) && z > NORTH && !cross(z, -2) && !atFront(x, z, -.8)) p.push(['avelamp', x, z, s > 0 ? -Math.PI / 2 : Math.PI / 2]); });
+    each(14.5, 7.2, z => { const x = aveX(z) + s * (HALF + .75) + (s > 0 && ANG(z) ? 2.6 : 0); if (!mine(x, z) || atFront(x, z, 1) || cross(z, 1) || !clear(x, z, 2.6) || stop(z, s, 6) || hash(z | 0, s + 9) < .22) return; for (let i = 0; i < t.length; i += 5) if (Math.hypot(t[i] - x, t[i + 1] - z) < 8) return; t.push(x, z, 9.5 + hash(z | 0, 4) * 4, 0, 2.7 + hash(z | 0, 6) * .9); });
+    each(17, 3, z => { const x = aveX(z) + s * (HALF + 1.7 + hash(z | 0, 2) * .4); if (mine(x, z) && !atFront(x, z, 1) && z < 120 && z > TOP && !cross(z, 4) && clear(x, z, 1.6) && hash(z | 0, s + 31) > .45) p.push([hash(z | 0, 8) > .5 ? 'aframe' : 'aframe2', x, z, hash(z | 0, 3) > .5 ? 0 : Math.PI]); });
   }
+  each(2.9, .8, z => { const x = aveX(z) + HALF - .35; if (mine(x, z) && ANG(z) && hash(z * 10 | 0, 61) > .22 && !cross(z, 5) && !zeb.some(q => Math.abs(q - z) < 6)) v.push([x, z, Math.PI - .95]); });
+  each(32, 9, z => { const x = aveX(z) - HALF - .7; if (mine(x, z) && z < NORTH - 12 && z > TOP + 14 && !cross(z, -3)) p.push(['udpole', x, z, Math.PI / 2]); });
+  for (const s of [1, -1]) each(3.6, 1, z => { const x = aveX(z) + s * (HALF - 1.7); if (mine(x, z) && fair(z) && hash(z | 0, s + 71) > .16) p.push([hash(z | 0, s + 72) > .4 ? 'udtentw' : 'udtentg', x, z, s > 0 ? Math.PI / 2 : -Math.PI / 2]); }); // Saturday's farmers market, 50th to 52nd
+  for (const s of [1, -1]) each(47, s > 0 ? 11 : 33, z => { const x = aveX(z) + s * (HALF + .7) + (s > 0 && ANG(z) ? 2.6 : 0); if (mine(x, z) && !cross(z, 1) && !atFront(x, z, .4) && clear(x, z, 1.2)) p.push(['udmeter', x, z, s > 0 ? Math.PI / 2 : -Math.PI / 2]); const b = z + 7, X = aveX(b) + s * (HALF + .8) + (s > 0 && ANG(b) ? 2.6 : 0); if (mine(X, b) && !cross(b, 1) && !atFront(X, b, .4) && clear(X, b, 1.4) && !p.some(q => /bin|recycle/.test(q[0]) && Math.hypot(q[1] - X, q[2] - b) < 14)) p.push(['udbins', X, b, s > 0 ? Math.PI / 2 : -Math.PI / 2]); });
+  for (const [n, z] of EAT) { const x = aveX(z) - HALF + 1.12; if (mine(x, z)) p.push([n, x, z, Math.PI]); }
+  for (const q of p) { if (q[0] === 'busstop' && onAve(q[1], q[2], 12)) q[0] = 'udshelter'; if (q[0] === 'bin' && onAve(q[1], q[2], 11)) q[0] = 'udbins'; }
   for (const z of DECK) { const x = aveX(z) + HALF - .9; if (mine(x, z)) p.push(['redtable', x, z, 0]); } // tables outside Bulldog News stand on a deck in the kerb lane
 }

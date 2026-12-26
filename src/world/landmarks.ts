@@ -5,6 +5,8 @@ import { SHADOW_ONLY } from '../core/lod';
 import { PLAIN, SID, layer, type LAYERS } from './spec';
 import { Kit, KM } from './kit';
 import { gltf } from '../core/assets';
+import { doorEdge, porch } from './odegaard/shell';
+import { mccFront } from './mccarty/shell';
 import { buildSae, SAE_CENTER, SAE_ID } from './sae';
 import type { Terrain } from './types';
 
@@ -148,8 +150,7 @@ function kane(T: Terrain) {
 function towers(T: Terrain) {
   const g = new Geo(-314, 198), col = new Col();
   for (const [x, z, w, d, top, a] of [[-317, 196, 6, 4, 90.6, 0], [-310.6, 198, 6, 3.8, 87.4, .08], [-315.8, 201.2, 4.4, 5, 84.6, -.05]] as const) {
-    const y = T.at(x, z) - .5, ux = Math.cos(a), uz = Math.sin(a), h = top - y - 1.2; g.set(P('brick'), BRICK); g.box(x, y, z, w, h, d, ux, uz); g.set(P('concrete'), [150, 120, 102]); g.box(x, y + h, z, w + .15, .5, d + .15, ux, uz, true); col.box(x, y, z, w, h, d, ux, uz);
-    g.set(P('metal'), [52, 46, 43]); for (const e of [-1, 1]) { const vx = -uz, vz = ux; for (let i = 0; i < 5; i++) g.box(x + vx * e * (d / 2 + .02) + ux * (i - 2) * .75, top - 9, z + vz * e * (d / 2 + .02) + uz * (i - 2) * .75, .42, 6.4, .07, ux, uz); }
+    const y = T.at(x, z) - .5, ux = Math.cos(a), uz = Math.sin(a), h = top - y - 1.2; g.set(P('brick'), [164, 110, 78]); g.box(x, y, z, w, h, d, ux, uz); g.set(P('concrete'), [150, 120, 102]); g.box(x, y + h, z, w + .15, .5, d + .15, ux, uz, true); col.box(x, y, z, w, h, d, ux, uz);
   }
   return { g, col };
 }
@@ -291,6 +292,8 @@ function obelisk(): THREE.Object3D {
 }
 export function buildLandmarks(T: Terrain, arch: THREE.Material, arts: { n: string; x: number; z: number; r: number }[], fountain: { x: number; z: number }, classic = arch): Landmark[] {
   const out: Landmark[] = [], s = suzzallo(T) as Landmark & { _g: Geo; _shut: Geo }; s.obj = new THREE.Group().add(archMesh(s._g, arch)); { const d = archMesh(s._shut, arch); d.name = 'shut'; s.obj.add(d); } out.push(s);
+  { const g = new Geo(-333, 174), shut = new Geo(-333, 174), col = new Col(); porch(doorEdge(), T, g, shut, col); const o = new THREE.Group().add(archMesh(g, arch)), d = archMesh(shut, arch); d.name = 'shut'; o.add(d); out.push({ name: 'Odegaard porch', x: -333, z: 174, r: 14, obj: o, col, far: 500 }); }
+  { const g = new Geo(24, -290), shut = new Geo(24, -290), col = new Col(); mccFront(T, g, shut, col); const o = new THREE.Group().add(archMesh(g, arch)), d = archMesh(shut, arch); d.name = 'shut'; o.add(d); out.push({ name: 'McCarty entrance', x: 24, z: -290, r: 60, obj: o, col, far: 500 }); }
   const kh = kane(T); out.push({ name: 'Kane Hall colonnade', x: -282, z: 188, r: 45, obj: archMesh(kh.g, arch), col: kh.col, far: 900 });
   const dh = denny(T); out.push({ name: 'Denny Hall front', x: -235, z: -34, r: 40, obj: archMesh(dh.g, arch), col: dh.col, far: 1100 });
   const ah = archHall(T); out.push({ name: 'Architecture Hall portico', x: -375, z: 380, r: 12, obj: archMesh(ah.g, arch), col: ah.col, far: 700 });
