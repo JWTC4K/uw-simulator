@@ -1,3 +1,9 @@
+# Handoff (2026-12-26)
+
+## The Loop
+
+Light rail between University of Washington and U District. [THE_LOOP.md](THE_LOOP.md) says what is where, what was estimated, and which lights to bake again after a change. Checked in a `?debug` page with the ordinary keys: every street door, every moving stair, every elevator trip, boarding on foot, riding both ways, and riding off the map. Not tried with other players.
+
 # Handoff (2026-12-23)
 
 # Earlier handoff (2026-12-22)

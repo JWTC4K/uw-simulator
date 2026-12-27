@@ -19,7 +19,7 @@ export const AVE: Record<number, Spec> = {
   117: { s: 'store' }, 110: { s: 'store' }, 2203: { s: 'store' }, 2206: { s: 'store' }, 2208: { s: 'store' }, 3875: { s: 'store' },
   3874: { s: 'panel' }, 3877: { s: 'store' }, 3876: { s: 'store' }, 2204: { s: 'store' }, 2187: { s: 'store' }, 3882: { s: 'brick' },
   3878: { s: 'brick' }, 3880: { s: 'store' }, 107: { s: 'store' }, 106: { s: 'store' }, 105: { s: 'store' }, 3871: { s: 'brickmod', x: 'jones' },
-  118: { s: 'brick', f: 3, x: 'neptune' }, 4118: { s: 'panel', f: 1, x: 'station' }, 2241: { s: 'ribbonc', x: 'graduate' }, 2106: { s: 'precast' }, 2200: { s: 'brick' },
+  118: { s: 'brick', f: 3, x: 'neptune' }, 2241: { s: 'ribbonc', x: 'graduate' }, 2106: { s: 'precast' }, 2200: { s: 'brick' },
 };
 
 /** Every sign text once, in a fixed order both threads agree on, each with its typeface. */
@@ -30,5 +30,5 @@ export const text = (n: string, f = -1) => { const k = n + '|' + f; let i = IDX.
 export const T = {
   varsity: text('VARSITY', 0), now1: text('NOW SHOWING', 3), now2: text('$5 STUDENT TUESDAYS', 3), now3: text('MIDNIGHT MOVIE SAT', 3), hmart: text('H MART', 5), asian: text('ASIAN SUPERMARKET', 3), ubook: text('University Book Store', 1),
   post: text('UNITED STATES POST OFFICE  SEATTLE WASHINGTON', 3), post2: text('UNIVERSITY STATION 98105', 3), chapel: text('Chapel on the Ave', 1), bank: text('UNIVERSITY STATE BANK', 1), jones: text('JONES PLAYHOUSE', 3), neptune: text('NEPTUNE', 5), live: text('LIVE TONIGHT  DOORS 7PM', 4),
-  station: text('U District Station', 3), link: text('Sound Rail', 3), grad: text('GRADUATE', 3),
+  loop: text('THE LOOP', 5), udist: text('U District', 5), uwst: text('Univ of Washington', 3), loopud: text('THE LOOP - U DISTRICT', 3), loopuw: text('THE LOOP - UNIVERSITY OF WASHINGTON', 3), grad: text('GRADUATE', 3),
 };

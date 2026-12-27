@@ -129,6 +129,12 @@ There is one more car. It is not for sale, it is not on the map, and it is behin
 
 Dawg Metro route 45 loops the U District with four stops. Press `E` at the front door while it waits. Inside you can walk the aisle, sit, and get off at any stop.
 
+### The Loop
+
+The Loop is the light rail under campus. It has two stations: **U District**, with doors on Brooklyn Avenue at NE 43rd Street and near NE 45th Street, and **University of Washington**, the glass hall beside Husky Stadium, which also has a door on the footbridge. Buy a ticket at a machine for $3 and tap a yellow reader. Without a tap you pay $5 on board.
+
+Take the moving stairs or an elevator down. Northbound trains go from University of Washington to U District, southbound trains the other way. A train comes every two to three minutes in each direction. Walk in when the doors open; a chime sounds before they shut. On board you can walk about or sit. Stay on past the last station and you are set down there again. Keep off the track.
+
 ### The quick way
 
 - **U-BER** on your phone takes you to any marked place, free.

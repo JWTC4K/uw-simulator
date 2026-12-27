@@ -71,6 +71,10 @@ Buses, events and the weather need no messages at all. They are worked out from 
 
 Some things are yours alone: the crowd, street traffic, the 45 second job shifts, security and your money. The server does not know how much money you have. It only matters on your own screen.
 
+## The Loop
+
+`src/world/loop/` holds the light rail. `ops.ts` works out where every train is from the clock alone, so nothing needs sending over the network. `Station` extends `Indoor`, the class shared with the libraries, and `Loop` owns the tunnel, the trains and the player while aboard. The buildings in the street are landmarks made in `heads.ts`; the ground shader leaves out the ground inside them. More in [THE_LOOP.md](THE_LOOP.md).
+
 ## Saving
 
 Your character is stored in IndexedDB and your settings in localStorage, in your own browser. The server stores nothing after you leave.

@@ -14,6 +14,22 @@ Notable changes to UW Simulator. Versions follow [Semantic Versioning](https://s
 - University Village rebuilt from scratch: all 136 current tenants, the three garages, RH, Apple, QFC, the pavilions, internal streets, car parks with roof decks, planting, the frog fountain and evening lighting. Sources are in `docs/uvillage/RESEARCH.md`.
 - University District rebuilt street by street from NE Pacific Street to Ravenna Boulevard: 480 buildings with exteriors of their own, 417 shop fronts and entrances with 304 real names, the station, the theatres, University Heights Center and Blessed Sacrament, the new towers, and the street furniture of the Ave. Sources, guesses and gaps are in `docs/udistrict/RESEARCH.md`.
 
+### Loading screen
+
+- New loading screen for starting up, playing alone and playing with others: inked characters in front of tilted pictures of campus, a sweep from one to the next, tips, and what is loading in the corner. The pictures are made by `tools/make_loading.py`.
+
+### Menus
+
+- New home screen with the same characters and places, and the new logo.
+- Pause menu, settings, character, campuses, credits, map, conversations and notices share one look: black boxes, with whatever is selected in white. Map, Game, Online, Character and Settings are tabs you can switch between while playing.
+
+### The Loop
+
+- Light rail under campus: University of Washington and U District stations can be entered from the street and explored down to the platform, with moving stairs, elevators, ticket machines and departure boards.
+- Trains run through the real curved twin tunnel on a timetable of their own, in both directions and on past the edges of the map. Walk aboard, move about, sit down and get off, without a loading screen.
+- Passengers come in from the street, wait, board, ride and leave. Some are regulars.
+- What is measured and what is estimated is in `docs/THE_LOOP.md`.
+
 ### Missions
 
 - A Seat in Odegaard, for one player or a team: Tamsin pays you to find her somewhere to study.

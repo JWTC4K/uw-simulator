@@ -51,6 +51,8 @@ export class Suz extends Indoor<Built> {
   private taken(c: Chair) { return this.look > 0 && this.chairs[this.look - 1] === c; }
 
   // ---------------- things to do
+  /** A free chair beside the one the player is in. */
+  beside() { const c = this.chairs[this.look - 1]; if (!this.inside || G.player.mode !== 'sit' || !c) return; const L = this.chairs.filter(e => e !== c && Math.abs(e.p[1] - c.p[1]) < .3 && Math.hypot(e.p[0] - c.p[0], e.p[2] - c.p[2]) < 2.6 && !this.pool.some(q => q.s?.c === e)).sort((a, b) => Math.hypot(a.p[0] - c.p[0], a.p[2] - c.p[2]) - Math.hypot(b.p[0] - c.p[0], b.p[2] - c.p[2]))[0]; return L && { p: this.world(...L.p), yaw: TURN + L.r }; }
   prompts(L: Prompt[]) {
     if (!this.inside) return; const m = this.me, P = G.player, by = (x: number, y: number, z: number) => Math.abs(m.y - y) < 1.2 ? Math.hypot(m.x - x, m.z - z) : 99; let best = .95, k = -1; this.chairs.forEach((c, i) => { if (Math.abs(c.p[1] - m.y) > .6) return; const d = Math.hypot(c.p[0] - m.x, c.p[2] - m.z); if (d < best && !this.pool.some(q => q.s?.c === c)) { best = d; k = i; } });
     if (k >= 0) { const c = this.chairs[k]; L.push({ label: 'Sit down', d: best + .6, go: () => { this.look = k + 1; const w = this.world(...c.p, W); P.sit(w.x, w.y, w.z, TURN + c.r, true); } }); }

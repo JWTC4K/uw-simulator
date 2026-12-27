@@ -7,7 +7,7 @@ import { GATES } from '../server/race.js';
 import { course } from '../server/courses.js';
 import { cleanChat, cleanLook, cleanName, STATE } from '../server/validate.js';
 import { GUBBY, SCOPE, WELLS, rockAt, STALL, FALL_MS, RUN_MS, hotdogs } from '../server/mission.js';
-import { RULES } from '../server/move.js';
+import { Referee, RULES } from '../server/move.js';
 import { ground } from '../server/ground.js';
 import { BOOTH, GOALS, MOMENT_MS, PULL_GAP_MS, REACH_MS } from '../server/pilchuck.js';
 import { HER, LEADS, LIB, SEAT, STOREY } from '../server/ode.js';
@@ -158,6 +158,10 @@ await test('a speed hack is refused and the player is sent back', {}, async ({ j
   a.s.emit('m', stand(200, 0)); const f = await fix; assert.ok(Math.abs(f.x) < .01, 'back to the last good spot'); await wait(200); assert.equal(seen, 0, 'nobody saw the jump'); assert.ok(Math.abs(seat(S, a.r).state.readFloatLE(0)) < .01);
   a.s.emit('m', stand(15, 0)); await wait(120); assert.ok(Math.abs(seat(S, a.r).state.readFloatLE(0) - 15) < .01, 'running speed is fine');
   await wait(1000); const fix2 = next(a.s, 'fix'); a.s.emit('m', stand(150, 0)); assert.ok(Math.abs((await fix2).x - 15) < .01, '135 m in a second is too fast on foot'); await wait(450); a.s.emit('m', stand(150, 0, 0, 2)); await wait(120); assert.ok(Math.abs(seat(S, a.r).state.readFloatLE(0) - 150) < .01, 'but not on ODM gear');
+});
+await test('a ride on the Loop is not too fast, running that fast is', {}, async () => {
+  const ride = mode => { const r = new Referee(null); for (let i = 0; i <= 900; i++) { const b = stand(0, 0); b.writeFloatLE(i * 2.46, 8); b[16] = mode; if (!r.check(b, 1e6 + i * 100)) return i; } return -1; };
+  assert.equal(ride(4), -1, 'aboard at 24.6 m/s for a minute and a half'); assert.ok(ride(0) > 0, 'on foot that is refused');
 });
 await test('an announced teleport is allowed once, and takes the player out of a race', {}, async ({ join, S }) => {
   const a = await join(), b = await join(), seen = []; a.s.on('race', r => seen.push(r)); a.s.emit('m', stand(0, 0)); await wait(100); a.s.emit('race', { op: 'join' }); b.s.emit('race', { op: 'join' }); await wait(150); assert.equal(seen.at(-1).racers.length, 2);

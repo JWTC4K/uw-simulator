@@ -218,7 +218,7 @@ vec3 shopIn(vec2 u,vec3 d,float w,float h,float k,float sd,vec3 wall){float D=k>
   }
 
   /** site: the photograph to fade into far off, for ground that is not near Seattle. */
-  ground(t1: THREE.Texture, t2: THREE.Texture, t3: THREE.Texture, n: number, near: boolean, wild = false, site?: { glsl: string; map: THREE.Texture }) {
+  ground(t1: THREE.Texture, t2: THREE.Texture, t3: THREE.Texture, n: number, near: boolean, wild = false, site?: { glsl: string; map: THREE.Texture }, /** Shader lines that leave parts of the ground out. */ hole = '') {
     const m = new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0 });
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, { t1: { value: t1 }, t2: { value: t2 }, t3: { value: t3 }, uG: { value: this.g.d }, uGN: { value: this.g.n }, uSz: { value: n }, ...U, ...(site ? { pN: { value: site.map } } : PHOTOS) });
@@ -229,7 +229,7 @@ ${NOISE}
 ${site?.glsl ?? PHOTO}
 vec4 gx,gy;
 void lay(float w,float l,float sc,vec3 tint,float rg,inout vec3 c,inout vec3 n,inout float r){if(w<.004)return;vec2 u=vWP.xz/sc;c+=w*textureGrad(uG,vec3(u,l),gx.xy/sc,gy.xy/sc).rgb*tint;${near ? 'vec3 q=textureGrad(uGN,vec3(u,l),gx.xy/sc,gy.xy/sc).xyz;n.xy+=w*(q.xy*2.-1.);r+=w*rg;' : 'r+=w*rg;'}}`)
-        .replace('#include <map_fragment>', `${site || wild ? '' : FOOTGLSL}{
+        .replace('#include <map_fragment>', `${hole}${site || wild ? '' : FOOTGLSL}{
  vec2 uv=(vL*(uSz-2.)+1.)/uSz;vec4 a=texture2D(t1,uv),b=texture2D(t2,(vL*(uSz*.5-2.)+1.)/(uSz*.5)),p=texture2D(t3,uv);
  gx=vec4(dFdx(vWP.xz),0.,0.);gy=vec4(dFdy(vWP.xz),0.,0.);
  float g=max(0.,1.-a.r-a.g-a.b-a.a-b.r-b.g);${near ? 'if(g>.004&&g<.996){float ge=smoothstep(.34,.66,g+(vn(vWP.xz*17.)-.5)*.42),gk=(1.-ge)/max(1.-g,1e-3);a*=gk;b.rg*=gk;g=ge;}/* turf ends in a ragged but sharp edge */' : ''}float sum=a.r+a.g+a.b+a.a+b.r+b.g+g+1e-4;vec3 c=vec3(0.),n=vec3(0.,0.,1.);float r=0.;float mac=fbm(vWP.xz*.045),mic=vn(vWP.xz*.9);
@@ -244,6 +244,6 @@ void lay(float w,float l,float sc,vec3 tint,float rg,inout vec3 c,inout vec3 n,i
  n.xy*=1.-pud;n=normalize(n);vec3 N=normalize(vWN);gN=normalize(vec3(1.,0.,0.)*n.x-vec3(0.,0.,1.)*n.y+N*n.z);gRough=r;diffuseColor.rgb=c;gEm=c*vec3(1.,.74,.45)*p.a*p.a*uNight*2.6;}`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gRough;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gEm;').replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(gN,0.)).xyz);');
     };
-    m.customProgramCacheKey = () => 'ground' + near + wild + !!site; return m;
+    m.customProgramCacheKey = () => 'ground' + near + wild + !!site + hole; return m;
   }
 }
