@@ -48,7 +48,7 @@ export class Dresser {
   }
   building(b: BData) {
     const a = AVE[b.i]; if (!a?.x) return;
-    const f: Record<string, (b: BData) => void> = { varsity: this.varsity, bank: this.bank, books: this.books, hmart: this.hmart, post: this.post, chapel: this.chapel, solstice: this.solstice, jones: this.jones, tudor: this.tudor, inn: this.inn, neptune: this.neptune, station: this.station, graduate: this.graduate }; f[a.x].call(this, b);
+    const f: Record<string, (b: BData) => void> = { varsity: this.varsity, bank: this.bank, books: this.books, hmart: this.hmart, post: this.post, chapel: this.chapel, solstice: this.solstice, jones: this.jones, tudor: this.tudor, inn: this.inn, neptune: this.neptune, graduate: this.graduate }; f[a.x].call(this, b);
   }
 
   /** Varsity Theatre: stepped white front, yellow-framed reader boards, green edge, red letters. */
@@ -131,14 +131,6 @@ export class Dresser {
     this.bx(f, 0, .6, y - 1, w + .2, 4.6, 1.2, 'plaster', [138, 59, 42]); this.bx(f, 0, 2, y + 3.3, w, .3, 2.4, 'metal', bl); this.bx(f, 0, 2, y + 3.6, w - .2, .3, 2.5, 'metal', rgb('#d8b048')); this.bx(f, 0, 1.9, y + 3.9, w - 1, 2.6, 2.2, 'metal', K); for (let i = 0; i < 5; i++) for (const e of [-1, 1]) this.bx(f, e * (w / 2 - .35), 1.92, y + 3.95 + i * .52, .75, .42, 2.3, 'metal', te);
     this.bx(f, 0, 1.95, y + 6.5, w, .35, 2.35, 'metal', bl); for (let i = 0; i < 3; i++) this.text(f, X.live, 0, 3.01, y + 4.1 + i * .78, w - 1.6, .74, K, i === 1 ? YE : RE); this.bx(f, 0, 3.06, y + 6.82, 7.2, 1.3, .1, 'metal', te); this.text(f, X.neptune, 0, 3.12, y + 6.87, 7, 1.2, te, WH);
     for (const e of [-1, 1]) { const [x, z] = this.pt(f, e * (w / 2 + .03), 1.95), nx = f.ux * e, nz = f.uz * e, q: Face = { x, z, L: 2, nx, nz, ux: nz, uz: -nx }; this.text(q, X.neptune, 0, .03, y + 4.9, 2, .5, K, TE); } for (const s of [-2.4, -.8, .8, 2.4]) this.win(f, s, 1.21, y, 1.44, 2.5, 1, [70, 40, 30]);
-  }
-  /** U District Station: a patchwork of dark slate panels, a glass mouth, the light rail sign. */
-  private station(b: BData) {
-    for (const d of ['E', 'S', 'W'] as Dir[]) for (const f of faces(b, d)) {
-      if (f.L < 4) continue; const top = b.g + b.e, y = this.gy(f), n = Math.round(f.L / 1.25), H = top - y + .4, m = Math.max(1, Math.round(H / .85)); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const k = hash(i * 7 + b.i, j * 13 + (f.L | 0)), c = .62 + k * .8; this.bx(f, (i + .5) * f.L / n - f.L / 2, .04 + k * .05, y - .4 + j * H / m, f.L / n - .03, H / m - .03, .08, 'panel', [78 * c, 82 * c, 84 * c]); }
-      if (d === 'E') continue; const w = Math.min(9, f.L * .55); for (let i = 0; i < 6; i++) { this.win(f, ((i + .5) / 6 - .5) * w, .16, y, w / 6, 3.4, i === 2 || i === 3 ? 1 : 3, [60, 64, 66]); this.bx(f, (i / 6 - .5) * w, .2, y, .08, 3.4, .1, 'metal', [180, 184, 186]); }
-      this.bx(f, 0, 1.6, y + 3.5, w + 1.4, .28, 3.2, 'metal', [196, 200, 202]); this.bx(f, 0, 3.15, y + 3.76, 4.6, .8, .1, 'metal', [40, 44, 48]); this.text(f, X.station, 0, 3.22, y + 3.78, 4.5, .75, [40, 44, 48], WH); this.blade(f, X.link, w / 2 + 1.6, y + 3, 1.6, .7, rgb('#0b6bb5'), WH);
-    }
   }
   private graduate(b: BData) { const f = longest(b, 'E'); this.blade(f, X.grad, f.L / 2 - .8, b.g + 5.5, 1.1, 6.5, rgb('#161b26'), WH, true); for (const d of ['E', 'N'] as Dir[]) for (const q of faces(b, d)) this.bx(q, 0, .1, b.g + b.e - 2.2, q.L, 2.5, .2, 'panel', [30, 38, 52]); }
 

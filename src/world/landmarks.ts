@@ -7,13 +7,14 @@ import { Kit, KM } from './kit';
 import { gltf } from '../core/assets';
 import { doorEdge, porch } from './odegaard/shell';
 import { mccFront } from './mccarty/shell';
+import { udHeads, uwHead } from './loop/heads';
 import { buildSae, SAE_CENTER, SAE_ID } from './sae';
 import type { Terrain } from './types';
 
 const P = (l: typeof LAYERS[number]) => PLAIN + layer(l);
 const GRANITE: V3 = [168, 164, 156], BRICK: V3 = [186, 138, 104];
 /** OSM-derived building ids replaced entirely by a model here. */
-export const REPLACED = [4377, SAE_ID];
+export const REPLACED = [4377, SAE_ID, /* the Loop's street entrances */ 3846, 4118];
 export interface Landmark { name: string; x: number; z: number; r: number; obj: THREE.Object3D; col: Col; far: number }
 
 export function archMesh(g: Geo, mat: THREE.Material, shadow: boolean | 'exact' = true) {
@@ -290,10 +291,11 @@ function obelisk(): THREE.Object3D {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: .6, roughness: .82, metalness: .25 })); m.position.y = .56; m.castShadow = m.receiveShadow = true;
   const k = new Kit(), sh = new THREE.CylinderGeometry(3.5, 4.35, 1.1, 4); sh.rotateY(Math.PI / 4); k.add(sh, { p: [0, .01, 0], c: '#8f877a', g: .92 }); const b = new THREE.Mesh(k.geo(), KM); b.castShadow = b.receiveShadow = true; const o = new THREE.Group(); o.add(b, m); return o;
 }
-export function buildLandmarks(T: Terrain, arch: THREE.Material, arts: { n: string; x: number; z: number; r: number }[], fountain: { x: number; z: number }, classic = arch): Landmark[] {
+export function buildLandmarks(T: Terrain, arch: THREE.Material, arts: { n: string; x: number; z: number; r: number }[], fountain: { x: number; z: number }, classic = arch, /** Place of the first street sign on the sign sheet. */ sign = 0): Landmark[] {
   const out: Landmark[] = [], s = suzzallo(T) as Landmark & { _g: Geo; _shut: Geo }; s.obj = new THREE.Group().add(archMesh(s._g, arch)); { const d = archMesh(s._shut, arch); d.name = 'shut'; s.obj.add(d); } out.push(s);
   { const g = new Geo(-333, 174), shut = new Geo(-333, 174), col = new Col(); porch(doorEdge(), T, g, shut, col); const o = new THREE.Group().add(archMesh(g, arch)), d = archMesh(shut, arch); d.name = 'shut'; o.add(d); out.push({ name: 'Odegaard porch', x: -333, z: 174, r: 14, obj: o, col, far: 500 }); }
   { const g = new Geo(24, -290), shut = new Geo(24, -290), col = new Col(); mccFront(T, g, shut, col); const o = new THREE.Group().add(archMesh(g, arch)), d = archMesh(shut, arch); d.name = 'shut'; o.add(d); out.push({ name: 'McCarty entrance', x: 24, z: -290, r: 60, obj: o, col, far: 500 }); }
+  for (const [name, x, z, r, build] of [['The Loop at U District', -632, -262, 58, udHeads], ['The Loop at Husky Stadium', 140, 905, 34, uwHead]] as const) { const g = new Geo(x, z), shut = new Geo(x, z), col = new Col(); build(T, g, shut, col, sign); const o = new THREE.Group().add(archMesh(g, arch)), d = archMesh(shut, arch); d.name = 'shut'; o.add(d); out.push({ name, x, z, r, obj: o, col, far: 900 }); }
   const kh = kane(T); out.push({ name: 'Kane Hall colonnade', x: -282, z: 188, r: 45, obj: archMesh(kh.g, arch), col: kh.col, far: 900 });
   const dh = denny(T); out.push({ name: 'Denny Hall front', x: -235, z: -34, r: 40, obj: archMesh(dh.g, arch), col: dh.col, far: 1100 });
   const ah = archHall(T); out.push({ name: 'Architecture Hall portico', x: -375, z: 380, r: 12, obj: archMesh(ah.g, arch), col: ah.col, far: 700 });

@@ -39,7 +39,7 @@ Left out because they had closed: Starbucks at 4147, Chi Mac, Supreme, Angkor Wo
 - Blessed Sacrament: the brick, the copper spire in herringbone and the twin belfry lancets are documented. The corner on which the tower stands and its height are estimates.
 - Where the exact unit of a shop was unclear it stands in the most likely one on the right side of the right block.
 - Hidden backs, light wells and most alleys come from the building's type, not from pictures.
-- The station is an exterior only. It is signed with the fictional name Sound Rail, and no train runs or can be ridden.
+- The station has the fictional name The Loop. It can be entered and its trains ridden; see [THE_LOOP.md](../THE_LOOP.md).
 - The summer closure of the Ave between 42nd and 43rd in 2026 is not shown.
 
 ## Where things are in the code

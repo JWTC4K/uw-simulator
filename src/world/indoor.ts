@@ -14,7 +14,7 @@ export interface Zone { g: THREE.Group; u: Record<string, THREE.IUniform>; mat: 
 export interface Prop { n: string; near: THREE.InstancedMesh; far?: THREE.InstancedMesh; m: Float32Array; d: number; /** Not drawn at all from this far away; 0 for always. */ gone: number; at: THREE.Vector3; to: THREE.Vector3 }
 export interface Made { zones: { mesh: Raw; glass: Raw; clear?: Raw }[]; props: Record<string, { near: Raw; far?: Raw; d: number; gone?: number; at: { zone: number; m: Float32Array }[] }>; leaves: { leaf: Leaf; key: string }[]; leaf: Record<string, Raw>; labels: string[]; hit: { v: Float32Array; i: Uint32Array } }
 /** Where a building stands, and how its rooms are cut into light volumes. */
-export interface Site { n: string; key: 'suzzallo' | 'odegaard' | 'ima' | 'mccarty'; origin: readonly [number, number]; turn: number; zones: { n: string; a: V3; b: V3; s: number }[]; zoneAt(x: number, y: number, z: number): number; cells(z: { a: V3; b: V3; s: number }): V3; /** Landmark whose shut doors are taken away once the rooms are ready. */ front: string; /** Middle of the building in its own frame, and the distance from it at which the rooms load. */ mid: [number, number]; near: number }
+export interface Site { n: string; key: 'suzzallo' | 'odegaard' | 'ima' | 'mccarty' | 'loopud' | 'loopuw' | 'loopline'; origin: readonly [number, number]; turn: number; zones: { n: string; a: V3; b: V3; s: number }[]; zoneAt(x: number, y: number, z: number): number; cells(z: { a: V3; b: V3; s: number }): V3; /** Landmark whose shut doors are taken away once the rooms are ready. */ front: string; /** Middle of the building in its own frame, and the distance from it at which the rooms load. */ mid: [number, number]; near: number }
 export const V = new THREE.Vector3(), W = new THREE.Vector3(); const M4 = new THREE.Matrix4(), FR = new THREE.Frustum(), BALL = new THREE.Sphere();
 const worker = () => new Worker(new URL('./suzzallo/suz.worker.ts', import.meta.url), { type: 'module' });
 type Page = { d: Uint8Array; w: number; h?: number };
@@ -57,8 +57,10 @@ export abstract class Indoor<B extends Made = Made> {
   protected shadows(_n: string) { return false; }
   abstract prompts(L: Prompt[]): void;
 
+  /** Whether a door may open at all just now. */ protected allows(_l: Leaf) { return true; }
+
   // ---------------- loading
-  private async load() {
+  protected async load() {
     this.state = 1; this.gy = this.ground(); this.group.position.y = this.gy; this.group.updateMatrixWorld(true); const w = worker(), key = this.site.key;
     try {
       const light = fetch(`${import.meta.env.BASE_URL}assets/${key}/light.bin`).then(r => { if (!r.ok) throw new Error('light.bin ' + r.status); return r.arrayBuffer(); }), P = paints(); P.catch(() => { /* reported below */ }); light.catch(() => { /* reported below */ });
@@ -106,7 +108,7 @@ export abstract class Indoor<B extends Made = Made> {
     if (this.inside !== this.hushed) { this.hushed = this.inside; G.snd.hush(this.inside); if (this.inside) this.entered(); }
     // doors open for whoever comes near
     const near = (x: number, y: number, z: number, r: number) => { this.local(p, V); if (Math.abs(V.y - y) < 2.4 && Math.hypot(V.x - x, V.z - z) < r) return true; for (const o of G.others.list()) { const [a, b] = this.toLocal(o.x, o.z); if (Math.hypot(a - x, b - z) < r) return true; } for (const o of this.folk()) if (Math.abs(o.y - y) < 2.4 && Math.hypot(o.x - x, o.z - z) < r * .75) return true; return false; }, seen = new Set<number>(), k = damp(4.5, dt);
-    if (far < 90) for (const o of this.doors) { const l = o.l; if (!seen.has(l.group)) { seen.add(l.group); const c = Math.cos(l.ry), s = -Math.sin(l.ry), go = near(l.x + c * l.w, l.y, l.z + s * l.w, this.open[l.group] > .1 ? 3.1 : 2.5); this.open[l.group] += ((go ? 1 : 0) - this.open[l.group]) * k; if (this.open[l.group] < .002) this.open[l.group] = 0; } this.turn(o, this.open[l.group]); }
+    if (far < 90) for (const o of this.doors) { const l = o.l; if (!seen.has(l.group)) { seen.add(l.group); const c = Math.cos(l.ry), s = -Math.sin(l.ry), go = this.allows(l) && near(l.x + c * l.w, l.y, l.z + s * l.w, this.open[l.group] > .1 ? 3.1 : 2.5); this.open[l.group] += ((go ? 1 : 0) - this.open[l.group]) * k; if (this.open[l.group] < .002) this.open[l.group] = 0; } this.turn(o, this.open[l.group]); }
     this.people(dt);
   }
   /** After the cameras: what is drawn, how bright it is, and the light on people. */
@@ -114,7 +116,7 @@ export abstract class Indoor<B extends Made = Made> {
     if (!this.ready) return; const c = G.cam, e = this.local(c.position, this.eye), was = this.shut, seeIn = this.inside || this.peek(e); this.group.visible = seeIn; this.shut = this.inside && this.sealed(e); if (was && !this.shut) G.world.sky.shadowR = this.radius; if (!was && this.shut) this.radius = G.world.sky.shadowR;
     if (!seeIn) return; const w = G.world, S = w.sky, night = S.night, cl = S.cur.cloud, day = (1 - night) * (1 - cl * .45), lamp = LAMPK, L = this.S.sunL.value as THREE.Vector3; { const t = V.copy(S.sun.position).sub(S.sun.target.position).normalize(); L.set(t.x * this.cos - t.z * this.sin, t.y, t.x * this.sin + t.z * this.cos); }
     const at = this.inside ? this.eyeIn(e) : 0, sk = this.S.skyC.value as THREE.Color, st = Math.min(1, S.sun.intensity / 6.2) * (1 - night); sk.setRGB(1.5, 1.62, 1.72).multiplyScalar(day).add(this.dim.setRGB(.012, .016, .03)); { /* eyes get used to lamplight, more so in the tall rooms, which are lit from far up */ const to = GAIN * (1 + this.adapt(at, e) * (1 - day)); this.S.gain.value += (to - this.S.gain.value) * (this.S.gain.value < GAIN ? 1 : .05); } this.S.glow.value = 2.6;
-    c.updateMatrixWorld(); FR.setFromProjectionMatrix(M4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).multiply(this.group.matrixWorld)); const on = new Set<number>([at]); this.seen(at, e, on); { const f = c.getWorldDirection(W); this.dir.set(f.x * this.cos - f.z * this.sin, f.y, f.x * this.sin + f.z * this.cos); }
+    this.frame(); const on = new Set<number>([at]); this.seen(at, e, on); { const f = c.getWorldDirection(W); this.dir.set(f.x * this.cos - f.z * this.sin, f.y, f.x * this.sin + f.z * this.cos); }
     for (const { m, l } of this.doors) m.visible = on.has(l.zone) || this.also(l, on);
     this.zones.forEach((z, i) => { z.g.visible = on.has(i); if (z.g.visible) this.light(i, day, lamp, st, L); }); for (const z of this.zones) if (z.g.visible) for (const q of z.props) if ((q.far || q.gone) && (q.at.distanceToSquared(e) > 1 || q.to.dot(this.dir) < .97)) { q.at.copy(e); q.to.copy(this.dir); this.sort(q, e); }
     const b = this.S.blob.value as THREE.Vector4[]; for (const q of b) q.w = 0; if (this.inside && !G.player.first) { this.local(G.player.vis, V); b[0].set(V.x, V.y, V.z, G.player.ground ? 1 : 0); } { let i = 1; for (const o of G.others.list()) { if (i > 3) break; const [x, z] = this.toLocal(o.x, o.z), y = (o as unknown as { y?: number }).y; if (y !== undefined) b[i++].set(x, y - this.gy, z, 1); } }
@@ -123,6 +125,8 @@ export abstract class Indoor<B extends Made = Made> {
     }
     this.after(day, lamp, st, L, on, at);
   }
+  /** What this camera sees, in the building's own frame, for framed(). */
+  protected frame() { const c = G.cam; c.updateMatrixWorld(); FR.setFromProjectionMatrix(M4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).multiply(this.group.matrixWorld)); }
   /** Doors of a room that is not drawn, but whose leaves close off one that is. */
   protected also(_l: Leaf, _on: Set<number>) { return false; }
   protected after(_day: number, _lamp: number, _st: number, _L: THREE.Vector3, _on: Set<number>, _at: number) { /* nothing more */ }
