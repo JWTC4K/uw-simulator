@@ -169,7 +169,7 @@ export class SaeDj {
   }
 
   private get away() {
-    return G.royale?.on || G.titan?.on || G.mog?.on || G.chess?.on || !!G.mission?.air;
+    return G.royale?.on || G.titan?.on || G.mog?.on || G.chess?.on || !!G.mission?.air || !!G.mission?.away;
   }
 
   update(dt: number) {

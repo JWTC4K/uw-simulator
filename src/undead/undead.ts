@@ -28,7 +28,7 @@ export class Undead {
     const c = this.look.getContext('2d')!, w = 72, h = 152; if (src) { const k = Math.min(src.width / w, src.height / h), a = w * k, b = h * k; c.drawImage(src, (src.width - a) / 2, (src.height - b) / 2, a, b, 0, 0, w, h); } else { c.fillStyle = '#9aa4ad'; c.fillRect(0, 0, w, h); c.fillStyle = '#8d5a4a'; c.fillRect(0, 96, w, h); c.fillStyle = '#f0620f'; c.beginPath(); c.ellipse(36, 62, 8, 10, 0, 0, 7); c.ellipse(36, 88, 14, 18, 0, 0, 7); c.fill(); c.fillStyle = '#1d1e22'; c.fillRect(27, 102, 7, 26); c.fillRect(38, 102, 7, 26); }
     c.fillStyle = '#111'; c.fillRect(0, 132, w, 20); c.fillStyle = '#d11'; c.beginPath(); c.arc(36, 142, 6, 0, 7); c.fill(); this.tex.needsUpdate = true;
   }
-  private get away() { return G.royale.on || G.titan.on || G.mog.on || G.chess.on || !!G.mission?.air; }
+  private get away() { return G.royale.on || G.titan.on || G.mog.on || G.chess.on || !!G.mission?.air || !!G.mission?.away; }
 
   prompts(L: Prompt[]) {
     const p = G.player.p; if (this.on || this.away || !this.person?.root.visible || G.player.mode !== 'foot') return; const d = Math.hypot(AT.x - p.x, AT.z - p.z);
