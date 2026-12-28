@@ -1,0 +1,35 @@
+// Pictures of buildings for checking them against photographs. Load in a ?debug page once start() (look.js) has entered the game.
+// await survey.around(id, n): n views circling a building. await survey.at([x, y, z], [tx, ty, tz], fov): one view. Each returns a JPEG blob.
+const T = () => D.THREE, W = () => G.world;
+async function settle(p, cam, all) { const w = W(); for (let i = 0; i < 400; i++) { w.update(p, cam, G.t, 6); const s = w.stats(); if (i > 3 && (all ? s.pending + s.queue === 0 : w.ready(p.x, p.z))) break; await new Promise(r => setTimeout(r, 25)); } for (let i = 0; i < 4; i++) w.update(p, cam, G.t += .02, 2); }
+export async function at(eye, look, fov = 55, { hour = 14, w = 1280, h = 720, all = false, sky = 'clear', q = .86 } = {}) {
+  G.r.setAnimationLoop(null); const C = G.cam.clone(); C.fov = fov; C.aspect = w / h; C.updateProjectionMatrix(); C.position.set(...eye); C.lookAt(...look); C.updateMatrixWorld(true); const f = new (T().Vector3)(...look).sub(C.position).setY(0), foc = f.length() > 30 ? new (T().Vector3)(...look) : C.position.clone();
+  await settle(C.position, C, all); W().sky.weather = sky; for (let i = 0; i < 3; i++) W().sky.update(hour, 9, foc, C.position); const r = G.r, oz = r.getSize(new (T().Vector2)()), pr = r.getPixelRatio(), P = D.post, os = P.scale; r.setPixelRatio(1); r.setSize(w, h, false); P.scale = 1; P.night = W().sky.night; { const S = W().sky; P.sun.dir.copy(S.dir); P.sun.color.copy(S.sun.color); P.clouds.cover = S.cur.cloud; P.clouds.dark = S.night > .5 || S.cur.cloud > .8 ? 0 : .42; P.clouds.field = S.clouds.noise; P.clouds.t = 0; }
+  r.shadowMap.autoUpdate = true; if (G.player) G.player.person.root.visible = false; P.render(r, G.scene, C, G.t, W().far); const b = await new Promise(o => r.domElement.toBlob(o, 'image/jpeg', q)); r.setPixelRatio(pr); r.setSize(oz.x, oz.y, false); P.scale = os; return b;
+}
+export async function around(id, n = 4, { up = .35, pad = 1.05, start = .4, fov = 50, ...o } = {}) {
+  const e = W().reg.find(b => b.i === id), out = []; const y = W().T.at(e.x, e.z), R = Math.max(18, Math.sqrt(e.area) * .75); for (let k = 0; k < n; k++) { const a = start + k / n * Math.PI * 2, d = (R + e.height * .6) * pad + 14, x = e.x + Math.sin(a) * d, z = e.z + Math.cos(a) * d; out.push(await at([x, Math.max(W().T.at(x, z) + 2, y + e.height * up + 6), z], [e.x, y + e.height * .42, e.z], fov, o)); } return out;
+}
+export async function send(name, blob) { await fetch('http://127.0.0.1:5221/' + name, { method: 'POST', body: blob }); }
+const inside = (p, x, z) => { let c = false; for (let i = 0, n = p.length / 2, j = n - 1; i < n; j = i++) { const ax = p[i * 2], az = p[i * 2 + 1], bx = p[j * 2], bz = p[j * 2 + 1]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) c = !c; } return c; };
+/** True when no building stands on the camera or between it and the target. */
+const free = (x, z, tx, tz) => { for (let k = 0; k < 15; k++) { const X = x + (tx - x) * k / 16, Z = z + (tz - z) * k / 16; for (const c of W().chunks.values()) for (const b of c.data.b ?? []) if (Math.abs(b.p[0] - X) < 200 && Math.abs(b.p[1] - Z) < 200 && inside(b.p, X, Z)) return false; } return true; };
+/** The main entrance side of a building from a distance that takes in most of the front. Trees are left out, so walls can be compared. */
+export async function front(id, { dist = 0, up = 0, side = .35, trees = false, ...o } = {}) {
+  const r = W().reg.find(b => b.i === id), e = r.entrances?.find(e => e.main) ?? r.entrances?.[0] ?? r, T = W().T, dx = e.x - r.x, dz = e.z - r.z, l = Math.hypot(dx, dz) || 1, D0 = dist || Math.max(24, r.height * 1.7), eye = (d, s) => { const a = Math.atan2(dx / l, dz / l) + s; return [e.x + Math.sin(a) * d, e.z + Math.cos(a) * d]; };
+  { const C = G.cam.clone(); C.position.set(e.x, 50, e.z); C.updateMatrixWorld(true); await settle(C.position, C, false); }
+  let q = eye(D0, side); find: for (const f of [1, .75, .55]) for (const s of [side, -side, 0, .8, -.8, 1.2, -1.2]) { const c = eye(D0 * f, s); if (free(c[0], c[1], e.x + dx / l, e.z + dz / l)) { q = c; break find; } }
+  const tr = W().trees, was = tr.items; if (!trees) tr.items = new Map(); try { return await at([q[0], T.at(q[0], q[1]) + 2.4 + up, q[1]], [e.x, T.at(e.x, e.z) + r.height * .38, e.z], 68, o); } finally { if (!trees) tr.items = was; }
+}
+/** Takes one picture of each building in a list and sends it out. Poll window.SVn for progress. */
+export function run(ids, tag = 'f', o = {}) { window.SVn = 0; window.SVe = null; (async () => { for (const id of ids) { await send(`${tag}${id}.jpg`, await front(id, o)); window.SVn++; } window.SVn = -1; })().catch(e => window.SVe = e.stack); }
+/** How the picture shows a plain wall colour: a card lit by the sun and one in shade, for each colour. Returns [asked, lit, shaded] as hex. */
+export async function swatch(cols, hour = 14) {
+  const t = T(), out = [], p = G.player.p.clone(); p.y += 60; const m = W().mats.arch, sun = W().sky.dir; for (const [hex, lay] of cols) { const g = new t.PlaneGeometry(6, 6), n = 4, c = parseInt(hex.slice(1), 16), f = (a, k) => new t.BufferAttribute(new Float32Array(Array.from({ length: n }, () => a).flat()), k); g.setAttribute('aA', f([1, 3, 1000 + lay, 0], 4)); g.setAttribute('aF', f([1, 0], 2)); g.setAttribute('aC', new t.BufferAttribute(new Uint8Array(Array.from({ length: n }, () => [c >> 16, c >> 8 & 255, c & 255, 255]).flat()), 4, true));
+    const row = [hex]; for (const lit of [1, 0]) { const o = new t.Mesh(g, m), d = new t.Vector3(sun.x, 0, sun.z).normalize().multiplyScalar(lit ? 1 : -1); o.position.copy(p); o.lookAt(p.clone().add(d)); o.updateMatrixWorld(); G.scene.add(o); const q = p.clone().addScaledVector(d, 7), b = await at([q.x, q.y, q.z], [p.x, p.y, p.z], 30, { hour, w: 64, h: 64 }), i = await createImageBitmap(b), x = new OffscreenCanvas(64, 64).getContext('2d'); x.drawImage(i, 0, 0); const a = x.getImageData(16, 16, 32, 32).data, s = [0, 0, 0]; for (let j = 0; j < a.length; j += 4) for (let k = 0; k < 3; k++) s[k] += a[j + k]; row.push('#' + s.map(v => Math.round(v / (a.length / 4)).toString(16).padStart(2, '0')).join('')); G.scene.remove(o); } out.push(row); } return out;
+}
+/** One view from the street: standing height h over the ground at x, z, looking along angle a (0 is north, clockwise). */
+export async function street(name, x, z, a, { h = 2.4, fov = 68, up = 3, ...o } = {}) { const y = W().T.at(x, z) + h; await send(name + '.jpg', await at([x, y, z], [x + Math.sin(a) * 40, y + up, z - Math.cos(a) * 40], fov, { w: 960, h: 540, ...o })); }
+/** Several street views, one after another: [name, x, z, angle, options]. Resolves when done or after 25 s, whichever comes first. */
+export function tour(list) { window.SVn = 0; window.SVe = null; (async () => { for (const l of list) { await street(...l); window.SVn++; } window.SVn = -1; })().catch(e => window.SVe = e.stack); return wait(); }
+export async function wait(ms = 25000) { const t = Date.now(); while (window.SVn >= 0 && !window.SVe && Date.now() - t < ms) await new Promise(r => setTimeout(r, 200)); return window.SVn + ' ' + window.SVe; }

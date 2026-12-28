@@ -12,19 +12,19 @@ class El {
   get textContent() { return this.t + this.kids.map(k => k.textContent).join(''); } set textContent(v: string) { this.t = v; this.kids = []; }
   get lastChild(): El | null { return this.kids.at(-1) ?? null; }
   append(...k: (El | string)[]) { for (const e of k) { const n = e instanceof El ? e : Object.assign(new El(), { textContent: e }); n.up = this; this.kids.push(n); } }
-  replaceChildren(...k: El[]) { this.kids = []; this.append(...k); } insertBefore(e: El) { this.append(e); }
+  replaceChildren(...k: El[]) { this.kids = []; this.append(...k); } insertBefore(e: El) { this.append(e); } after(e: El) { this.up?.append(e); }
   remove() { if (this.up) this.up.kids = this.up.kids.filter(k => k !== this); this.up = null; }
   all(): El[] { return this.kids.flatMap(k => [k, ...k.all()]); } focus() { } setAttribute() { } addEventListener() { } requestPointerLock() { }
 }
 type Key = (e: { code: string; repeat: boolean; target: { tagName: string }; preventDefault(): void }) => void;
 /** Settings open on top of the game, on a real UI and a real Input whose key handler the test calls itself. Everything is put back afterwards. */
 async function stubbed(f: (o: { ui: UI; root: El; key: (code: string) => void; click: (t: string) => void }) => Promise<void> | void) {
-  const g = G as unknown as Record<string, unknown>, keep = ['ui', 'input', 'snd', 'set', 'playing'].map(k => [k, g[k]] as const), stand = ['document', 'window', 'addEventListener', 'dispatchEvent', 'localStorage', 'KeyboardEvent'], had = stand.map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)] as const), on: Record<string, Key[]> = {};
+  const g = G as unknown as Record<string, unknown>, keep = ['ui', 'input', 'snd', 'set', 's', 'playing'].map(k => [k, g[k]] as const), stand = ['document', 'window', 'addEventListener', 'dispatchEvent', 'localStorage', 'KeyboardEvent'], had = stand.map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)] as const), on: Record<string, Key[]> = {};
   const put = (k: string, value: unknown) => Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
   put('document', { createElement: (t: string) => Object.assign(new El(), { tag: t }), documentElement: new El(), addEventListener() { } }); put('window', globalThis); put('dispatchEvent', () => true); put('localStorage', { setItem() { } }); put('KeyboardEvent', class { });
   put('addEventListener', (t: string, f: Key) => (on[t] ??= []).push(f));
   const root = new El(), ui = Object.create(UI.prototype) as UI; Object.assign(ui, { root, stack: [], fadeEl: new El(), hud: new El() });
-  Object.assign(G, { ui, input: new Input(new El() as unknown as HTMLElement, {}), snd: { ui() { }, volumes() { } }, set: { ...DEFAULT_SETTINGS, keys: {} }, playing: true });
+  Object.assign(G, { ui, input: new Input(new El() as unknown as HTMLElement, {}), snd: { ui() { }, volumes() { } }, set: { ...DEFAULT_SETTINGS, keys: {} }, s: { name: 'Ann', day: 0, hour: 12, money: 60 }, playing: true });
   const key = (code: string) => { for (const h of on.keydown ?? []) h({ code, repeat: false, target: { tagName: 'CANVAS' }, preventDefault() { } }); }, click = (t: string) => { const b = root.all().filter(e => e.tag === 'button' && e.textContent === t); ok(b.length, `no "${t}" button`); b.at(-1)!.onclick!({ preventDefault() { } }); };
   try { settings(ui, 'Controls'); await f({ ui, root, key, click }); } finally { ui.closeAll(); for (const [k, v] of keep) g[k] = v; for (const [k, d] of had) if (d) Object.defineProperty(globalThis, k, d); else delete (globalThis as Record<string, unknown>)[k]; }
 }
@@ -33,10 +33,12 @@ const same = (m: string) => { for (const [a, c] of Object.entries(DEFAULT_KEYS))
 
 export async function aKeyPressedAfterSettingsClosedIsNotABinding() {
   // Asked for a new Jump key, then closed the window with the mouse: W walks forward, as before.
-  await stubbed(({ ui, key, click }) => { click('Space'); ok(G.input.capture, 'the Jump button did not wait for a key'); click('Close'); ok(!ui.blocking, 'Close did not close Settings'); key('KeyW'); same('after Close'); ok(G.input.held('fwd'), 'W did not walk forward'); });
+  await stubbed(({ ui, key, click }) => { click('Space'); ok(G.input.capture, 'the Jump button did not wait for a key'); click('Back Esc'); ok(!ui.blocking, 'Back did not close Settings'); key('KeyW'); same('after Back'); ok(G.input.held('fwd'), 'W did not walk forward'); });
+  // The same when a tab at the top opens another window.
+  await stubbed(({ ui, key, click }) => { let map = 0; ui.map = () => { map++; }; click('Space'); click('Map'); ok(map === 1 && !ui.blocking, 'the Map tab did not leave Settings'); key('KeyW'); same('after the Map tab'); ok(G.input.held('fwd'), 'W did not walk forward'); });
   // The same when the game closes the window (a race countdown, a football match).
   await stubbed(({ ui, key, click }) => { click('Space'); ui.closeAll(); key('KeyW'); same('after the game closed Settings'); ok(G.input.held('fwd'), 'W did not walk forward'); });
-  return 'W walked forward both times';
+  return 'W walked forward every time';
 }
 export async function anotherPageStopsWaitingForAKey() {
   // Asked for a new Jump key, then went to the Sound page, or reset the controls: the key pressed next changes nothing.
