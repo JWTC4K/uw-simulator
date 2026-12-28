@@ -21,9 +21,10 @@ Everything in the game and how to play it. New here? Read [Your first ten minute
 15. [Throwing things and campus security](#throwing-things-and-campus-security)
 16. [Pets](#pets)
 17. [Inside Suzzallo Library](#inside-suzzallo-library)
-18. [The shop](#the-shop)
-19. [Events](#events)
-20. [Settings and troubleshooting](#settings-and-troubleshooting)
+18. [Inside Odegaard Library](#inside-odegaard-library)
+19. [The shop](#the-shop)
+20. [Events](#events)
+21. [Settings and troubleshooting](#settings-and-troubleshooting)
 
 ![The title screen](images/title.webp)
 
@@ -32,7 +33,7 @@ Everything in the game and how to play it. New here? Read [Your first ten minute
 1. Choose **Play** to join other people, or **Play alone**. Pick a look and a name.
 2. Walk with `W` `A` `S` `D`, look with the mouse, run with `Shift`.
 3. Press `F`. You are now on a skateboard. Press it again to get off. Next to a scooter or a bike, `F` takes that instead.
-4. Press `N` for the map. Zoke Jogger, Gubby, the Viewfinder and the WSU graffiti are marked on it: those are missions.
+4. Press `N` for the map. Zoke Jogger, Gubby, Tamsin, the Viewfinder and the WSU graffiti are marked on it: those are missions.
 5. Press `↑` for your phone and open **Gigs**. Mark the burger job and go cook something.
 6. Press `J` to join a scooter race from wherever you are.
 
@@ -127,6 +128,12 @@ There is one more car. It is not for sale, it is not on the map, and it is behin
 ### Buses
 
 Dawg Metro route 45 loops the U District with four stops. Press `E` at the front door while it waits. Inside you can walk the aisle, sit, and get off at any stop.
+
+### The Loop
+
+The Loop is the light rail under campus. It has two stations: **U District**, with doors on Brooklyn Avenue at NE 43rd Street and near NE 45th Street, and **University of Washington**, the glass hall beside Husky Stadium, which also has a door on the footbridge. Buy a ticket at a machine for $3 and tap a yellow reader. Without a tap you pay $5 on board.
+
+Take the moving stairs or an elevator down. Northbound trains go from University of Washington to U District, southbound trains the other way. A train comes every two to three minutes in each direction. Walk in when the doors open; a chime sounds before they shut. On board you can walk about or sit. Stay on past the last station and you are set down there again. Keep off the track.
 
 ### The quick way
 
@@ -298,6 +305,18 @@ Giants only fall to a slash at the back of the neck, at the gold ring. Build spe
 
 Look through the **Viewfinder** south of Drumheller Fountain. The mountain blows up, Siddarth lends you his powers, and you fly around burning lava rocks out of the sky with laser eyes before they hit Suzzallo, the Quad and the stadium. Five may get through. The last rock is enormous. Friends can join at any time with `Y`.
 
+### A Seat in Odegaard
+
+**Tamsin** stands outside the doors of Odegaard with a cardboard sign and will pay you, literally, to find her a seat. You can haggle. Look into the five leads inside, and when none of them works out, empty the third floor another way: whisper to students until the rumor spreads. It fades when nobody talks, so more friends make it quicker. Then leave a jacket on the good seat by the window, walk her up before everyone comes back, and keep Bryce out of her chair.
+
+### Peaks and Professors
+
+**Priya** runs a club table on Red Square with a banner over it. Kai, a student, and Prof. Lindqvist, a geologist, are arguing in front of it, and she is taking them both up Mount Pilchuck. The van drops you at the trailhead with packs, poles and jackets. Sign the register (`E`) and follow the trail: 2.7 miles and 2,300 feet of climbing through old trees, past the creek and the talus, to the fire lookout on the summit.
+
+Things happen on the way. Hold still at lunch and a jay lands on your hand too. On the granite slab the professor slips: take hold of him with `E`, then tap `E` to pull. Tired arms lose ground, so keep going; every friend who holds on makes it quicker. If nobody helps, the club gets him up in the end.
+
+The club walks just ahead and waits at the good parts. On the long quiet stretches `E` catches you up with them. Watch for pikas, marmots, mountain goats and ravens: each one goes into your field notes the first time. When you have seen enough of the view, head back to campus from the summit, or ride the van from the parking lot at any time.
+
 ### Gubby's 20 Cups
 
 **Gubby**, a short walk north of the fountain, is very thirsty. Fill cups at the fountain or at the drinking fountains beside the paths, carry up to four at a time and walk back without spilling. Friends can help. Then see what twenty cups do.
@@ -386,6 +405,16 @@ Walk up the steps from Red Square and through any of the three portals. The door
 - **The stacks:** second, third and fourth floor, and government papers and maps on the ground floor. Use the elevators past the reference desk or the stairs beside them.
 
 Walk up to an empty chair to sit down. Coffee costs $3 to $6.
+
+## Inside Odegaard Library
+
+The doors are on Red Square, between the brick piers. It is finals week in there, all year.
+
+- **First floor:** the wide stair, the orange lounges, the active learning classrooms and the coffee bar.
+- **Second floor:** the help desk, the computers and the writing center.
+- **Third floor:** quiet study behind the glass, the book stacks and the windows.
+
+Nearly every seat is taken. A few are not. Outside, somebody would like to hear about those, see [A Seat in Odegaard](#a-seat-in-odegaard).
 
 ## The shop
 

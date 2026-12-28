@@ -6,7 +6,7 @@ import { Board, prism, rect, sign, PALE, OAK, DOAK, TAUPE, IRON, LAMP, type P2, 
 const APSE: [number, number][] = [[31.4, -10], [30.9, -10.9], [27.16, -12.6], [22.83, -12.6], [19.6, -10.82]];
 const flip = (p: [number, number][]): P2[] => p.map(([x, z]) => [x, -z]);
 /** A closed door with its frame, number plate and, for lifts, steel leaves. Faces the way r points. */
-function door(w: Work, d: Door, y: number) {
+export function door(w: Work, d: Door, y: number) {
   const g = w.g, W = d.w ?? .95, h = 2.13; g.move(d.x, y, d.z, d.r + Math.PI, () => {
     const z = .075, col = d.lift ? '#8f8b84' : '#6f675c'; g.ink('metal', col, .45, .3); g.sweep([[-W / 2, 0, z], [-W / 2, h, z], [W / 2, h, z], [W / 2, 0, z]], [[.09, -.08], [.09, .02], [.07, .03], [.01, .03], [0, .02], [0, -.05]], [0, 0, 1], 1);
     const n = d.two ? 2 : 1, lw = W / n; for (let i = 0; i < n; i++) { const c = -W / 2 + (i + .5) * lw; if (d.lift) { g.ink('metal', '#b4b2ad', .3, .85); g.slab(c, .01, z - .05, lw - .008, h - .02, .05, .004); continue; } g.ink('oak', d.glass ? OAK : '#b98a55', .45); g.slab(c, .01, z - .05, lw - .01, h - .02, .05, .004); if (d.glass || d.s) { g.ink('metal', '#22282c', .12); const gw = d.glass ? lw * .62 : .14, x = d.glass ? c : c + lw * .28; g.slab(x, d.glass ? .35 : 1.1, z - .02, gw, d.glass ? 1.55 : .75, .024, .002); } g.ink('metal', '#b9b3a5', .3, .85); const hx = c + (i ? -1 : 1) * lw * .4; g.lathe([hx, 1, z + .015], [[.03, -.01], [.034, 0], [.03, .012], [0, .014]], 10); g.rod([hx, 1, z + .045], [hx - (i ? -1 : 1) * .12, 1, z + .045], .011, 6); g.rod([hx, 1, z], [hx, 1, z + .045], .011, 6); g.slab(c, .03, z - .021, lw - .08, .22, .024, .002); }
