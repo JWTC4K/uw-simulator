@@ -2,7 +2,7 @@
 import { Signals } from '../world/signals';
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { G, angDiff, clamp, damp, emit, lerp } from '../core/ctx';
+import { G, angDiff, clamp, damp, emit, lerp, room } from '../core/ctx';
 import { CG, grp } from '../world/world';
 import { Pool } from '../world/kit';
 import { loadBaked, type Baked } from '../core/assets';
@@ -126,7 +126,7 @@ export class Vehicles {
   repaint(color = G.gear.paint) { const r = this.cur; if (!r || r.type !== 'scooter' && r.kind !== 'car') return; r.color = color; this.ride?.setColorAt(0, new THREE.Color(r.color)); if (this.ride?.instanceColor) this.ride.instanceColor.needsUpdate = true; }
   enter(type: string, color: string, x: number, z: number, rot: number) {
     if (type === 'scooter') color = G.gear.paint;
-    if (this.cur) this.leave(true); const g = this.model(type, color), P = G.player, y = Math.max(G.world.T.at(x, z), P.p.y - 1.5 < G.world.T.at(x, z) ? -99 : P.p.y); G.scene.add(g);
+    if (this.cur) this.leave(true); const g = this.model(type, color), P = G.player, y = room() ? P.p.y : Math.max(G.world.T.at(x, z), P.p.y - 1.5 < G.world.T.at(x, z) ? -99 : P.p.y); G.scene.add(g);
     const car = !!CARS[type] && !this.RB[type], r: Ride = { kind: car ? 'car' : type as 'bike', type, pos: new THREE.Vector3(x, y, z), yaw: rot, speed: 0, camH: 1.45, camD: 4.2, group: g, color, slip: 0, drift: 0, charge: 0, marking: false }; this.cur = r; P.mode = 'vehicle'; P.person.root.visible = true; this.lean = this.air = this.vy = this.pitch = 0; this.flip.reset(); this.jumped = this.wr.on = false; this.wr.k = 0; this.up.copy(r.pos); g.position.copy(r.pos);
     P.hideBody = false; P.teleport(x, y, z, rot); this.roll = this.land = 0; if (type === 'board') this.sk.start(r); if (car) { this.dr.start(r); r.camH = 2.3; r.camD = 6.5 + CARS[type].len * .4; P.hideBody = !SEAT[type]; } if (type === 'scooter') G.snd.ui('scooter'); emit('ride', { kind: type });
   }
