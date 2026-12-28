@@ -9,7 +9,7 @@ import { Slip } from './slip';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, UP = new V(0, 1, 0);
 /** Ragdoll pieces touch the ground, walls, props and cars. They ignore each other and the player's own capsule. */
-const RAG = 64, TOUCH = CG.TERRAIN | CG.BUILD | CG.PROP | CG.CAR;
+const TOUCH = CG.TERRAIN | CG.BUILD | CG.PROP | CG.CAR;
 /** One rigid piece: the bone it drives, the bone where it hangs from its parent, and its size. hinge 1 is a knee and -1 an elbow. */
 interface Seg { id: string; bone: string; a: string; b: string; ext: number; r: number; up?: string; hinge?: 1 | -1 }
 const SEGS: Seg[] = [
@@ -35,7 +35,7 @@ export class Doll {
       const A = p.bones[s.a].getWorldPosition(new V()), B = p.bones[s.b].getWorldPosition(new V()), d = B.clone().sub(A); if (d.lengthSq() < 1e-6) d.set(0, -1, 0); d.normalize();
       const E = B.clone().addScaledVector(d, s.ext), len = A.distanceTo(E), C = A.clone().add(E).multiplyScalar(.5), q = new Q().setFromUnitVectors(UP, d), bone = p.bones[s.bone], off = q.clone().invert().multiply(bone.getWorldQuaternion(new Q())), bp = bone.getWorldPosition(new V()).sub(C).applyQuaternion(q.clone().invert());
       const rb = G.phys.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(C.x, C.y, C.z).setRotation(q).setLinvel(v.x, v.y, v.z).setAngvel({ x: w.x + (Math.random() - .5) * 2, y: w.y + (Math.random() - .5) * 2, z: w.z + (Math.random() - .5) * 2 }).setLinearDamping(.25).setAngularDamping(1.1).setCcdEnabled(true));
-      G.phys.createCollider(R.ColliderDesc.capsule(Math.max(.01, len / 2 - s.r), s.r).setDensity(700).setFriction(1).setRestitution(.08).setCollisionGroups(grp(RAG, TOUCH)), rb);
+      G.phys.createCollider(R.ColliderDesc.capsule(Math.max(.01, len / 2 - s.r), s.r).setDensity(700).setFriction(1).setRestitution(.08).setCollisionGroups(grp(CG.RAG, npc || G.player.solid !== CG.ROOM ? TOUCH : CG.ROOM)), rb);
       const part: Part = { s, rb, q0: q, off, C0: C, bp, bone, up: s.up ? by.get(s.up) : undefined }; by.set(s.id, part); this.parts.push(part);
       if (part.up) { const u = part.up, inv = (o: Part) => o.q0.clone().invert(); G.phys.createImpulseJoint(R.JointData.spherical(A.clone().sub(u.C0).applyQuaternion(inv(u)), A.clone().sub(C).applyQuaternion(inv(part))), u.rb, rb, true); }
     }
@@ -131,12 +131,12 @@ export class Rags {
   private step(d: Doll, dt: number, n?: Npc) {
     const P = G.player, T = G.world.T; d.t += dt;
     if (d.phase === 'fall') {
-      d.limits(); d.apply(); const c = d.at(), ty = T.at(c.x, c.z);
+      d.limits(); d.apply(); const c = d.at(), room = !n && P.solid === CG.ROOM, ty = room ? P.floor(c.x, c.y + .3, c.z, 3) : T.at(c.x, c.z);
       if (n) { n.x = c.x; n.z = c.z; n.y = ty; n.act = 'idle'; n.until = G.t + 1e3; n.p.stands(false); } else { P.carry(c.x, Math.max(ty, c.y - .55), c.z); P.v.set(0, 0, 0); }
       if (c.y < ty - 4 || d.t > (n ? 4.5 : 7) || (d.t > (n ? 1.1 : 1.5) && d.settled(dt))) {
         const x = c.x, z = c.z, ground = n ? ty : P.floor(x, c.y + .6, z, 3), yaw = n ? n.yaw : P.yaw; d.rise();
         if (n) { n.y = ground; n.p.play('Idle_Loop', 0); n.until = G.t + 2 + Math.random() * 3; }
-        else { let gx = x, gz = z, gy = Math.max(ground, ty); if (ty < G.world.meta.lake - .3) { gx = G.s.x; gz = G.s.z; gy = G.world.T.at(gx, gz) + .2; } P.mode = 'foot'; P.col.setEnabled(true); P.teleport(gx, gy, gz, yaw); P.person.play('Idle_Loop', 0); }
+        else { let gx = x, gz = z, gy = Math.max(ground, ty); if (!room && ty < G.world.meta.lake - .3) { gx = G.s.x; gz = G.s.z; gy = G.world.T.at(gx, gz) + .2; } P.mode = 'foot'; P.col.setEnabled(true); P.teleport(gx, gy, gz, yaw); P.person.play('Idle_Loop', 0); }
       }
       return false;
     }
