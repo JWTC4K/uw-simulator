@@ -95,5 +95,7 @@ export class Station extends Indoor<LoopBuilt> {
   }
   /** Set down here from a train. */
   enter() { if (!this.ready) return; this.inside = true; this.local(G.player.p, this.me); }
+  /** Out of the lift where the player is, for a fast travel that takes them away mid-ride: the lift stops carrying them once they are far off, and they would be left held for good. */
+  unlift() { if (this.lift < 0) return; const P = G.player; this.lift = -1; P.mode = 'foot'; P.col.setEnabled(true); }
   get rail() { return RAIL; }
 }
