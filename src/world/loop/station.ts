@@ -27,7 +27,7 @@ const SITE = [
 interface Cab { y: number; to: number; from: number; t: number; T: number; wait: number; open: number; m: THREE.InstancedMesh; ride: boolean }
 
 export class Station extends Indoor<LoopBuilt> {
-  readonly cfg; readonly halt; built!: LoopBuilt; private steps: { e: Esc; m: THREE.InstancedMesh; n: number }[] = []; private cabs: Cab[] = []; private boards: { k: Screen['k']; c: HTMLCanvasElement; t: THREE.CanvasTexture }[] = []; private tick = 0; private blocks: RAPIER.Collider[] = []; paid = false; private plain?: THREE.Object3D[]; private lift = -1;
+  readonly cfg; readonly halt; built!: LoopBuilt; private steps: { e: Esc; m: THREE.InstancedMesh; n: number }[] = []; private cabs: Cab[] = []; private boards: { k: Screen['k']; c: HTMLCanvasElement; t: THREE.CanvasTexture }[] = []; private tick = 0; private blocks: RAPIER.Collider[] = []; paid = false; private plain?: THREE.Object3D[]; /** The lift the player is riding, -1 for none. */ lift = -1;
   constructor(readonly n: number) { const h = HALTS[n], c = SITE[n]; super({ n: h.name + ' Station', key: h.key, origin: h.origin, turn: h.turn, zones: c.P.ZONES, zoneAt: c.P.zoneAt, cells: c.P.cells, front: c.front, mid: c.mid, near: c.near }); this.cfg = c; this.halt = h; }
   get doorsOut(): Door[] { return this.cfg.P.DOORS as Door[]; } get platform() { return this.inside && this.me.y < 3 && this.me.y > -1; }
   protected home: V3 = [0, .1, 12];
