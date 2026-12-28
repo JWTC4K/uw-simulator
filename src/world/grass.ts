@@ -6,6 +6,8 @@ import type { World } from './world';
 const CELL = 6, R = 5;
 /** Rectangles with no grass: x0, z0, x1, z1. */
 export const BARE: number[][] = [];
+/** The same for ground with any other outline. */
+export const PAVED: ((x: number, z: number) => boolean)[] = [];
 export class Grass {
   private m: THREE.InstancedMesh; private cells = new Map<string, Float32Array>(); private at = ''; private n = 0; dens = 1; private max = 26000;
   constructor(scene: THREE.Scene, private w: World) {
@@ -16,7 +18,7 @@ export class Grass {
   }
   private cell(cx: number, cz: number): Float32Array | null {
     const x0 = cx * CELL, z0 = cz * CELL, C = [0, 1, 2, 3].map(i => this.w.chunkOf(x0 + (i & 1) * CELL, z0 + (i >> 1) * CELL)); if (!C.every(c => c?.near)) return null; const o: number[] = [], K = 210, T = this.w.T, mx = Math.floor(x0 / 128), mz = Math.floor(z0 / 128); // a cell can straddle chunks: each tuft reads the mask of the chunk it stands in
-    for (let i = 0; i < K; i++) { const s = cx * 7919 + cz * 104729 + i * 31, x = x0 + hash(s, 1) * CELL, z = z0 + hash(s, 2) * CELL, q = C[(Math.floor(x / 128) > mx ? 1 : 0) + (Math.floor(z / 128) > mz ? 2 : 0)]!.res as unknown as { t1: Uint8Array; t2: Uint8Array; tn: number }, n = q.tn, h = n / 2, u = (x / 128 - Math.floor(x / 128)), v = (z / 128 - Math.floor(z / 128)), a = (Math.min(n - 1, v * n | 0) * n + Math.min(n - 1, u * n | 0)) * 4, b = (Math.min(h - 1, v * h | 0) * h + Math.min(h - 1, u * h | 0)) * 4; if (q.t1[a] + q.t1[a + 1] + q.t1[a + 2] + q.t1[a + 3] > 26 || q.t2[b] + q.t2[b + 1] > 26 || Math.abs(x / 128 - Math.round(x / 128)) < 1e-3) continue; const y = T.at(x, z); if (y < this.w.meta.lake + .15 || y > 1500 || BARE.some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3])) continue; o.push(x, y - .01, z, hash(s, 3) * 6.28, .08 + .09 * hash(s, 4) * hash(s, 5) + .05 * hash(cx * 3, cz * 5)); } return new Float32Array(o);
+    for (let i = 0; i < K; i++) { const s = cx * 7919 + cz * 104729 + i * 31, x = x0 + hash(s, 1) * CELL, z = z0 + hash(s, 2) * CELL, q = C[(Math.floor(x / 128) > mx ? 1 : 0) + (Math.floor(z / 128) > mz ? 2 : 0)]!.res as unknown as { t1: Uint8Array; t2: Uint8Array; tn: number }, n = q.tn, h = n / 2, u = (x / 128 - Math.floor(x / 128)), v = (z / 128 - Math.floor(z / 128)), a = (Math.min(n - 1, v * n | 0) * n + Math.min(n - 1, u * n | 0)) * 4, b = (Math.min(h - 1, v * h | 0) * h + Math.min(h - 1, u * h | 0)) * 4; if (q.t1[a] + q.t1[a + 1] + q.t1[a + 2] + q.t1[a + 3] > 26 || q.t2[b] + q.t2[b + 1] > 26 || Math.abs(x / 128 - Math.round(x / 128)) < 1e-3) continue; const y = T.at(x, z); if (y < this.w.meta.lake + .15 || y > 1500 || BARE.some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3]) || PAVED.some(f => f(x, z))) continue; o.push(x, y - .01, z, hash(s, 3) * 6.28, .08 + .09 * hash(s, 4) * hash(s, 5) + .05 * hash(cx * 3, cz * 5)); } return new Float32Array(o);
   }
   update(p: THREE.Vector3, on: boolean) {
     this.m.visible = on && this.dens > 0; if (!this.m.visible) return; const cx = Math.floor(p.x / CELL), cz = Math.floor(p.z / CELL), k = cx + '_' + cz; let miss = false, made = 0; if (k === this.at && this.n++ % 12) return;

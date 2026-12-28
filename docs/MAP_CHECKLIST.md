@@ -12,7 +12,7 @@ Section 11 of the update. Each named building, grouped by area, with how far its
 | University Village | 23 shop buildings: one or two tall storeys with shopfronts, white membrane roofs, varied wall colours (they were three and four storey blocks with grey roofs) | USGS aerial, `uvillage-aerial-usgs.png` | `uvillage-before.jpg`, `uvillage-after.jpg` |
 | Husky Stadium, IMA | Looked at again from above; seating, roofs and field already match the lidar and photos, no change | USGS aerial | `east-after.jpg` |
 
-Still wrong after this pass: the curved roofs of Dempsey Indoor and the tennis center are flat in the game (the building generator has no curved roof); U Village landscaping and its parking garages are not modelled separately.
+Still wrong after this pass: the curved roofs of Dempsey Indoor and the tennis center are flat in the game (the building generator has no curved roof). University Village was rebuilt from the ground up on 2026-12-24, garages and landscaping included: see `docs/uvillage/RESEARCH.md`.
 
 ## Every area
 
@@ -38,6 +38,8 @@ Still wrong after this pass: the curved roofs of Dempsey Indoor and the tennis c
 - **automatic, not checked** (5): Conibear Shellhouse Annex, Graves Annex, Graves Hall, Wayne Glittinger Team Building, Women's Fastpitch Softball Building
 
 ### U District and west
+
+- **rebuilt 2026-12-24**: the whole district off campus, see `docs/udistrict/RESEARCH.md`. The lists below were made before that and only still hold for University buildings.
 
 - **checked against a photo** (16): Alder Hall, Aquatic & Fishery Sciences, Cedar East, Cedar West, Commodore-Duchess Apartments, Condon Hall, Elm Hall, Gould Hall, Lander Hall, Maple Hall, Poplar Hall, Schmitz Hall, Social Work Speech and Hearing Sciences Building, Terry Hall, University of Washington Tower, William H. Foege Genome Sciences Building
 - **set from knowledge, no photo** (1): George F. Russell Jr. Hall

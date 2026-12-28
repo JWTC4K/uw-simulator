@@ -1,13 +1,15 @@
 /** How each real building looks from outside. Every entry was set by eye from photographs of that building (the university's campus map
  *  pictures and public photo collections); nothing here is traced from them. facade() turns an entry into walls and masonry. */
+import { ODE, odeShell } from './odegaard/shell';
 import type { BData, ChunkData, Terrain } from './types';
 import { levels, pts, areaOf, hash } from './types';
 import { type Geo, type Col, rgb } from './geo';
 import { PLAIN, SID, STYLES, layer, bays } from './spec';
-import { AVE } from './avedata';
+import { udLook } from './ud/looks';
+import { fronted } from './ud/shops';
 import { homeOf } from './homes';
 import { toWorld } from './suzzallo/plan';
-import { Edge, type Mat, type Portal, mould, frust, buttress, battlements, balustrade, portal, glassDoor, gablet, oriel, blades, hoods, barrel, tone, tower, folds, banner, spire } from './parts';
+import { Edge, type Mat, type Portal, mould, frust, buttress, battlements, balustrade, portal, glassDoor, gablet, oriel, blades, hoods, barrel, tone, tower, folds, banner, spire, steeple } from './parts';
 
 /** Height (floors when positive, metres when negative, 0 for whatever is left), style, colour, metres out from the wall below. */
 type Band = [number, string, string?, number?];
@@ -16,11 +18,12 @@ type Ft =
   | ['butt', number, number, number, 'pin' | 'slope' | 'cap', number?, string?] | ['pier', number, number, number, Mat, string, number?, number?]
   | ['crn', number?, number?] | ['gab', number, number, number, { win?: number; pins?: boolean; round?: boolean; stone?: 1; skirt?: number }?]
   | ['fin', number, number, number, number, string, number?, Mat?] | ['hood', number, number, number, string, number?]
+  | /** Bays that stand out from the wall: spacing, width, depth, first floor, style, colour. */ ['bay', number, number, number, number, string, string]
   | ['ori', number, number, number, number, number, string?] | ['bal'] | ['balc', number, string?] | ['zig', number, number, number, string] | ['ban', number, number, number, number, string];
-interface Wall { b: Band[]; ft?: Ft[] }
+export interface Wall { b: Band[]; ft?: Ft[] }
 type Door = { p: Portal['kind']; w: number; h: number; top?: Portal['top']; wood?: string; proud?: number; jamb?: number; stone?: string } | { g: number; h: number; can?: number; c?: string };
 export interface Fac extends Wall { /** Wall colour, trim colour, roof colour. */ c: string; t?: string; rc?: string; /** Corrected survey: storeys, eaves and top in metres. */ f?: number; e?: number; tp?: number; flat?: 1;
-  /** Walls that differ: a side (N, E, S, W, front) with an optional length test, or edge numbers. */ on?: [string, Wall][]; door?: Door | 0; /** Penthouse walls. */ up?: [string, string]; barrel?: [number, string, string]; /** Tower: wall it stands on, metres along it to its middle, width, height, stone. */ tw?: [number, number, number, number, string, string?]; /** Slender lantern tower: metres east and south, radius, height above the entrance. */ sp?: [number, number, number, number] }
+  /** Walls that differ: a side (N, E, S, W, front) with an optional length test, or edge numbers. */ on?: [string, Wall][]; door?: Door | 0; /** Penthouse walls. */ up?: [string, string]; barrel?: [number, string, string]; /** Tower: wall it stands on, metres along it to its middle, width, height, stone, style of its wall, height of a copper spire. */ tw?: [number, number, number, number, string, string?, number?]; /** Slender lantern tower: metres east and south, radius, height above the entrance. */ sp?: [number, number, number, number] }
 
 const ST = '#d3ccc1', DK = '#2c3032';
 /** Collegiate Gothic of the Quad: stone basement, storeys of wide mullioned windows framed in terracotta, a rich parapet with gables. */
@@ -36,7 +39,7 @@ const clap = (c: string, o: Partial<Fac> = {}): Fac => ({ c, t: '#eeede6', b: [[
 
 export const FAC: Record<number, Fac> = {
   // Red Square and the Quad
-  1: { c: '#b5814f', t: '#c9b99b', rc: '#8f8c84', b: [[1, 'atrium', '#3a3833', -.6], [0, 'deep']], ft: [['pier', 4.8, 1.05, .95, 'brick', '', .4], ['str', 1, 'fascia', '#c2b192', 1.2], ['str', 2, 'fascia', '#c2b192', 1.2], ['str', 3, 'fascia', '#c2b192', 1.2], ['cor', 'slab', 1, '#bfae90']], on: [['<9', { b: [[0, 'brickblank']], ft: [['cor', 'slab', 1, '#bfae90']] }]], door: { g: 5, h: 3, c: '#34322f' }, up: ['concblank', '#b8a98f'] },
+  1: { c: '#a8714e', t: '#b9ac98', rc: '#8f8c84', e: 19.9, tp: 24, b: [[0, 'brickblank']], door: 0, up: ['concblank', '#a99c88'] }, // walls: odegaard/shell.ts
   2: { c: '#9b5f42', t: '#a7785a', rc: '#6f7a84', b: [[0, 'brickblank']], ft: [['str', 1, 'fascia', '#8c553b', .6], ['cor', 'cap', 1.3, '#8c553b']], on: [['front', { b: [[1, 'lobby', DK, -.4], [0, 'brickblank']], ft: [['pier', 6.5, 1.4, 1.1, 'brick', '', 0], ['str', 1, 'slab', '#a08a72', .9], ['cor', 'cap', 1.3, '#8c553b']] }]], door: { g: 6, h: 3, can: 3, c: '#2f2b28' } },
   3: quad('#b58a6e'), 212: quad('#a07a64', { b: [[-2.4, 'stonebase', ST, .18], [-8.4, 'cgseg'], [0, 'cgq']], ft: [['str', -2.4, 'drip'], ['butt', 5.4, .8, .6, 'cap', 1.6, ST], ['str', -10.8, 'string'], ['cor', 'frieze', 1, ST]], door: { p: 'round', w: 3, h: 5.2, top: 'pins', wood: '#8a5630', proud: 1.2, jamb: 1.3 } }),
   242: quad('#9a7462', {}, 12), 4: quad('#77695f', { t: '#ddd3bd', door: { p: 'round', w: 2.6, h: 4.4, top: 'gable', proud: 1.1 } }, 11),
@@ -153,14 +156,14 @@ const OLD: [string, string][] = [['#96573f', '#d6c6a6'], ['#7c4a3a', '#cdbd9f'],
 const auto = new Map<number, Fac | null>();
 function city(b: BData): Fac | null {
   if (b.s === 'house' && b.en && b.f < 6) { const m = homeOf(b); return { c: m.c, t: m.t, b: m.wall === m.up ? [[0, m.wall]] : [[1, m.wall], [0, m.up, m.c2]], door: 0 }; }
-  if (AVE[b.i] || b.uw !== undefined && b.n) return null; const h = hash(b.i, 41), k = hash(b.i, 43);
+  if (b.uw !== undefined && b.n) return null; const h = hash(b.i, 41), k = hash(b.i, 43);
   if (b.s === 'panel') { const [s, c, t] = APT[(h * APT.length) | 0], tall = b.f >= 4; return { c: k < .5 ? c : b.c, t, b: tall ? [[1, k < .6 ? 'lobby' : 'punch', k < .6 ? DK : '#7d6a5c'], [0, s]] : [[0, s]], ft: [...(tall ? [['str', 1, 'fascia', '#4d4f50', .55] as Ft] : []), ['cor', 'cap', 1, '#6b6c6b'], ...(k > .3 && b.bg === undefined ? [['balc', 3, '#4a4e51'] as Ft] : [])], door: { g: 2.2, h: 2.6, can: 1.6 }, up: ['ribbed', '#8d9193'] }; }
   if (b.s === 'brick' && b.r.t === 'f') { const [c, t] = OLD[(h * OLD.length) | 0]; return { c: k < .55 ? c : b.c, t, b: [[-.9, 'stoneblank', t, .06], [0, k < .5 ? 'punchw' : 'aptb']], ft: [['str', -.9, 'sill', t], ...(b.f > 2 ? [['str', 1, 'string', t] as Ft] : []), ['cor', k < .6 ? 'cornice' : 'cap', k < .6 ? .7 : 1, t]], door: { p: k < .3 ? 'round' : 'flat', w: 1.7, h: 2.8, top: 'flat', proud: .45, jamb: .45, stone: t } }; }
   if (b.s === 'brickmod' && b.uw === undefined) { const s = (['square', 'band', 'vstrip', 'punch'] as const)[(h * 4) | 0]; return { c: b.c, t: '#b9b1a2', b: [[0, s]], ft: [['str', 1, 'string', '#a99f8d'], ['cor', 'cap', 1.1, '#a99f8d']], door: { g: 2.8, h: 2.8, can: 2 } }; }
   if (b.s === 'concrete' && b.uw === undefined) return { c: b.c, t: '#b9b2a4', b: [[1, 'lobby', DK, -.3], [0, h < .5 ? 'bandc' : 'vconc']], ft: [['str', 1, 'fascia', b.c, .8], ['cor', 'fascia', 1, b.c]], door: { g: 3.4, h: 3, can: 2.4 } };
   return null;
 }
-export function facOf(b: BData): Fac | null { const f = FAC[b.i]; if (f) return f; let a = auto.get(b.i); if (a === undefined) auto.set(b.i, a = city(b)); return a; }
+export function facOf(b: BData): Fac | null { const f = FAC[b.i]; if (f) return f; let a = auto.get(b.i); if (a === undefined) auto.set(b.i, a = udLook(b) ?? city(b)); return a; }
 /** Survey corrections and colours, before anything is built. */
 /** Small buildings under trees, whose lidar height is the height of the tree. */
 const UNDER: Record<number, number> = { 4181: 3.6, 4557: 4.6 };
@@ -179,8 +182,9 @@ const near2 = (E: Edge, x: number, z: number) => { const t = Math.max(0, Math.mi
 const wallFor = (a: Fac, E: Edge, i: number, front: number): Wall => { for (const [sel, w] of a.on ?? []) for (const s of sel.split(',')) { if (s === 'front') { if (i === front) return w; continue; } const m = /^([NESW]?)([<>]?)([\d.]*)$/.exec(s); if (!m) continue; if (!m[1] && !m[2]) { if (+m[3] === i) return w; continue; } const c = Math.abs(E.nx) > Math.abs(E.nz) ? E.nx > 0 ? 'E' : 'W' : E.nz > 0 ? 'S' : 'N'; if ((!m[1] || m[1] === c) && (m[2] === '<' ? E.L < +m[3] : m[2] === '>' ? E.L > +m[3] : true)) return w; } return a; };
 
 /** Walls, mouldings and doors of one building. hole marks a courtyard ring; under is set for storeys that bridge a passage at the edges in high. */
-export function facade(b: BData, a: Fac, g: Geo, col: Col | null, T: Terrain, near: boolean, p: number[], hole: boolean, foot: number, roofY: number, hi: number, high?: Set<number>, under = 0) {
-  const { y0, fh, nf } = levels(b, T), seed = hash(b.i, 7), sgn = (areaOf(p) > 0 ? 1 : -1) * (hole ? -1 : 1), es = edges(p, sgn), trim = rgb(a.t ?? ST), wc = rgb(b.c), slate = tone(rgb(b.rc), .9), main = b.en?.find(e => e[4]) ?? b.en?.[0]; let front = -1; if (main && !hole) { let m = 9; es.forEach((E, i) => { const d = near2(E, main[0], main[1]).d; if (d < m && E.L > 2) { m = d; front = i; } }); }
+export function facade(b: BData, a: Fac, g: Geo, col: Col | null, T: Terrain, near: boolean, p: number[], hole: boolean, foot: number, roofY: number, hi: number, high?: Set<number>, under = 0, /** A part of a tower, with floors counted from its own foot. */ part?: { y0: number; fh: number; nf: number }) {
+  const { y0, fh, nf } = part ?? levels(b, T), seed = hash(b.i, 7), sgn = (areaOf(p) > 0 ? 1 : -1) * (hole ? -1 : 1), es = edges(p, sgn), trim = rgb(a.t ?? ST), wc = rgb(part ? a.c : b.c), slate = tone(rgb(b.rc), .9), main = b.en?.find(e => e[4]) ?? b.en?.[0]; let front = -1; if (main && !hole) { let m = 9; es.forEach((E, i) => { const d = near2(E, main[0], main[1]).d; if (d < m && E.L > 2) { m = d; front = i; } }); }
+  if (b.i === ODE && !hole) { es.forEach((E, i) => { if (E.L > .05) odeShell(E, i, g, T, near, foot, hi); }); return; }
   es.forEach((E, i) => {
     if (E.L < .05) return; const w = wallFor(a, E, i, front), up = high?.has(i), H = roofY - y0, rel = (n: number) => y0 + (n > 0 ? n * fh : -n), fixed = w.b.reduce((s, [n]) => s + (n > 0 ? n * fh : -n), 0), rest = Math.max(0, H - fixed); let y = y0, wide = 0;
     w.b.forEach(([n, st, c, o = 0], k) => {
@@ -201,17 +205,21 @@ export function facade(b: BData, a: Fac, g: Geo, col: Col | null, T: Terrain, ne
       case 'fin': { const [, sp, fw, d, from, c, jit = 0, m = 'metal'] = f; if (E.L > 3 && near) blades(g, E, sp, fw, d, from ? rel(from) : foot, hi - .1, m, rgb(c), 0, jit); break; }
       case 'hood': { if (!near || E.L < 3) break; const [, bay, hw, d, c, from = 0] = f; for (let k = from; k < nf; k++) hoods(g, E, bay, hw, d, y0 + k * fh + Math.min(fh - .35, 2.75), .3, rgb(c)); break; }
       case 'ori': { const [, at, ow, d, f0, f1, st] = f; if (E.L > ow + 1) oriel(g, E, E.L * at, ow, d, rel(f0), Math.min(rel(f1), roofY - .6), fh, st ?? 'cgstone', trim, trim, near); break; }
+      case 'bay': { // a box on the wall with windows of its own, sides, underside and lid
+        const [, sp, bw, d, from, st, c] = f, n = Math.floor((E.L + sp - bw - .8) / sp); if (hole || n < 1 || roofY - rel(from) < 2) break; const y1 = roofY - (roofY - y0 > 14 ? .15 : .35), lo = from ? rel(from) + .12 : y0 + (part ? 0 : .6), cc = rgb(c), fl = Math.max(1, nf - from), P2 = (s: number, o: number, yy: number) => E.p(s, o, yy);
+        for (let k = 0; k < n; k++) { const m = E.L / 2 + (k - (n - 1) / 2) * sp, s0 = m - bw / 2, s1 = m + bw / 2, A = P2(s0, d, 0), B = P2(s1, d, 0); if (from === 0 && !clear(m, bw / 2 + 1)) continue; g.set(SID.indexOf(st), cc, bw, fh, seed, fl); g.wall(A[0], A[2], B[0], B[2], lo, y1, E.nx, E.nz, from ? rel(from) : y0); g.set(P('panel'), tone(cc, .94)); for (const [s, e] of [[s0, -1], [s1, 1]]) g.quad(P2(s, e < 0 ? 0 : d, lo), P2(s, e < 0 ? d : 0, lo), P2(s, e < 0 ? d : 0, y1), P2(s, e < 0 ? 0 : d, y1), [E.ux * e, 0, E.uz * e], [0, 0, d, 0, d, y1 - lo, 0, y1 - lo]); g.quad(P2(s0, d, y1), P2(s1, d, y1), P2(s1, 0, y1), P2(s0, 0, y1), [0, 1, 0], [0, 0, bw, 0, bw, d, 0, d]); if (from) g.quad(P2(s0, 0, lo), P2(s1, 0, lo), P2(s1, d, lo), P2(s0, d, lo), [0, -1, 0], [0, 0, bw, 0, bw, d, 0, d]); } break;
+      }
       case 'zig': folds(g, E, hi - .5, f[1], f[2], f[3], rgb(f[4])); break;
       case 'ban': if (near && E.L > 12) banner(g, E, E.L * f[1] + f[2], f[3], roofY - 1.6 - f[4], roofY - 1.6, rgb(f[5])); break;
       case 'bal': if (near) balustrade(g, E, hi, trim, 0, E.L, -.2); break;
-      case 'balc': { if (!near || hole || E.L < 9) break; const [, ev, c = '#3f4447'] = f, st = STYLES[w.b[w.b.length - 1][1]], n = bays(st, E.L); if (seed < .25) break; for (let fl = 1; fl < nf; fl++) for (let k = 1; k < n; k += ev) { const s = (k + .5) * E.L / n, yy = y0 + fl * fh; g.set(P('concrete'), [150, 149, 146]); frust(g, E, s, 2.6, 1.35, yy - .1, yy + .06, 2.6, 1.35, false); g.quad(E.p(s - 1.3, 0, yy + .06), E.p(s + 1.3, 0, yy + .06), E.p(s + 1.3, 1.35, yy + .06), E.p(s - 1.3, 1.35, yy + .06), [0, 1, 0], [0, 0, 2.6, 0, 2.6, 1.3, 0, 1.3]); g.set(P('metal'), rgb(c)); const A = E.p(s - 1.27, 1.3, yy + 1.05), B = E.p(s + 1.27, 1.3, yy + 1.05); g.beam(A, B, .06); for (const t of [-1.27, 1.27]) { g.beam(E.p(s + t, 0, yy + 1.05), E.p(s + t, 1.3, yy + 1.05), .05); } for (let j = -5; j <= 5; j++) { const q = E.p(s + j * .254, 1.3, 0); g.box(q[0], yy + .06, q[2], .025, 1, .025, E.ux, E.uz); } } break; }
+      case 'balc': { if (!near || hole || E.L < 9) break; const [, ev, c = '#3f4447'] = f, st = STYLES[w.b[w.b.length - 1][1]], bay = w.ft!.find(q => q[0] === 'bay') as [string, number, number, number] | undefined, nb = bay ? Math.floor((E.L + bay[1] - bay[2] - .8) / bay[1]) : 0, n = nb > 1 ? nb : bays(st, E.L); if (seed < .25 || nb > 1 && bay![1] - bay![2] < 2.9) break; for (let fl = 1; fl < nf; fl++) for (let k = nb > 1 ? 0 : 1; k < (nb > 1 ? n - 1 : n); k += nb > 1 ? 1 : ev) { const s = nb > 1 ? E.L / 2 + (k + .5 - (nb - 1) / 2) * bay![1] : (k + .5) * E.L / n, yy = y0 + fl * fh; g.set(P('concrete'), [150, 149, 146]); frust(g, E, s, 2.6, 1.35, yy - .1, yy + .06, 2.6, 1.35, false); g.quad(E.p(s - 1.3, 0, yy + .06), E.p(s + 1.3, 0, yy + .06), E.p(s + 1.3, 1.35, yy + .06), E.p(s - 1.3, 1.35, yy + .06), [0, 1, 0], [0, 0, 2.6, 0, 2.6, 1.3, 0, 1.3]); g.set(P('metal'), rgb(c)); const A = E.p(s - 1.27, 1.3, yy + 1.05), B = E.p(s + 1.27, 1.3, yy + 1.05); g.beam(A, B, .06); for (const t of [-1.27, 1.27]) { g.beam(E.p(s + t, 0, yy + 1.05), E.p(s + t, 1.3, yy + 1.05), .05); } for (let j = -5; j <= 5; j++) { const q = E.p(s + j * .254, 1.3, 0); g.box(q[0], yy + .06, q[2], .025, 1, .025, E.ux, E.uz); } } break; }
     }
   });
-  if (a.tw && !hole && es[a.tw[0]]) { const [i, s, w, h, c] = a.tw; tower(g, col, es[i], s, w, foot, y0, y0 + h, a.tw[5] ?? 'cgstall', rgb(c), trim, near); }
+  if (a.tw && !hole && es[a.tw[0]]) { const [i, s, w, h, c] = a.tw; tower(g, col, es[i], s, w, foot, y0, y0 + h, a.tw[5] ?? 'cgstall', rgb(c), trim, near); if (a.tw[6]) steeple(g, es[i], s, w, y0 + h, a.tw[6], near); }
   if (a.sp && !hole) spire(g, col, a.sp[0], a.sp[1], a.sp[2], foot, y0, roofY, y0 + a.sp[3], wc, trim, near);
   if (hole || a.door === 0) return; const d = a.door ?? { g: 2.6, h: 2.7, can: 1.8 };
   (b.en ?? []).slice(0, 5).forEach((e, k) => {
-    let bi = -1, bd = 3.2, bt = 0; es.forEach((E, i) => { const q = near2(E, e[0], e[1]); if (q.d < bd && E.L > 2 && !high?.has(i)) { bd = q.d; bi = i; bt = q.t; } }); if (bi < 0) return; const E = es[bi], first = e === main || k === 0 && !main, y = T.at(e[0] + E.nx * 1.2, e[1] + E.nz * 1.2) + .1, room = roofY - y; if (room < 2.3 || !near && !first) return;
+    let bi = -1, bd = 3.2, bt = 0; es.forEach((E, i) => { const q = near2(E, e[0], e[1]); if (q.d < bd && E.L > 2 && !high?.has(i)) { bd = q.d; bi = i; bt = q.t; } }); if (bi < 0) return; const E = es[bi], mid = E.p(E.L / 2, 0, 0); if (fronted(b, mid[0], mid[2])) return; const first = e === main || k === 0 && !main, y = T.at(e[0] + E.nx * 1.2, e[1] + E.nz * 1.2) + .1, room = roofY - y; if (room < 2.3 || !near && !first) return;
     const put = (w: number) => Math.min(Math.max(w / 2 + .1, E.L - w / 2 - .1), Math.max(w / 2 + .1, bt));
     if ('p' in d) { const s = first ? 1 : .72, w = Math.min(d.w * s, E.L - 1.6); if (w < 1) return; const jb = Math.min((d.jamb ?? 1) * s, (E.L - w) / 2); portal(g, col, E, put(w + jb * 2), y, { w, h: Math.min(d.h * s, room - 1.2), kind: d.p, stone: d.stone ? rgb(d.stone) : trim, wood: d.wood ? rgb(d.wood) : undefined, proud: (d.proud ?? .9) * s, jamb: jb, top: first ? d.top : 'flat' }, foot, near); }
     else { const w = Math.min(first ? d.g : Math.min(2.1, d.g), E.L - .6); if (w < 1) return; const o = Math.max(0, wallFor(a, E, bi, front).b[0][3] ?? 0); const E2 = o ? new Edge(...[E.p(0, o, 0), E.p(E.L, o, 0)].flatMap(v => [v[0], v[2]]) as [number, number, number, number], E.nx, E.nz) : E; glassDoor(g, col, E2, put(w), y, w, Math.min(first ? d.h : 2.5, room - .5), rgb(d.c ?? '#2c3032'), first ? d.can ?? 0 : (d.can ?? 0) * .5, foot, near); }
