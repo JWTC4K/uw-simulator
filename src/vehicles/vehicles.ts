@@ -2,7 +2,7 @@
 import { Signals } from '../world/signals';
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { G, angDiff, clamp, damp, emit, lerp } from '../core/ctx';
+import { G, angDiff, clamp, damp, emit, lerp, room } from '../core/ctx';
 import { CG, grp } from '../world/world';
 import { Pool } from '../world/kit';
 import { loadBaked, type Baked } from '../core/assets';
@@ -68,9 +68,9 @@ export class Vehicles {
     return hash(x * 7 | 0, z * 13 | 0) < (street ? .22 : .4);
   }
   /** Called when a near or far chunk is installed. */
-  addChunk(key: string, data: import('../world/types').ChunkData, near: boolean) { if (data.p) this.sig?.place(data.p as never); this.shelters.set(key, (data.p ?? []).filter(p => p[0] === 'busstop').map(p => [p[1], p[2], p[3]] as [number, number, number])); this.stopAt.clear();
+  addChunk(key: string, data: import('../world/types').ChunkData, near: boolean) { if (data.p) this.sig?.place(data.p as never); this.shelters.set(key, (data.p ?? []).filter(p => p[0] === 'busstop' || p[0] === 'udshelter').map(p => [p[1], p[2], p[3]] as [number, number, number])); this.stopAt.clear();
     if (!this.bFar) return; // models still loading: start() adds every chunk afterwards
-    const T = G.world.T; let l = this.parked.get(key); if (!l) { l = (data.v ?? []).map(([x, z, rot], i) => { const h = hash(x * 10 | 0, z * 10 | 0); return { x, z, y: T.at(x, z), rot: rot + (hash(i, z | 0) > .8 ? Math.PI : 0), type: PARKED[(h * PARKED.length) | 0], color: (hash(z * 10 | 0, i) ** 2 * PAINT.length) | 0 /* mostly silver, white, black and grey */ }; }).filter(c => this.mayPark(c.x, c.z, c.rot, CARS[c.type].len, CARS[c.type].w)); this.parked.set(key, l); }
+    const T = G.world.T; let l = this.parked.get(key); if (!l) { l = (data.v ?? []).map(([x, z, rot, up], i) => { const h = hash(x * 10 | 0, z * 10 | 0); return { x, z, y: up ?? T.at(x, z), rot: rot + (hash(i, z | 0) > .8 ? Math.PI : 0), type: PARKED[(h * PARKED.length) | 0], color: (hash(z * 10 | 0, i) ** 2 * PAINT.length) | 0 /* mostly silver, white, black and grey */ }; }).filter(c => this.mayPark(c.x, c.z, c.rot, CARS[c.type].len, CARS[c.type].w)); this.parked.set(key, l); }
     for (const c of l) { if (c.col) { G.phys.removeCollider(c.col, false); c.col = undefined; } if (near && !c.gone) c.col = this.box(c.type, c.x, c.y, c.z, c.rot); } this.syncParked(key);
     if (!this.scooters.has(key)) { const s: { x: number; y: number; z: number; rot: number }[] = [], b: { x: number; y: number; z: number; rot: number; c: number }[] = []; for (const p of data.p ?? []) if (p[0] === 'bikerack') { const h = hash(p[1] | 0, p[2] | 0), at = (o: number, f: number): [number, number] => [p[1] + Math.cos(p[3]) * o + Math.sin(p[3]) * f, p[2] - Math.sin(p[3]) * o + Math.cos(p[3]) * f]; for (let i = 0; i < 4; i++) if (hash(i + (p[1] | 0), 3) > .42) { const [x, z] = at((i - 1.5) * .8 + .16, 0); b.push({ x, z, y: T.at(x, z), rot: p[3] + (i % 2 ? Math.PI : 0), c: (hash(i, p[2] | 0) * 6) | 0 }); } const n = 1 + (h * 13 | 0) % 3, side = [1, -1].find(k => !blockedAt(...at(k * 2.5, .1)) && !blockedAt(...at(k * (2.5 + (n - 1) * .55), .1))); /* whichever end of the rack is clear of walls */ if (h > .45 && side) for (let i = 0; i < n; i++) { const [x, z] = at(side * (2.5 + i * .55), .1); s.push({ x, z, y: T.at(x, z), rot: p[3] + .25 }); } } const ok = (q: { x: number; z: number }) => !G.world.outside(q.x, q.z); this.scooters.set(key, s.filter(ok)); this.bikes.set(key, b.filter(ok)); }
     this.syncSmall(key);
@@ -79,11 +79,11 @@ export class Vehicles {
   private box(t: string, x: number, y: number, z: number, rot: number) { const c = CARS[t]; return G.phys.createCollider(G.R.ColliderDesc.cuboid(c.w / 2, c.roof / 2 - .1, c.len / 2).setTranslation(x, y + c.roof / 2, z).setRotation({ x: 0, y: Math.sin(rot / 2), z: 0, w: Math.cos(rot / 2) }).setCollisionGroups(grp(CG.CAR, 0xffff)).setFriction(.4)); }
   private syncParked(key: string) { const by: Record<string, number[]> = {}, c = new THREE.Color(); for (const p of this.parked.get(key) ?? []) if (!p.gone) { c.set(CARS[p.type].paint ? PAINT[p.color] : '#ffffff'); (by[p.type] ??= []).push(p.x, p.y, p.z, p.rot, 1, c.r, c.g, c.b); } for (const t in this.pools) { const l = by[t.replace('+', '')]; if (l) this.pools[t].items.set(key, new Float32Array(l)); else this.pools[t].items.delete(key); } }
   /** Closest parked car to a point. */
-  parkedNear(x: number, z: number, r: number) { let b: { x: number; z: number; y: number; rot: number; type: string; color: number; gone?: boolean } | null = null, d = r; for (const l of this.parked.values()) for (const c of l) if (!c.gone) { const q = Math.hypot(c.x - x, c.z - z); if (q < d) { d = q; b = c; } } return b; }
+  parkedNear(x: number, z: number, r: number) { let b: { x: number; z: number; y: number; rot: number; type: string; color: number; gone?: boolean } | null = null, d = r; for (const l of this.parked.values()) for (const c of l) if (!c.gone) { const q = Math.hypot(c.x - x, c.z - z); if (q < d && Math.abs(c.y - (G.player?.p.y ?? c.y)) < 5) { d = q; b = c; } } return b; }
   /** Every car and bus near a point that a car can run into. Skips one car (itself). */
   solids(x: number, z: number, r: number, skip?: object): (Box & { car?: Car })[] {
     const o: (Box & { car?: Car })[] = [], near = (a: number, b: number) => Math.abs(a - x) < r && Math.abs(b - z) < r;
-    for (let i = Math.floor((x - r) / 128); i <= Math.floor((x + r) / 128); i++) for (let j = Math.floor((z - r) / 128); j <= Math.floor((z + r) / 128); j++) for (const c of this.parked.get(i + '_' + j) ?? []) if (!c.gone && c !== skip && near(c.x, c.z)) o.push({ x: c.x, y: c.y, z: c.z, yaw: c.rot, l: CARS[c.type].len / 2, w: CARS[c.type].w / 2 });
+    for (let i = Math.floor((x - r) / 128); i <= Math.floor((x + r) / 128); i++) for (let j = Math.floor((z - r) / 128); j <= Math.floor((z + r) / 128); j++) for (const c of this.parked.get(i + '_' + j) ?? []) if (!c.gone && c !== skip && near(c.x, c.z) && Math.abs(c.y - (G.player?.p.y ?? c.y)) < 6) o.push({ x: c.x, y: c.y, z: c.z, yaw: c.rot, l: CARS[c.type].len / 2, w: CARS[c.type].w / 2 });
     for (const c of this.traffic) if (c !== skip && near(c.p.x, c.p.z)) o.push({ x: c.p.x, y: c.p.y, z: c.p.z, yaw: c.yaw, l: CARS[c.type].len / 2, w: CARS[c.type].w / 2, car: c });
     for (const b of G.transit?.buses ?? []) if (b !== skip && near(b.p.x, b.p.z)) o.push({ x: b.p.x, y: b.p.y, z: b.p.z, yaw: b.yaw, l: 6.1, w: 1.3 }); return o;
   }
@@ -126,7 +126,7 @@ export class Vehicles {
   repaint(color = G.gear.paint) { const r = this.cur; if (!r || r.type !== 'scooter' && r.kind !== 'car') return; r.color = color; this.ride?.setColorAt(0, new THREE.Color(r.color)); if (this.ride?.instanceColor) this.ride.instanceColor.needsUpdate = true; }
   enter(type: string, color: string, x: number, z: number, rot: number) {
     if (type === 'scooter') color = G.gear.paint;
-    if (this.cur) this.leave(true); const g = this.model(type, color), P = G.player, y = Math.max(G.world.T.at(x, z), P.p.y - 1.5 < G.world.T.at(x, z) ? -99 : P.p.y); G.scene.add(g);
+    if (this.cur) this.leave(true); const g = this.model(type, color), P = G.player, y = room() ? P.p.y : Math.max(G.world.T.at(x, z), P.p.y - 1.5 < G.world.T.at(x, z) ? -99 : P.p.y); G.scene.add(g);
     const car = !!CARS[type] && !this.RB[type], r: Ride = { kind: car ? 'car' : type as 'bike', type, pos: new THREE.Vector3(x, y, z), yaw: rot, speed: 0, camH: 1.45, camD: 4.2, group: g, color, slip: 0, drift: 0, charge: 0, marking: false }; this.cur = r; P.mode = 'vehicle'; P.person.root.visible = true; this.lean = this.air = this.vy = this.pitch = 0; this.flip.reset(); this.jumped = this.wr.on = false; this.wr.k = 0; this.up.copy(r.pos); g.position.copy(r.pos);
     P.hideBody = false; P.teleport(x, y, z, rot); this.roll = this.land = 0; if (type === 'board') this.sk.start(r); if (car) { this.dr.start(r); r.camH = 2.3; r.camD = 6.5 + CARS[type].len * .4; P.hideBody = !SEAT[type]; } if (type === 'scooter') G.snd.ui('scooter'); emit('ride', { kind: type });
   }

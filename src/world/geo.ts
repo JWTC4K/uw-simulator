@@ -60,6 +60,10 @@ export class Geo {
   }
   out(): GeoOut { return { pos: new Float32Array(this.pos), nor: new Float32Array(this.nor), uv: new Float32Array(this.uv), a: new Float32Array(this.a), f: new Float32Array(this.f), col: new Uint8Array(this.col), idx: new Uint32Array(this.idx) }; }
 }
+/** The triangles worth drawing into the shadow map: slivers narrower than a hand span, which is most mouldings and bars, leave no mark there. */
+export function casters(pos: Float32Array, idx: Uint32Array, thin = .2): Uint32Array {
+  const o = new Uint32Array(idx.length); let n = 0; for (let i = 0; i < idx.length; i += 3) { const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3, ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2], wx = vx - ux, wy = vy - uy, wz = vz - uz, x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, m = Math.max(ux * ux + uy * uy + uz * uz, vx * vx + vy * vy + vz * vz, wx * wx + wy * wy + wz * wz); if (x * x + y * y + z * z > m * thin * thin) { o[n++] = idx[i]; o[n++] = idx[i + 1]; o[n++] = idx[i + 2]; } } return o.slice(0, n);
+}
 /** Collision triangles (world space). */
 export class Col {
   v: number[] = []; i: number[] = [];
