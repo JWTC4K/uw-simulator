@@ -810,6 +810,39 @@
    "v": 0.55,
    "loop": "amb",
    "len": 20
+  },
+  "jet_roar": {
+   "f": [
+    "jet_roar0.mp3"
+   ],
+   "v": 0.7,
+   "loop": "amb",
+   "len": 8
+  },
+  "jet_start": {
+   "f": [
+    "jet_start0.mp3"
+   ],
+   "v": 0.8
+  },
+  "air_horn": {
+   "f": [
+    "air_horn0.mp3"
+   ],
+   "v": 0.55
+  },
+  "scan_beep": {
+   "f": [
+    "scan_beep0.mp3",
+    "scan_beep1.mp3"
+   ],
+   "v": 0.45
+  },
+  "splat": {
+   "f": [
+    "splat0.mp3"
+   ],
+   "v": 0.6
   }
  },
  "music": [

@@ -2,7 +2,7 @@
 import { G } from '../core/ctx';
 import { LEVELS, MISSIONS, PAY, XP, levelOf, unlocksAt, type PayKind, type XpKind } from './econ.data';
 
-const NAMES: Record<string, string> = { raceWin: 'Won a race', race: 'Raced', chessWin: 'Won at chess', mogWin: 'Won a mog battle', gubby: "Gubby's 20 Cups", rainier: 'Rainier Erupts', wsu: 'Bring Back Husk', help: 'Helped someone', husk: "Husk's ball", bob: 'The Mongooses', jerimiah: 'Jerimiah Motors' };
+const NAMES: Record<string, string> = { raceWin: 'Won a race', race: 'Raced', chessWin: 'Won at chess', mogWin: 'Won a mog battle', gubby: "Gubby's 20 Cups", rainier: 'Rainier Erupts', pilchuck: 'Peaks and Professors', costco: 'Costco Club hot dog drop', wsu: 'Bring Back Husk', ode: 'A seat in Odegaard', help: 'Helped someone', husk: "Husk's ball", bob: 'The Mongooses', jerimiah: 'Jerimiah Motors' };
 const usd = (n: number) => (n < 0 ? '-$' : '$') + (Math.abs(n) < 100 && Math.round(n * 100) % 100 ? Math.abs(n).toFixed(2) : Math.abs(Math.round(n)).toLocaleString('en-US'));
 export { usd };
 
@@ -27,6 +27,9 @@ export class Econ {
     const one = this.first(k, id), x = XP[k][one ? 0 : 1], p = k in PAY ? PAY[k as PayKind][one ? 0 : 1] : 0;
     if (p) this.money(p, why || NAMES[k] || k); this.xp(x); return { xp: x, money: p, first: one };
   }
+  /** Small change for exercise, which pays less every time within ten minutes, so nobody lives off bench presses. */
+  earn(n: number) { const t = G.s.playtime; if (t - this.sweatT > 600) { this.sweatT = t; this.sweatN = 0; } const x = Math.round(n * Math.max(.15, 1 - this.sweatN * .06)); this.sweatN++; if (x > 0) this.xp(x); }
+  private sweatT = -1e9; private sweatN = 0;
   /** Adds XP and announces a new level with what it allows. */
   xp(n: number) {
     if (n <= 0) return; const was = this.level; G.s.xp += n; const now = this.level; G.ui.xpPop(n);
