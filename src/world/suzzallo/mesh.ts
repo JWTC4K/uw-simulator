@@ -1,10 +1,10 @@
-/** Mesh builder for the library interior. Everything is made of swept mouldings, turned shafts, pierced plates and chamfered boards; one vertex format feeds one shader (shade.ts) and the light bake (tools/bake_suzzallo.mjs). */
+/** Mesh builder for the library interior. Everything is made of swept mouldings, turned shafts, pierced plates and chamfered boards; one vertex format feeds one shader (shade.ts) and the light bake (tools/bake_library.mjs). */
 import { Matrix4, ShapeUtils, Vector2, Vector3 } from 'three';
 
 export type V3 = [number, number, number];
 export type P2 = [number, number];
 /** Texture layers drawn in paint.ts, in order. */
-export const TEX = ['ashlar', 'stone', 'plaster', 'oak', 'flag', 'travertine', 'carpet', 'vinyl', 'coffer', 'web', 'books', 'frieze', 'metal', 'lantern', 'tile', 'sign', 'art', 'stud', 'globe', 'wave'] as const;
+export const TEX = ['ashlar', 'stone', 'plaster', 'oak', 'flag', 'travertine', 'carpet', 'vinyl', 'coffer', 'web', 'books', 'frieze', 'metal', 'lantern', 'tile', 'sign', 'art', 'stud', 'globe', 'wave', 'plank', 'perf', 'brick', 'slat', 'maple', 'rubber', 'mosaic', 'rock', 'net', 'corr', 'tact', 'strata', 'slate', 'lime', 'mark', 'step'] as const;
 export type Tex = typeof TEX[number];
 /** What a surface gives off: nothing, daylight through glass, or lamp light. */
 export const DAY = 1, LAMP = 2, GLOW = 3;
@@ -45,7 +45,7 @@ export class Mesh {
   i3(a: number, b: number, c: number) { if (this.flip) this.idx.push(a, c, b); else this.idx.push(a, b, c); }
   /** Four corners in order; seen from the side that hint points to, or from where they run counterclockwise. */
   quad(a: V3, b: V3, c: V3, d: V3, hint?: V3, uv?: number[]) { let n = unit(cross(sub(c, a), sub(d, b))); const bad = hint && dot(n, hint) < 0; if (bad) n = [-n[0], -n[1], -n[2]]; const w = Math.hypot(...sub(b, a)), h = Math.hypot(...sub(d, a)), q = uv ?? (this.L === 3 && h > w ? [0, 0, 0, w, h, w, h, 0] : [0, 0, w, 0, w, h, 0, h]), k = [this.v(a, n, q[0], q[1]), this.v(b, n, q[2], q[3]), this.v(c, n, q[4], q[5]), this.v(d, n, q[6], q[7])]; if (bad) { this.i3(k[0], k[2], k[1]); this.i3(k[0], k[3], k[2]); } else { this.i3(k[0], k[1], k[2]); this.i3(k[0], k[2], k[3]); } }
-  tri(a: V3, b: V3, c: V3, hint?: V3) { let n = unit(cross(sub(b, a), sub(c, a))); const bad = hint && dot(n, hint) < 0; if (bad) n = [-n[0], -n[1], -n[2]]; const k = [this.v(a, n, 0, 0), this.v(b, n, .1, 0), this.v(c, n, .1, .1)]; if (bad) this.i3(k[0], k[2], k[1]); else this.i3(k[0], k[1], k[2]); }
+  tri(a: V3, b: V3, c: V3, hint?: V3, uv = [0, 0, .1, 0, .1, .1]) { let n = unit(cross(sub(b, a), sub(c, a))); const bad = hint && dot(n, hint) < 0; if (bad) n = [-n[0], -n[1], -n[2]]; const k = [this.v(a, n, uv[0], uv[1]), this.v(b, n, uv[2], uv[3]), this.v(c, n, uv[4], uv[5])]; if (bad) this.i3(k[0], k[2], k[1]); else this.i3(k[0], k[1], k[2]); }
   /** Smooth sheet through a grid of points; hint tells which side shows. uv defaults to lengths in metres. */
   sheet(g: V3[][], hint: V3 | ((p: V3) => V3), uv?: (i: number, j: number) => P2, close = false) {
     const R = g.length, C = g[0].length, at = (i: number, j: number) => g[Math.max(0, Math.min(R - 1, i))][close ? (j + C - 1) % (C - 1) : Math.max(0, Math.min(C - 1, j))], id: number[][] = []; const m = g[R >> 1][C >> 1], N = (i: number, j: number) => unit(cross(sub(at(i, j + 1), at(i, j - 1)), sub(at(i + 1, j), at(i - 1, j)))), h0 = typeof hint === 'function' ? hint(m) : hint, bad = dot(N(R >> 1, C >> 1), h0) < 0;

@@ -2,7 +2,7 @@
 
 Footprints and heights come from OpenStreetMap, Seattle GIS and USGS lidar for every building. Facade type and wall colour were checked separately:
 
-Since 2026-12-22 the walls of the buildings with an entry in `src/world/facades.ts` (105) are set by hand from public photos. The rest still use the automatic styles. Suzzallo Library also has its interior, see [HANDOFF.md](HANDOFF.md).
+Since 2026-12-22 the walls of the buildings with an entry in `src/world/facades.ts` (105) are set by hand from public photos. The rest still use the automatic styles. Suzzallo, Odegaard and McCarty Hall also have their interiors, see [HANDOFF.md](HANDOFF.md).
 
 ## Compared with a public photo (121)
 - 4545 Building
@@ -126,6 +126,10 @@ Since 2026-12-22 the walls of the buildings with an entry in `src/world/facades.
 - William H. Foege Genome Sciences Building
 - William H. Gates Hall
 - wǝɫǝbʔaltxʷ – Intellectual House
+
+## University District
+
+Not part of the lists on this page. `docs/udistrict/RESEARCH.md` says how its 480 buildings were set and which part of them was compared with a picture.
 
 ## Set from general knowledge, no usable photo found (3)
 - Brotman Baty Surgery Pavilion

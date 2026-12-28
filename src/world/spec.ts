@@ -128,6 +128,22 @@ export const STYLES:Record<string,Style>={
  aptb:S(3.4,1.8,.5,1.9,2,1,.2,0,'brick',0,'#2a2e30','#b8ab96'),
  aptm:S(3.4,1.7,.45,2,1,1,.12,0,'metal',0,'#24282b','#7a8083',{pat:1,pp:.35}),
  apts:S(3.4,1.7,.8,1.5,2,1,.12,0,'stucco',0,'#e6e4dd','#cfc8b8'),
+ // Flats of the last thirty years, and the towers around the station.
+ aptq:S(3.3,1.75,.5,2,2,1,.13,0,'panel',0,'#2a2e31','#8b8d8e',{pat:2,pp:1.65}),
+ aptqw:S(3.3,1.75,.5,1.95,2,1,.13,0,'panel',0,'#e9e9e5','#a9aaa6',{pat:2,pp:1.65,kind:6}),
+ aptr:S(2.5,1.15,.3,2.25,1,1,.14,0,'panel',0,'#24282b','#8b8d8e',{pat:2,pp:1.25}),
+ aptt:S(3.9,2.7,.4,2.1,3,1,.12,0,'panel',0,'#262a2d','#8b8d8e',{pat:2,pp:1.95}),
+ aptv:S(3.1,1.6,.6,2,2,1,.12,0,'panel',0,'#24282b','#8b8d8e',{kind:4,acc:'#4a4f53'}),
+ flatg:S(2.9,2.56,.38,2.7,2,2,.12,0,'panel',1.2,'#2a2e30','#5a5e60'),
+ schw:S(4.4,3.1,.9,2.4,3,2,.15,0,'siding',0,'#f7f4ea','#f7f4ea'),
+ stucblank:S(50,0,0,0,1,1,0,0,'stucco'),
+ cream:S(3.3,1.9,.8,2.1,2,2,.26,0,'stone',0,'#3b4245','#efe8d6',{kind:1}),
+ hubw:S(2.6,1.5,.55,2.05,1,1,.2,0,'panel',0,'#23282c','#b7b2a2',{pat:2,pp:1.3}),
+ hubb:S(1.7,1.55,.35,2.5,1,1,.1,0,'panel',0,'#1f3850','#3f6187',{kind:5,acc:'#2b4a6c'}),
+ ladw:S(2.4,1.9,.3,2.5,1,1,.12,0,'panel',0,'#15181a','#2f3338',{kind:4,acc:'#22262a'}),
+ ladb:S(3,2.1,.7,1.95,1,1,.3,0,'panel',0,'#1b1f22','#e9e9e6'),
+ olivw:S(1.6,1.15,.25,2.6,1,1,.06,0,'panel',0,'#dfe8ec','#dfe8ec',{kind:5,acc:'#9db8c6',pp:.18}),
+ gradw:S(2.3,1.15,.7,1.9,1,2,.3,0,'plaster',0,'#23282b','#cfc7b5',{kind:4,acc:'#3a3f45'}),
  /** Sports halls (Hec Ed, the pool): one tall storey of brick with big arched windows high up. */
  sport:S(9,5,9,5.5,1,1,.35,1,'brick',0,'#2f3437','#c2b9a6'),
 };
@@ -136,7 +152,7 @@ for(const [k,o] of Object.entries(custom as Record<string,Partial<Style>&{base:s
 export const SID=Object.keys(STYLES);
 if(SID.length>=990)throw new Error('Too many facade styles: ids from 990 up are glass, signs and plain materials');
 /** Codes above every facade style: a plain material (PLAIN + layer), lit window glass, and sign lettering. */
-export const PLAIN=1000,GLASS=990,SIGN=992;
+export const PLAIN=1000,GLASS=990,SIGN=992,/** A plain colour that glows at night. */ LIT=993;
 /** Split a wall of length L into window bays. */
 export const bays=(st:Style,L:number)=>L<st.w+.9?0:Math.max(1,Math.round(L/st.bay));
 /** Ground-floor elevation: the terrain height at the main entrance, or the low corner. */
