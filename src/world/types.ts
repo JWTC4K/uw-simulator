@@ -1,12 +1,12 @@
 import { STYLES } from './spec';
 
 export interface WorldMeta { origin: [number, number]; x0: number; z0: number; w: number; h: number; cell: number; hmin: number; hs: number; lake: number; chunk: number; chunks: [number, number][]; play: number[]; /** Coarser ground of the city around the campus. */ outer: Grid; campus: number[][]; places: { n: string; x: number; z: number }[] }
-export type Roof = { t: 'g'; r: number[][] } | { t: 'f'; u: { p: number[]; h?: number[][]; y0: number; y1: number }[] } | { t: 'k'; b: [number, number, number[], number[][], [number[], number[][]][]][]; f: [number, number[], number[][]][] };
+export type Roof = { t: 'g'; r: number[][] } | { t: 'f'; u: { p: number[]; h?: number[][]; y0: number; y1: number; /** Walls of its own: a name in ud/looks.ts, and its storeys. */ look?: string; n?: number }[] } | { t: 'k'; b: [number, number, number[], number[][], [number[], number[][]][]][]; f: [number, number[], number[][]][] };
 export interface BData { i: number; p: number[]; h?: number[][]; g: number; gm: number; e: number; tp: number; r: Roof; s: string; c: string; rc: string; f: number; en?: [number, number, number, number, number][]; bg?: number; uw?: number; n?: string; /** Where people can pass underneath: o = open areas, n = storeys clear, p = outline split at the openings, hi = outline edges with no wall at the ground, w = walls along the passage [ax, az, bx, bz, nx, nz]. */ ov?: { n: number; o: { p: number[]; h?: number[][] }[]; p: number[]; hi: number[]; w: number[][] } }
 export interface RData { k: string; c: string; w: number; p: number[]; x?: number; o?: number; la?: number; sv?: string; /** Worn concrete roadway. */ m?: number }
 export interface AData { k: string; p: number[]; h?: number[][]; sp?: string; fr?: number[] }
 export type Prop = [string, number, number, number, string?];
-export interface ChunkData { b?: BData[]; r?: RData[]; a?: AData[]; t?: number[]; p?: Prop[]; v?: [number, number, number][]; w?: { k: string; h: number; p: number[] }[]; s?: { p: number[]; w: number }[]; d?: { p: number[]; w: number; c: string; k: string }[] }
+export interface ChunkData { /** Painted white lines: width, then x, z pairs. */ l?: number[][]; b?: BData[]; r?: RData[]; a?: AData[]; t?: number[]; p?: Prop[]; /** Parked cars: x, z, heading, and the height of the deck if not on the ground. */ v?: [number, number, number, number?][]; w?: { k: string; h: number; p: number[] }[]; s?: { p: number[]; w: number }[]; d?: { p: number[]; w: number; c: string; k: string }[] }
 export interface Poi { n: string; k: string; b: number; x: number; z: number; nx: number; nz: number; uw: number }
 export interface RegEntry { i: number; name: string; named: boolean; ref?: string; aliases: string[]; x: number; z: number; area: number; height: number; floors: number; kind?: string; use?: string; built?: string; entrances: { x: number; z: number; main: number; source: string }[] }
 
@@ -31,8 +31,11 @@ export class Terrain {
   constructor(public m: WorldMeta, public d: Uint16Array, public o: Uint16Array, public far: Relief) { }
   /** Set while Pullman is there. It replaces the mountains that really stand at that spot. */
   site?: SiteGrids;
+  /** A place loaded on top of the survey, such as Mount Pilchuck: its own heights wherever it answers. */
+  zone: ((x: number, z: number) => number | undefined) | null = null;
   private away(s: SiteGrids, x: number, z: number) { const g = s.hills, f = s.fine, y = this.grid(g, s.g, x, z), e = Math.min(x - f.x0, f.x0 + f.w * f.cell - x, z - f.z0, f.z0 + f.h * f.cell - z); if (e <= 0) return y; const k = Math.min(1, e / 60); return y * (1 - k) + this.grid(f, s.f, x, z) * k; }
   at(x: number, z: number): number {
+    if (this.zone) { const y = this.zone(x, z); if (y !== undefined) return y; }
     const s = this.site; if (s && x > s.hills.x0 && z > s.hills.z0 && x < s.hills.x0 + s.hills.w * s.hills.cell && z < s.hills.z0 + s.hills.h * s.hills.cell) return this.away(s, x, z);
     const m = this.m, e = Math.min(x - m.x0, m.x0 + m.w * m.cell - x, z - m.z0, m.z0 + m.h * m.cell - z); if (e > 18) return this.grid(m, this.d, x, z);
     const o = m.outer, q = Math.min(x - o.x0, o.x0 + o.w * o.cell - x, z - o.z0, o.z0 + o.h * o.cell - z); if (q <= 0) return this.wild(x, z);

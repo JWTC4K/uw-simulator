@@ -1,6 +1,6 @@
 /** Mog battles: a filmed 1 v 1 of faces in Red Square. Three rounds move an aura bar. Fill it and you mogged them; empty it and you got mogged. */
 import * as THREE from 'three';
-import { G, clamp, damp, lerp } from '../core/ctx';
+import { G, clamp, damp, lerp, room } from '../core/ctx';
 import type { Person } from '../npc/chars';
 import type { Npc } from '../npc/crowd';
 import type { Match } from '../net/duel';
@@ -114,7 +114,7 @@ export class Mog {
   private get short() { return this.r.n.replace('Professor ', 'Prof. '); } private get first() { return this.mt ? this.r.n : this.r.n.split(' ').at(-2)!; }
   /** One battle from the fade out to the fade in. Resolves to true when the player wants a rematch. */
   private async battle(r: Rival, n: Npc): Promise<boolean> {
-    const P = G.player, ui = G.ui, was = { x: P.p.x, z: P.p.z, yaw: P.yaw, cy: P.cy, cp: P.cp, first: P.first, fov: G.cam.fov }, nw = { x: n.x, y: n.y, z: n.z, yaw: n.yaw }; let again = false; await ui.fade(true); const S = this.st ??= new Stage();
+    const P = G.player, ui = G.ui, was = { x: P.p.x, y: P.p.y, z: P.p.z, yaw: P.yaw, cy: P.cy, cp: P.cp, first: P.first, fov: G.cam.fov, room: room() }, nw = { x: n.x, y: n.y, z: n.z, yaw: n.yaw }; let again = false; await ui.fade(true); const S = this.st ??= new Stage();
     if (!this.boom) { this.boom = new FX(); G.scene.add(this.boom.group); } this.r = r; this.npc = n; this.order = pickRounds(this.mt ? this.mt.seed : Math.floor(Math.random() * 2 ** 31), r.fav); this.bar = .5; this.gone = this.leave = this.fast = false; this.slow = 1; this.lv = { y: 0, t: 0 }; this.want = { mono: 0, punch: .25 }; this.fx = { dof: 0, focus: 1, mono: 0, punch: .25 }; this.keyTo.set(-1, .85, .3); this.key.copy(this.keyTo); this.draw = () => { }; this.shake = 0;
     try {
       P.first = false; P.teleport(C.x, G.world.T.at(C.x, C.z + 4) + .05, C.z + 4.2, Math.PI); P.mode = 'busy'; await ui.wait(() => G.world.ready(C.x, C.z), 8000); n.act = 'spot'; G.crowd.gather(C.x, C.z, 18); n.p.setLod(0); this.me = this.side(P.person, 1); this.it = this.side(n.p, -1); ui.show(false); this.on = true; S.open(true); G.snd.mog(0);
@@ -124,7 +124,7 @@ export class Mog {
       if (end > 0 && !this.gone) clean = await this.finish(!tie && !this.mt); const won = end > 0 && !this.gone; if (!won) await this.fall(this.gone); again = await this.result(won, clean, R);
     } finally {
       await ui.fade(true); G.snd.mog(-1); for (const j of this.jobs.splice(0)) j.ok(); this.on = this.skippable = this.fast = false; this.slow = 1; S.open(false); for (const s of [this.me, this.it]) if (s) { s.f.drop(); s.p.bones.Head.quaternion.copy(s.base); s.p.release(); }
-      G.crowd.scatter(); ui.show(true); P.mode = 'foot'; P.person.play('Idle_Loop', 0); P.teleport(was.x, G.world.T.at(was.x, was.z) + .05, was.z, was.yaw); P.cy = was.cy; P.cp = was.cp; P.first = was.first; Object.assign(n, nw); n.p.play(r.anim, 0); G.cam.fov = was.fov; G.cam.updateProjectionMatrix(); if (!again) await ui.fade(false);
+      G.crowd.scatter(); ui.show(true); P.mode = 'foot'; P.person.play('Idle_Loop', 0); P.teleport(was.x, (was.room ? was.y : G.world.T.at(was.x, was.z)) + .05, was.z, was.yaw); /* a challenge taken up inside a building ends back on its floor, and in it again: it let them go when they left for Red Square */ if (was.room) was.room.inside = true; P.cy = was.cy; P.cp = was.cp; P.first = was.first; Object.assign(n, nw); n.p.play(r.anim, 0); G.cam.fov = was.fov; G.cam.updateProjectionMatrix(); if (!again) await ui.fade(false);
     }
     return again;
   }

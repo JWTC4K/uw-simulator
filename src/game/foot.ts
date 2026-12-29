@@ -2,7 +2,7 @@
  * The rules are in server/football.js. On a shared campus the server plays the match and sends everyone the same positions twenty times a second; alone, the browser runs the same code.
  * Shared: the team, the votes, every player, the ball, the score, the clock. Local: the crowd, the cameras, the paper in the air. Your own player answers at once and is eased towards what the server says. */
 import * as THREE from 'three';
-import { G } from '../core/ctx';
+import { G, room } from '../core/ctx';
 import { Person } from '../npc/chars';
 import { limb } from '../npc/pose';
 import { Football, drive, paceOf, OPPS, PLAYS, FO, NUM, INTRO, type FootEvent, type FootMsg, type FootState, type Job, type Mover } from '../../server/football.js';
@@ -29,7 +29,7 @@ interface Cut { k: 'score'; at: number; t0: number; m: number; us: boolean; n: n
 
 export class Foot {
   g: FootState | null = null; on = false; solo = new Football(); private opening = false; private hud!: Hud; private stands!: Stands; private board!: Board; private paper!: Confetti; private arch!: THREE.Group; private marks!: Marks; private ball!: THREE.Mesh; private smoke!: Dust; private glow!: Dust; private film!: Stage; private pins!: Pins; private desk = new THREE.Group();
-  private snaps: Snap[] = []; private gAt = 0; private B: Body[] = []; private ref?: Person; private building = false; private shot = -1; private back: { x: number; y: number; z: number; yaw: number } | null = null; private near = false;
+  private snaps: Snap[] = []; private gAt = 0; private B: Body[] = []; private ref?: Person; private building = false; private shot = -1; private back: { x: number; y: number; z: number; yaw: number; room: ReturnType<typeof room> } | null = null; private near = false;
   private cut: Cut | null = null; private hype = { us: .3, them: .2 }; private wave = -9; private waveT = 12; private cam = { p: new V(), t: new V(), fov: 58, hard: true, dir: 1 }; private shake = 0;
   private pm: Mover & { gas: number } | null = null; private hist: { t: number; x: number; y: number }[] = []; private sent = { x: 9, y: 9, s: false, t: 0 }; private down = new Set<string>(); private tap = new Set<string>(); private hid = -1; private handT = 1; private handFrom = new V(); private ballAt = new V(); private look = { r: 0, k: -1 }; private result: Parameters<Hud['final']>[0] | null = null; private said = 0; private pad: boolean[] = []; private soloT = 0; private askT = 0; private v = new V(); private w = new V(); private meterT = 0;
   /** Where the sun's shadows should be sharp while a match is on. */
@@ -136,11 +136,11 @@ export class Foot {
 
   // ---- going on and coming off
   private async enter() {
-    if (this.on || this.opening) return; if (this.cannot()) { G.ui.toast('Kickoff without you: you were busy.', 'warn'); this.op({ op: 'quit' }); return; } this.opening = true; const P = G.player; G.ui.closeAll(); if (G.race.mine) G.race.toggle(); if (G.carry.busy) G.carry.drop(false); if (P.mode === 'sit') P.stand(); if (G.veh.cur) G.veh.leave(true); this.back = { x: P.p.x, y: P.p.y, z: P.p.z, yaw: P.yaw }; await G.ui.fade(true);
+    if (this.on || this.opening) return; if (this.cannot()) { G.ui.toast('Kickoff without you: you were busy.', 'warn'); this.op({ op: 'quit' }); return; } this.opening = true; const P = G.player; G.ui.closeAll(); if (G.race.mine) G.race.toggle(); if (G.carry.busy) G.carry.drop(false); if (P.mode === 'sit') P.stand(); if (G.veh.cur) G.veh.leave(true); this.back = { x: P.p.x, y: P.p.y, z: P.p.z, yaw: P.yaw, room: room() }; await G.ui.fade(true);
     const d = toWorld(40, 31, new V()); P.first = false; P.teleport(d.x, d.y, d.z, yawOf(-Math.PI / 2)); P.mode = 'busy'; P.v.set(0, 0, 0); P.col.setEnabled(false); this.on = true; this.near = true; this.result = null; this.cam.hard = true; this.cam.dir = 1; this.down.clear(); this.tap.clear(); addEventListener('keydown', this.kd, true); addEventListener('keyup', this.ku, true); addEventListener('blur', this.blur); G.input.unlock(); G.ui.refilm(); this.hud.show(true); void this.build(); const t0 = performance.now(); while (!this.ready && performance.now() - t0 < 14000 && this.g) await new Promise(ok => setTimeout(ok, 60)); this.opening = false; await G.ui.fade(false);
   }
   private async leave() {
-    if (!this.on) return; this.opening = true; await G.ui.fade(true); this.on = false; this.film?.close(); removeEventListener('keydown', this.kd, true); removeEventListener('keyup', this.ku, true); removeEventListener('blur', this.blur); const P = G.player, b = this.back; this.hud.show(false); if (!this.g) this.free(); this.focus = null; P.mode = 'foot'; P.col.setEnabled(true); P.person.root.visible = true; if (b) P.teleport(b.x, b.y + .1, b.z, b.yaw); this.back = null; this.pm = null; G.cam.up.set(0, 1, 0); G.ui.refilm(); this.opening = false; await G.ui.fade(false); if (this.result) { this.hud.final(this.result); this.result = null; } else G.input.lock();
+    if (!this.on) return; this.opening = true; await G.ui.fade(true); this.on = false; this.film?.close(); removeEventListener('keydown', this.kd, true); removeEventListener('keyup', this.ku, true); removeEventListener('blur', this.blur); const P = G.player, b = this.back; this.hud.show(false); if (!this.g) this.free(); this.focus = null; P.mode = 'foot'; P.col.setEnabled(true); P.person.root.visible = true; if (b) { P.teleport(b.x, b.y + .1, b.z, b.yaw); /* back in the building they were taken from, which let them go when they left for the stadium: its floors hold them again, not the campus under it */ if (b.room) b.room.inside = true; } this.back = null; this.pm = null; G.cam.up.set(0, 1, 0); G.ui.refilm(); this.opening = false; await G.ui.fade(false); if (this.result) { this.hud.final(this.result); this.result = null; } else G.input.lock();
   }
   private async walkOff() { if (this.g?.ph === 'end') return; const i = await G.ui.choose('Leave the match? You will not be paid.', ['Keep playing', 'Leave the team']); if (i === 1 && this.on) { this.result = null; this.op({ op: 'quit' }); if (this.on && this.g) void this.leave(); } else this.down.clear(); }
 

@@ -31,7 +31,7 @@ Online, the server runs them and sends out the state. When you play alone, your 
 | `vehicles/` | Skateboard, scooters, bikes, cars, buses, traffic |
 | `npc/` | Students, geese, hair, emotes, pets |
 | `game/` | Money, jobs, kitchens, football, races, barbershop, shop, security |
-| `mission/` | Rainier Erupts, Gubby's 20 Cups, Bring Back Husk and the errands |
+| `mission/` | Rainier Erupts, Gubby's 20 Cups, A Seat in Odegaard, Peaks and Professors, Bring Back Husk and the errands |
 | `titan/` | The Tumbling |
 | `chess/`, `mog/` | Chess and mog battles |
 | `hero/`, `pals/`, `undead/` | Siddarth; Husk and Bob; Jimmy |
@@ -70,6 +70,10 @@ Online, the server runs them and sends out the state. When you play alone, your 
 Buses, events and the weather need no messages at all. They are worked out from the server's clock, so every browser gets the same answer.
 
 Some things are yours alone: the crowd, street traffic, the 45 second job shifts, security and your money. The server does not know how much money you have. It only matters on your own screen.
+
+## The Loop
+
+`src/world/loop/` holds the light rail. `ops.ts` works out where every train is from the clock alone, so nothing needs sending over the network. `Station` extends `Indoor`, the class shared with the libraries, and `Loop` owns the tunnel, the trains and the player while aboard. The buildings in the street are landmarks made in `heads.ts`; the ground shader leaves out the ground inside them. More in [THE_LOOP.md](THE_LOOP.md).
 
 ## Saving
 
