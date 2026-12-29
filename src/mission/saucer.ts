@@ -1,4 +1,5 @@
 /** The WSU ships: a crimson saucer with lit lettering, a glass dome with a Coug inside, and the beam that picks people up. All of them are drawn in a handful of instanced calls. */
+import { still } from '../core/shed';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { G } from '../core/ctx';
@@ -26,7 +27,7 @@ function paint(glow: boolean) {
     } else if (under) { ring(0, 1.35, '#ff6a4a'); ring(0, .9, '#ffe6da'); ring(2.62, 2.95, '#7d1420'); } else ring(2.72, 2.95, '#e2493a');
     word(4.72, 2.15, glow ? '#ffe9e2' : '#fbf6f0'); lamps(18, 6.78, .13, glow ? '#ffd7a8' : '#fff1d8'); x.restore();
   }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  const t = still(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 function hull() {
   const half = (pr: [number, number][], under: boolean) => { const g = new THREE.LatheGeometry(pr.map(q => new THREE.Vector2(...q)), N), p = g.attributes.position, u = g.attributes.uv, r = SHIP_R + .12; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / r / 2, z = p.getZ(i) / r / 2; u.setXY(i, under ? .5 + (.5 - x) / 2 : (.5 + x) / 2, .5 - z); } return g; };

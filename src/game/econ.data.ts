@@ -28,8 +28,10 @@ export const PAY = {
 } as const satisfies Record<string, readonly [number, number]>;
 export type PayKind = keyof typeof PAY;
 
-/** Campus security: fine for getting caught at 0 to 3 stars (never takes more than you have). */
-export const FINE = [0, 25, 75, 200];
+/** Campus security: fine for getting caught at 0 to 5 stars, and the share of the wallet that goes on top (never takes more than you have). */
+export const FINE = [0, 40, 120, 300, 750, 1500], FINE_CUT = [0, 0, .02, .05, .1, .15];
+/** One parking ticket that lands on you at five stars. */
+export const TICKET = 20;
 /** Your nemesis officer's rank after each time they catch you. */
 export const NEMESIS_RANKS = ['Officer', 'Senior Officer', 'Sergeant', 'Lieutenant', 'Captain', 'Deputy Chief', 'Chief', 'Supreme Chief of Campus Justice'];
 

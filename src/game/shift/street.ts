@@ -34,7 +34,7 @@ export async function line(s: Stage): Promise<Shift> {
     s.hit(2); c.p?.once('Hit_Knockback', undefined, 1, true); s.tw(.75, k => { r.position.set(p.x + side * 3.6 * k, Math.sin(k * Math.PI) * 1.7, p.z + 2.2 * k); r.rotation.x = -k * Math.PI * 2 * (c.g ? 2 : 1); }, E.lin, () => { c.p?.release(); free(c); }); Q[side < 0 ? 3 : 4].once('Yes', 1);
   };
   const wake = () => { if (awake > .75) return; awake = 1; G.snd.ui('good'); s.mark(0, me.root.position.clone().add(new V(0, 2, 0)), 'Awake!'); me.once('Wave', .8); };
-  return { how: 'Shove people who try to cut in next to you, left or right, as they step up. Let the coffee through. Press Space when your eyes close.', keys: [{ k: 'a', n: 'Shove left' }, { k: ' ', n: 'Wake up' }, { k: 'd', n: 'Shove right' }], start() { next = .6; },
+  return { how: 'Shove people who try to cut in next to you, left or right, as they step up. Let the coffee through. Press Wake up when your eyes close.', keys: [{ k: 'a', n: 'Shove left' }, { k: ' ', n: 'Wake up' }, { k: 'd', n: 'Shove right' }], start() { next = .6; },
     key(k, d) { if (!d) return; if (k === 'a') shove(-1); else if (k === 'd') shove(1); else if (k === ' ') wake(); }, point(e) { if (e === 'down') shove(s.ptr.x < 0 ? -1 : 1); },
     update(dt) {
       cool -= dt; next -= dt; awake -= dt * .105; gull.update(dt); if (next < 0 && L.length < 2) { spawn(); next = Math.max(.75, 1.5 - n * .03) * rnd(.8, 1.2); } const shut = cl(1 - awake * 1.5, 0, 1); a.style.transform = `translateY(${-100 + shut * 92}%)`; b.style.transform = `translateY(${100 - shut * 92}%)`; if (awake < .34 && awake > .3) s.say('Eyes closing…', .4);
@@ -45,7 +45,7 @@ export async function line(s: Stage): Promise<Shift> {
     bot() { if (awake < .4) wake(); for (const c of L) if (!c.out && c.kind !== 'coffee' && c.t / c.d > .5) shove(c.side); } };
 }
 
-const HATE = ['“I was gone for one minute!”', '“Do you even go here?”', 'A professor sighs at you.', '“This is why nobody likes you.”', 'Someone posts you on Instadawg.', '“My meter was emotionally paid.”'];
+const HATE = ['“I was gone for one minute!”', '“Do you even go here?”', 'A professor sighs at you.', '“This is why nobody likes you.”', 'Someone posts you on InstaClout.', '“My meter was emotionally paid.”'];
 export async function parking(s: Stage): Promise<Shift> {
   s.scene.background = new THREE.Color('#a8cbe6'); s.scene.fog = new THREE.Fog('#a8cbe6', 24, 60); s.key.position.set(3, 9, 7); s.shade(9); s.view([0, 2.3, 6.4], [1, 1, -.8], 42, true); const GAP = 5.6, N = 7;
   const ground = new THREE.Group(), road = paint(256, 256, g => { g.fillStyle = '#4b4d52'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 1500; i++) { g.fillStyle = i % 2 ? '#55575c' : '#414347'; g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); } }); road.wrapS = road.wrapT = THREE.RepeatWrapping; road.repeat.set(40, 4); const sl = slabs(40); ground.add(mesh(new THREE.BoxGeometry(120, .1, 12), new THREE.MeshStandardMaterial({ map: road, roughness: .95 }), 0, -.16, -6), mesh(new THREE.BoxGeometry(120, .12, 5), new THREE.MeshStandardMaterial({ map: sl, roughness: .95 }), 0, -.03, 2.55), rb(120, .16, .18, mt('#d0ccc2', .9), 0, -.05, .0, .03)); s.add(ground);
