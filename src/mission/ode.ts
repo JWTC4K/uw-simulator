@@ -101,7 +101,7 @@ export class StudySpot {
   private turn(s: OdeState | null, was: string) {
     this.phase = s?.phase ?? ''; this.shut(); const me = !!this.me; if (!s) { this.at = 0; return; }
     if (s.phase === 'rumor') { this.fresh.clear(); if (me) { G.snd.ui('found'); const L = was === 'lose' ? ['them|They came back. THEY CAME BACK. Say there’s dessert this time.'] : ['them|any luck?? my laptop is at 30', 'them|my roommate says nothing empties a room like free pizza', 'them|there is no pizza', 'them|but the third floor doesn’t know that']; if (!G.ui.blocking) void G.ui.dialogue(L, 'Tamsin', undefined, was === 'lose' ? 'Still outside' : 'By text message'); G.ui.banner('Start a rumor', 'Whisper “free pizza at the HUB” around the third floor'); } }
-    if (s.phase === 'run') { this.at = s.s; this.bs = this.out = 0; this.wasStop = -1; this.wasRival = 0; if (me) { G.snd.ui('mission'); G.ui.banner('PIZZA!', 'The third floor is empty. Get Tamsin from the front door to the window seat.'); } }
+    if (s.phase === 'run') { this.emptied = false; /* each try empties the third floor, also a try after a loss */ this.at = s.s; this.bs = this.out = 0; this.wasStop = -1; this.wasRival = 0; if (me) { G.snd.ui('mission'); G.ui.banner('PIZZA!', 'The third floor is empty. Get Tamsin from the front door to the window seat.'); } }
     if (s.phase === 'win' && me && G.player.mode === 'sit') G.player.stand();
   }
   private tamsin(p: Person, dt: number, s: OdeState | null) {
