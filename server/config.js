@@ -7,6 +7,8 @@ const hard = clamp(int(process.env.HARD_CAP, 24), 2, 60);
 
 export const config = {
   env, isProd: env === 'production', port: int(process.env.PORT, 3000), host: process.env.HOST || '0.0.0.0',
+  /** The one public address, such as https://example.com, used in search engine tags and the sitemap. */
+  siteUrl: (process.env.SITE_URL || process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/+$/, ''),
   trustProxy: process.env.TRUST_PROXY === 'true' ? true : int(process.env.TRUST_PROXY, 1),
   corsOrigins: (process.env.CORS_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean),
   /** Most players in one campus. */

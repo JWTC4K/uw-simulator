@@ -56,7 +56,9 @@ void main(){if(distance(w.xz,cameraPosition.xz)>view||texture2D(mask,w.xz/15000.
   }
   /** Cloud cover where the forecast for campus does not reach, up on a mountain; null follows the forecast. */ fair: number | null = null;
   set(w: Weather) { this.weather = w; }
+  /** The clock at the last update. */ hour = 12;
   update(hour: number, dt: number, p: THREE.Vector3, cam: THREE.Vector3) {
+    this.hour = hour;
     const c = this.cur, W = this.sunny ? { ...WX.clear, cloud: 0 } : this.fair !== null ? { ...WX.clear, cloud: this.fair } : WX[this.weather], k = this.sunny ? 1 : this.fair !== null ? 1 - Math.exp(-dt * .9) : 1 - Math.exp(-dt * .12); c.cloud += (W.cloud - c.cloud) * k; c.rain += (W.rain - c.rain) * Math.min(1, k * 2); c.fog += (W.fog - c.fog) * k; c.wet += (W.wet - c.wet) * k * (W.wet > c.wet ? 1 : .25);
     const st = this.storm; if (st > 0) { c.cloud += (1 - c.cloud) * st; c.rain += (this.pour - c.rain) * st; c.fog += (this.murk - c.fog) * st; c.wet += (1 - c.wet) * st; } this.mat.uniforms.storm.value = st; this.mat.uniforms.flash.value = this.flash * st;
     const H = (hour - 13.15) * 15 * D2R, sy = Math.sin(LAT) * Math.sin(DECL) + Math.cos(LAT) * Math.cos(DECL) * Math.cos(H), e = -Math.cos(DECL) * Math.sin(H), no = Math.cos(LAT) * Math.sin(DECL) - Math.sin(LAT) * Math.cos(DECL) * Math.cos(H);

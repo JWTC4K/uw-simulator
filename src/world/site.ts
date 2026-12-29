@@ -1,5 +1,6 @@
 /** Pullman, Washington: the WSU campus from OpenStreetMap on surveyed ground, with the wheat hills around it under real aerial photographs.
  * It stands far away in the same world as UW and is only there while a mission needs it. The chunks come through the normal city streamer. */
+import { still } from '../core/shed';
 import * as THREE from 'three';
 import { readGrid } from '../../server/grid.js';
 import { Col } from './geo';
@@ -49,11 +50,11 @@ export const SITE_PHOTO = (info: SiteInfo) => { const [x0, z0, x1, z1] = info.bo
 const CRIMSON = '#8f1d2c', GREY = '#5e6a71', BRICK = '#8a4a39', STONE = '#b9b2a2';
 function sign(text: string, w: number, h: number, o: { bg?: string; fg?: string; glow?: number; font?: number } = {}) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const x = c.getContext('2d')!; x.fillStyle = o.bg ?? CRIMSON; x.fillRect(0, 0, c.width, c.height); x.fillStyle = o.fg ?? '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `900 ${c.height * (o.font ?? .72)}px 'Bricolage Grotesque Variable',system-ui`; x.fillText(text, 512, c.height * .54, 960);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: .7, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: o.glow ?? .25 }));
+  const t = still(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: .7, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: o.glow ?? .25 }));
 }
 function face() { // a clock face that can be read from across campus
   const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d')!; x.fillStyle = '#f6eed8'; x.beginPath(); x.arc(128, 128, 126, 0, 7); x.fill(); x.strokeStyle = '#2a2522'; x.lineWidth = 8; x.stroke(); x.lineCap = 'round'; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832; x.lineWidth = i % 3 ? 6 : 13; x.beginPath(); x.moveTo(128 + Math.sin(a) * 94, 128 - Math.cos(a) * 94); x.lineTo(128 + Math.sin(a) * 112, 128 - Math.cos(a) * 112); x.stroke(); } const hand = (a: number, l: number, w: number) => { x.lineWidth = w; x.beginPath(); x.moveTo(128, 128); x.lineTo(128 + Math.sin(a) * l, 128 - Math.cos(a) * l); x.stroke(); }; hand(5.35, 56, 14); hand(.95, 88, 9);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: t, emissive: '#ffdf9e', emissiveMap: t, emissiveIntensity: .85, transparent: true, alphaTest: .5 });
+  const t = still(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: t, emissive: '#ffdf9e', emissiveMap: t, emissiveIntensity: .85, transparent: true, alphaTest: .5 });
 }
 /** Bryan Hall's clock tower: a square brick shaft, an open belfry with arches, four lit clocks and a steep cap. Its base comes out of the hall's east front. */
 function tower(T: Terrain): Landmark {
