@@ -10,7 +10,7 @@ export const part = (t: number, a: number, b: number) => Math.min(1, Math.max(0,
 
 /** A scene that follows a clock instead of running by itself, so that everyone who watches sees the same moment, however late they came in. */
 export class Stage {
-  cam: { p: THREE.Vector3; t: THREE.Vector3; fov: number } | null = null; shake = 0; private bars = div('ttnbars'); private cap = div('ttncap'); private said = ''; private was = -1; private on = false;
+  cam: { p: THREE.Vector3; t: THREE.Vector3; fov: number } | null = null; shake = 0; /** Voice pitch for each speaker; anyone not listed sounds like a man. */ pitch = new Map<string, number>(); private bars = div('ttnbars'); private cap = div('ttncap'); private said = ''; private was = -1; private on = false;
   constructor() { this.bars.hidden = this.cap.hidden = true; document.querySelector('#ui')!.append(this.bars, this.cap); }
   get live() { return this.on; }
   open(t = 0) { if (this.on) return; this.on = true; this.was = t - .01; this.bars.hidden = false; G.game.scene = true; G.ui.closeAll(); document.querySelector('#ui .hud')?.classList.add('off'); }
@@ -23,7 +23,7 @@ export class Stage {
   /** Shows the line that belongs to this moment. L: [from, to, who, text]. */
   lines(t: number, L: [number, number, string, string][]) {
     if (!this.on) return; const l = L.find(q => t >= q[0] && t < q[1]), k = l ? l[2] + l[3] : ''; if (k === this.said) return; this.said = k; this.cap.hidden = !l; if (!l) return;
-    const b = document.createElement('b'); b.textContent = l[2]; this.cap.replaceChildren(b, l[3]); G.snd.voice(l[2] === 'Siddarth' ? .62 : .85, l[3].length);
+    const b = document.createElement('b'); b.textContent = l[2]; this.cap.replaceChildren(b, l[3]); G.snd.voice(this.pitch.get(l[2]) ?? (l[2] === 'Siddarth' ? .62 : .85), l[3].length);
   }
   camera(dt: number) {
     this.shake = Math.max(0, this.shake - dt * .9); if (!this.on || !this.cam) return false; const c = G.cam, s = this.shake; c.position.copy(this.cam.p); c.up.set(0, 1, 0); c.lookAt(this.cam.t); if (Math.abs(c.fov - this.cam.fov) > .01) { c.fov = this.cam.fov; c.updateProjectionMatrix(); }
