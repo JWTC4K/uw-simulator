@@ -79,7 +79,7 @@ export class Secret {
   }
 
   // ---------------- tasks
-  /** The checklist, for the Gigs app and the garage door. */
+  /** The checklist, for the Underpaid app and the garage door. */
   tasks(): [string, boolean][] { const w = this.s.fmWheels ?? 0; return [...WHEELS.map(([, , t], i) => [`Wheel: ${t[0].toLowerCase()}${t.slice(1)}`, !!(w >> i & 1)] as [string, boolean]), ['Win a time trial', !!this.s.fmTrial], ['Get two stars from campus security, then lose them', !!this.s.fmEscape]]; }
   /** A time trial was won. */
   raced() { if (this.stage === 1 && !this.s.fmTrial) { this.s.fmTrial = 1; this.tick('Time trial won.'); } }
@@ -94,7 +94,7 @@ export class Secret {
     if (this.stage === 1 && G.player.mode === 'foot') WHEELS.forEach(([x, z], i) => { if (this.loose[i] && Math.hypot(p.x - x, p.z - z) < 1.9) L.push({ label: 'Pick up the wheel', go: () => this.take(i), d: .2 }); });
   }
   private async list() { const L = this.tasks(); await G.ui.choose('The car needs', [...L.map(([t, ok]) => `${ok ? '✓ ' : ''}${t}`), 'Close']); }
-  /** One line for the Gigs app. Empty until the garage has been found. */
+  /** One line for the Underpaid app. Empty until the garage has been found. */
   status() { const L = this.tasks(); return this.stage === 0 ? '' : this.stage === 1 ? L.filter(q => !q[1]).map(q => q[0]).join('. ') : this.stage === 2 ? 'It is ready. Open the garage' : 'Yours. Call it from the Garage app'; }
   get spot(): [number, number] { return [AT.x - D / 2 - 1.5, AT.z]; }
 
@@ -107,7 +107,7 @@ export class Secret {
     if (s.k === 'peek') {
       S.at(1.5, t, () => G.snd.hero('creak')); S.at(2.6, t, () => { this.litTo = 1; G.snd.ui('click'); }); this.door.visible = t < 1.7;
       if (t < 1.7) { const k = ease(t / 1.7); S.shot(A(.3, 1.5 - k * .2, D / 2 + 4.4 - k * 3.7), A(0, 1.1, 0), 46); } else { const k = ease(part(t, 1.7, 6.6)); S.shot(A(lerp(2.3, -2.5, k), lerp(.7, 1.35, k), lerp(4.1, 3.7, k)), A(0, .7, -.2), 52); }
-      if (t > 6.8) { this.scene = null; S.tick(t); S.close(); this.door.visible = true; G.player.person.root.visible = true; this.stage = 1; this.s.fmWheels ??= 0; this.reset(); G.ui.banner('A car with no wheels', 'It has been put together by people who know what they are doing, and somebody has taken it apart again. The list is in your Gigs app.'); void G.game.save(); return; }
+      if (t > 6.8) { this.scene = null; S.tick(t); S.close(); this.door.visible = true; G.player.person.root.visible = true; this.stage = 1; this.s.fmWheels ??= 0; this.reset(); G.ui.banner('A car with no wheels', 'It has been put together by people who know what they are doing, and somebody has taken it apart again. The list is in your Underpaid app.'); void G.game.save(); return; }
     } else {
       S.at(.5, t, () => { this.want = 1; G.snd.hero('creak'); }); S.at(2.7, t, () => { G.snd.hero('launch'); S.shake = .5; }); S.at(4.5, t, () => { G.snd.skid(.8); G.snd.hero('whoosh'); S.shake = .7; }); const out = part(t, 4.3, 5.6), z = .1 + out * out * 8.4; c.g.position.set(0, lerp(.24, .045, part(t, 1.4, 1.7)), z); if (this.stands) this.stands.visible = t < 1.4; c.wheels.forEach(m => this.roll(m, z / .27, 0)); this.ride(0); this.drv!.update(dt);
       if (t > 4.3) { const w = A(0, .2, z - 1.6); if (Math.random() < .8) this.smoke.burst(w.x, w.y, w.z, 2, 2, { s: .5, e: 2.4, T: 1.1, c: [.75, .74, .76], a: .4, drag: 2 }, .5); }

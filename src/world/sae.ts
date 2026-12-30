@@ -4,6 +4,7 @@
  * by Walker & McGough, NW courtyard, front approach and twin gold seated lions.
  * Placed on the OSM/Seattle GIS footprint and sized to 2021 USGS lidar heights.
  */
+import { still } from '../core/shed';
 import * as THREE from 'three';
 import { Geo, Col, type V3 } from './geo';
 import { PLAIN, GLASS, layer, type LAYERS } from './spec';
@@ -396,7 +397,7 @@ function makeTex(w: number, h: number, draw: (x: CanvasRenderingContext2D, w: nu
   const x = c.getContext('2d');
   if (!x) return null;
   draw(x, w, h);
-  const t = new THREE.CanvasTexture(c);
+  const t = still(new THREE.CanvasTexture(c));
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   return t;

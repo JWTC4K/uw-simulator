@@ -90,8 +90,11 @@ HOST=127.0.0.1
 PORT=3000
 MAX_PLAYERS=200
 MAX_PER_IP=500
+SITE_URL=https://example.com
 END
 ```
+
+`SITE_URL` is the address search engines should list: the sitemap, share links and page headers use it. Leave it out on Render, which supplies its own.
 
 - `MAX_PLAYERS` is the lock. Once that many are on, new players wait in line and get in as others leave.
 - `MAX_PER_IP` is high because students on the same Wi-Fi can look like one address.

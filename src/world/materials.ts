@@ -1,4 +1,6 @@
 /** Ground and architecture materials. One uber-shader each keeps the whole city at about two draw calls per chunk. */
+import { TOUCH } from '../core/device';
+import { sharp } from '../core/shed';
 import * as THREE from 'three';
 import { G } from '../core/ctx';
 import { LAYERS, STYLES, SID, PLAIN, GLASS, LIT, SIGN } from './spec';
@@ -11,7 +13,7 @@ export const PHOTOS = { pQ: { value: null as THREE.Texture | null }, pA: { value
 const blank = new THREE.DataTexture(new Uint8Array([70, 80, 58, 255]), 1, 1); blank.colorSpace = THREE.SRGBColorSpace; blank.needsUpdate = true; for (const k of Object.values(PHOTOS)) k.value = blank;
 /** The build turns the JPEG photographs into WebP, with a half size copy of the campus one for medium and low quality. */
 export function photoUrl(n: string, full = G.set?.quality === 'high', base = '') { return import.meta.env.DEV ? `${base}data/photo_${n}.jpg` : `${base}data/photo_${n}${n === 'a' && !full ? '2' : ''}.webp`; }
-export async function loadPhotos(r: THREE.WebGLRenderer) { const L = new THREE.TextureLoader(), one = async (k: keyof typeof PHOTOS, n: string) => { const t = await L.loadAsync(photoUrl(n)); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, r.capabilities.getMaxAnisotropy()); r.initTexture(t); PHOTOS[k].value = t; }; await one('pA', 'a'); void (async () => { for (const [k, n] of [['pQ', 'q'], ['pB', 'b'], ['pC', 'c'], ['pD', 'd'], ['pR', 'r']] as const) await one(k, n); })(); }
+export async function loadPhotos(r: THREE.WebGLRenderer) { const L = new THREE.TextureLoader(), one = async (k: keyof typeof PHOTOS, n: string) => { const t = await L.loadAsync(photoUrl(n)); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, r.capabilities.getMaxAnisotropy()); if (n === 'a' || n === 'q') sharp(r, t); else r.initTexture(t); PHOTOS[k].value = t; }; await one('pA', 'a'); void (async () => { for (const [k, n] of [['pQ', 'q'], ['pB', 'b'], ['pC', 'c'], ['pD', 'd'], ['pR', 'r']] as const) await one(k, n).catch(() => console.warn('ground photo missing:', n)); })(); }
 export const PHOTO = `uniform sampler2D pQ,pA,pB,pC,pD,pR;float pe(vec2 v){return 1.-smoothstep(.47,.497,max(abs(v.x),abs(v.y)));}
 vec3 photo(vec2 p){vec2 gx=dFdx(p),gy=dFdy(p),a=(p-vec2(-256.,1280.))/11264.,r=(p-vec2(42367.9,89023.))/30000.;float ea=pe(a),er=pe(r);vec3 c;
  if(ea>.999){c=textureGrad(pA,a+.5,gx/11264.,gy/11264.).rgb;vec2 q=(p-vec2(-200.,250.))/3072.;float eq=pe(q);if(eq>0.)c=mix(c,textureGrad(pQ,q+.5,gx/3072.,gy/3072.).rgb,eq);}else if(er>.999)c=textureGrad(pR,r+.5,gx/30000.,gy/30000.).rgb;else{float eb=pe(p/25600.),ec=pe(p/80000.);c=eb>.999?vec3(0.):textureGrad(pD,p/260000.+.5,gx/260000.,gy/260000.).rgb;if(ec>0.)c=mix(c,textureGrad(pC,p/80000.+.5,gx/80000.,gy/80000.).rgb,ec);if(eb>0.)c=mix(c,textureGrad(pB,p/25600.+.5,gx/25600.,gy/25600.).rgb,eb);if(ea>0.)c=mix(c,textureGrad(pA,a+.5,gx/11264.,gy/11264.).rgb,ea);if(er>0.)c=mix(c,textureGrad(pR,r+.5,gx/30000.,gy/30000.).rgb,er);}
@@ -21,6 +23,7 @@ const GROUND = ['asphalt', 'g_concrete', 'redsq', 'soil', 'grass', 'gravel'];
 const TILE: Record<string, number> = { brick: .98, brickold: 2.6, stone: 3.4, concrete: 3.2, stucco: 3, siding: 2.4, metal: 2.2, panel: 3.2, shingle: 2.6, gravelroof: 4, carpet: .7, plaster: 3, planks: 2 };
 
 async function arr(names: readonly string[], sz: number, suffix: string, srgb: boolean, aniso: number) {
+  if (TOUCH) sz /= 2;
   const d = new Uint8Array(sz * sz * 4 * names.length), avg: THREE.Vector3[] = [];
   await Promise.all(names.map(async (n, i) => {
     const b = await createImageBitmap(await (await fetch(`assets/tex/${n}${suffix}.webp`)).blob(), { resizeWidth: sz, resizeHeight: sz, resizeQuality: 'high' });
@@ -61,7 +64,7 @@ export class Materials {
   }
   private makeSigns(txt: { n: string; f: number }[]) {
     if (txt.length > this.signCols * this.signRows) console.warn('More signs than the sheet holds', txt.length);
-    const c = document.createElement('canvas'); c.width = c.height = 4096; const x = c.getContext('2d')!; x.fillStyle = '#000'; x.fillRect(0, 0, 4096, 4096); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const c = document.createElement('canvas'); c.width = c.height = TOUCH ? 2048 : 4096; const x = c.getContext('2d')!; if (TOUCH) x.scale(.5, .5); x.fillStyle = '#000'; x.fillRect(0, 0, 4096, 4096); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
     const cw = 4096 / this.signCols, ch = 4096 / this.signRows, F = ['900 42px "Arial Black",Impact', 'italic 700 46px Georgia', '700 44px "Trebuchet MS"', '600 44px "Segoe UI"', '700 42px "Courier New"', '800 46px Verdana'];
     txt.forEach(({ n: t, f }, i) => { let h = 0; for (const q of t) h = (h * 31 + q.charCodeAt(0)) >>> 0; x.font = F[f >= 0 ? f : h % F.length]; const s = Math.min(1, (cw - 30) / x.measureText(t).width); x.save(); x.translate((i % this.signCols + .5) * cw, ((i / this.signCols | 0) + .5) * ch); x.scale(s, Math.min(1, s * 1.25)); x.fillText(f >= 0 || h % 3 ? t : t.toUpperCase(), 0, 3, (cw - 30) / s); x.restore(); });
     this.signs = new THREE.CanvasTexture(c); this.signs.format = THREE.RedFormat; this.signs.anisotropy = 8; this.signs.onUpdate = () => { c.width = c.height = 1; };

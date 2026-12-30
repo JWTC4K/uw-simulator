@@ -1,3 +1,4 @@
+import { dig } from './drumheller/plan';
 import { STYLES } from './spec';
 
 export interface WorldMeta { origin: [number, number]; x0: number; z0: number; w: number; h: number; cell: number; hmin: number; hs: number; lake: number; chunk: number; chunks: [number, number][]; play: number[]; /** Coarser ground of the city around the campus. */ outer: Grid; campus: number[][]; places: { n: string; x: number; z: number }[] }
@@ -28,7 +29,7 @@ export class Relief {
 export interface SiteGrids { fine: Grid; f: Uint16Array; hills: Grid; g: Uint16Array }
 /** Bilinear terrain sampler used by both threads. Three surveys meet here: the campus at 2 m, the city around it at 8 m, and the relief beyond. */
 export class Terrain {
-  constructor(public m: WorldMeta, public d: Uint16Array, public o: Uint16Array, public far: Relief) { }
+  constructor(public m: WorldMeta, public d: Uint16Array, public o: Uint16Array, public far: Relief) { dig(m, d); }
   /** Set while Pullman is there. It replaces the mountains that really stand at that spot. */
   site?: SiteGrids;
   /** A place loaded on top of the survey, such as Mount Pilchuck: its own heights wherever it answers. */

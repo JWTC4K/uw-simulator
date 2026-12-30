@@ -1,15 +1,17 @@
 /** Things worn over a character: the husky mascot suit, the gold hoodie, the duck hat and the foam finger.
  * Each piece is built around the person in their standing pose and then handed to the nearest bone, so it follows every animation. */
+import { still } from '../core/shed';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Person } from './chars';
+import { harry } from './harry';
 
 export type Wear = 'husky' | 'rocket' | 'duck' | 'finger' | 'hoodie' | 'ricks' | 'chef';
-const V = THREE.Vector3, GREY = '#8b919c', WHITE = '#f4f1ea', DARK = '#3b3f49', PURPLE = '#4b2e83', GOLD = '#e8c547';
+const V = THREE.Vector3, GREY = '#8b919c', WHITE = '#f4f1ea', PURPLE = '#4b2e83', GOLD = '#e8c547';
 let furT: THREE.CanvasTexture | undefined; const ms = new Map<string, THREE.MeshStandardMaterial>();
 /** Short strands of light and dark, so the suit reads as plush and not plastic. */
-function fur() { if (furT) return furT; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 5200; i++) { const k = 190 + Math.random() * 65; g.strokeStyle = `rgba(${k},${k},${k},.6)`; g.lineWidth = 1 + Math.random(); const x = Math.random() * 256, y = Math.random() * 256; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.random() * 5 - 2.5, y + 5 + Math.random() * 6); g.stroke(); } furT = new THREE.CanvasTexture(c); furT.colorSpace = THREE.SRGBColorSpace; furT.wrapS = furT.wrapT = THREE.RepeatWrapping; furT.repeat.set(3, 3); return furT; }
+function fur() { if (furT) return furT; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 5200; i++) { const k = 190 + Math.random() * 65; g.strokeStyle = `rgba(${k},${k},${k},.6)`; g.lineWidth = 1 + Math.random(); const x = Math.random() * 256, y = Math.random() * 256; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.random() * 5 - 2.5, y + 5 + Math.random() * 6); g.stroke(); } furT = still(new THREE.CanvasTexture(c)); furT.colorSpace = THREE.SRGBColorSpace; furT.wrapS = furT.wrapT = THREE.RepeatWrapping; furT.repeat.set(3, 3); return furT; }
 const mat = (c: string, r = .95, plush = true) => { const k = c + r + plush; let m = ms.get(k); if (!m) { m = new THREE.MeshStandardMaterial({ color: c, roughness: r }); if (plush) { m.map = fur(); m.bumpMap = fur(); m.bumpScale = 1.2; } ms.set(k, m); } return m; };
 
 const metal = (c: string, r = .28, m = .8) => { const k = 'metal' + c; let q = ms.get(k); if (!q) { q = new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m }); ms.set(k, q); } return q; };
@@ -17,6 +19,7 @@ const metal = (c: string, r = .28, m = .8) => { const k = 'metal' + c; let q = m
 export const CORE = new THREE.MeshStandardMaterial({ color: '#bfe9ff', emissive: '#7fd4ff', emissiveIntensity: 5, roughness: .2 });
 /** Puts clothes on and returns a function that takes them off. */
 export function wear(p: Person, kind: Wear): () => void {
+  if (kind === 'husky') { const hid: THREE.Object3D[] = []; p.root.traverse(o => { if ((o as THREE.Mesh).isMesh && o.visible) { o.visible = false; hid.push(o); } }); const s = harry(p); p.fuzz = s.fur; return () => { p.fuzz = undefined; s.off(); for (const o of hid) o.visible = true; }; }
   const root = p.root, keep = { p: root.position.clone(), q: root.quaternion.clone(), s: root.scale.clone(), parent: root.parent }, made: THREE.Object3D[] = []; root.removeFromParent(); root.position.set(0, 0, 0); root.quaternion.identity(); root.scale.setScalar(1); root.updateMatrixWorld(true);
   // measure the neutral pose, whatever the person is doing right now
   const B = p.bones, skel = p.skel, was = skel.bones.map(b => ({ q: b.quaternion.clone(), p: b.position.clone() })); p.mixer.stopAllAction(); p.cur = ''; p.play('Idle_Loop', 0); p.mixer.update(0); root.updateMatrixWorld(true);
@@ -45,16 +48,10 @@ export function wear(p: Person, kind: Wear): () => void {
   } else if (kind === 'finger') {
     const h = at('hand_r'), m = mat(PURPLE, .9, false), g = mat(GOLD, .8, false), q = (x: number, y: number, z: number) => h.clone().add(new V(x, y, z)); put('hand_r', new RoundedBoxGeometry(.24, .26, .085, 4, .04), m, q(0, -.16, .02)); put('hand_r', new RoundedBoxGeometry(.085, .34, .08, 4, .038), m, q(.045, -.42, .02)); put('hand_r', new RoundedBoxGeometry(.075, .17, .08, 4, .036), m, q(-.14, -.17, .02), new THREE.Euler(0, 0, -.55)); for (let i = 0; i < 3; i++) put('hand_r', new RoundedBoxGeometry(.06, .09, .1, 3, .028), m, q(-.085 + i * .058, -.27, .025)); for (const z of [.066, -.026]) for (const [x, r] of [[-.05, .25], [-.018, -.25], [.018, .25], [.05, -.25]]) put('hand_r', new THREE.BoxGeometry(.018, .1, .006), g, q(x, -.15, z), new THREE.Euler(0, 0, r));
   } else {
-    const gr = mat(GREY), wh = mat(WHITE), dk = mat(DARK), black = mat('#141319', .3, false), jersey = mat(PURPLE, .85, false), gold = mat(GOLD, .7, false), pink = mat('#e8798c', .6, false);
-    // head: skull, pale mask and cheeks, muzzle, nose, open grin, brows and ears
-    sph('Head', .235, gr, o(0, .06, -.01), 1.06, 1, 1); sph('Head', .2, wh, o(0, .005, .062), 1.1, .88, .86); for (const s of [-1, 1]) { sph('Head', .095, wh, o(s * .165, -.02, .03), .9, 1.15, 1); sph('Head', .075, wh, o(s * .085, .135, .165), 1, .62, .6, new THREE.Euler(0, 0, s * .35)); sph('Head', .052, mat('#ffffff', .25, false), o(s * .088, .078, .197), 1, 1.18, .5); sph('Head', .03, mat('#4fa3df', .15, false), o(s * .083, .076, .219), 1, 1.12, .5); sph('Head', .016, black, o(s * .081, .076, .231), 1, 1.1, .5); sph('Head', .006, mat('#ffffff', .1, false), o(s * .081 + .008, .086, .238), 1, 1, .5); put('Head', new RoundedBoxGeometry(.085, .02, .03, 3, .009), dk, o(s * .092, .153, .2), new THREE.Euler(0, 0, s * -.22)); }
-    sph('Head', .105, wh, o(0, -.03, .215), 1.1, .78, 1.1); sph('Head', .05, wh, o(-.045, -.04, .285), 1, .85, .8); sph('Head', .05, wh, o(.045, -.04, .285), 1, .85, .8); sph('Head', .037, black, o(0, .022, .322), 1.25, .85, .8); sph('Head', .072, black, o(0, -.088, .222), 1.05, .55, .95); sph('Head', .045, pink, o(0, -.1, .268), .8, .3, 1.2);
-    put('Head', new THREE.TorusGeometry(.18, .035, 8, 24, Math.PI), dk, o(0, .12, .0), new THREE.Euler(-.5, 0, 0)); put('Head', new THREE.ConeGeometry(.05, .16, 4), dk, o(0, .17, .165), new THREE.Euler(2.5, .78, 0), new V(1, 1, .5));
-    for (const s of [-1, 1]) { put('Head', new THREE.ConeGeometry(.082, .2, 20), dk, o(s * .145, .28, -.03), new THREE.Euler(-.08, 0, s * -.24), new V(1, 1, .55)); put('Head', new THREE.ConeGeometry(.052, .14, 16), pink, o(s * .142, .268, .003), new THREE.Euler(-.02, 0, s * -.24), new V(1, 1, .45)); }
+    const gr = mat(GREY), wh = mat(WHITE), jersey = mat(PURPLE, .85, false), gold = mat(GOLD, .7, false);
     put('Head', new THREE.TorusGeometry(.15, .03, 8, 28), gold, H.clone().add(new V(0, -.06, .0)), new THREE.Euler(Math.PI / 2, 0, 0)); // collar hides the join
     // body: belly, jersey with a number, tail
     const pv = at('pelvis'), s1 = at('spine_01'), s3 = at('spine_03'), nk = at('neck_01'); sph('spine_01', .235, gr, s1.clone().add(new V(0, -.02, .015)), 1.02, 1.0, .88); sph('pelvis', .215, gr, pv.clone().add(new V(0, -.02, 0)), 1.02, .82, .9); sph('spine_02', .24, jersey, s1.clone().lerp(s3, .75).add(new V(0, .03, .012)), 1.04, 1.12, .88); limb('spine_03', s3.clone().add(new V(0, .04, 0)), nk, .19, .13, jersey); put('spine_02', new THREE.TorusGeometry(.222, .016, 8, 32), gold, s1.clone().lerp(s3, .75).add(new V(0, -.13, .012)), new THREE.Euler(Math.PI / 2, 0, 0), new V(1.02, .87, 1));
-    { const c = document.createElement('canvas'); c.width = 256; c.height = 200; const x = c.getContext('2d')!; x.fillStyle = PURPLE; x.fillRect(0, 0, 256, 200); x.fillStyle = GOLD; x.textAlign = 'center'; x.font = "800 58px 'Bricolage Grotesque Variable',system-ui"; x.fillText('DAWGS', 128, 62, 230); x.font = "800 128px 'Bricolage Grotesque Variable',system-ui"; x.fillText('00', 128, 172); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const g = new THREE.SphereGeometry(.246, 24, 14, Math.PI / 2 - .62, 1.24, 1.0, .95), m = new THREE.MeshStandardMaterial({ map: t, roughness: .85 }), ctr = s1.clone().lerp(s3, .75).add(new V(0, .03, .012)); put('spine_02', g.clone(), m, ctr, undefined, new V(1.04, 1.12, .88)); put('spine_02', g, m, ctr, new THREE.Euler(0, Math.PI, 0), new V(1.04, 1.12, .88)); }
     const tl = Array.from({ length: 6 }, (_, i) => { const k = i / 5; return new V(0, .02 + k * .3, -.17 - Math.sin(k * 2.2) * .17).add(pv); }); put('pelvis', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tl), 20, .062, 12), gr); sph('pelvis', .075, wh, tl[5], 1, 1.25, 1);
     for (const s of ['l', 'r']) {
       const ua = at('upperarm_' + s), la = at('lowerarm_' + s), hd = at('hand_' + s), th = at('thigh_' + s), cf = at('calf_' + s), ft = at('foot_' + s); limb('upperarm_' + s, ua, la, .1, .082, jersey); limb('lowerarm_' + s, la, hd, .078, .072, gr); const m = hd.clone().add(hd.clone().sub(la).normalize().multiplyScalar(.07)); sph('hand_' + s, .088, wh, m, 1, 1.1, 1.05); for (let i = -1; i < 2; i++) sph('hand_' + s, .034, wh, m.clone().add(new V(0, -.06, i * .045)), 1, 1, 1, undefined, 12);
@@ -80,8 +77,9 @@ export function wear(p: Person, kind: Wear): () => void {
     }
   }
   // the suit covers everything, so the clothes under it are hidden and can never poke through
-  const hid: THREE.Object3D[] = []; if (kind === 'husky' || kind === 'rocket') root.traverse(o => { if ((o as THREE.Mesh).isMesh && o.visible) { o.visible = false; hid.push(o); } });
+  const hid: THREE.Object3D[] = []; if (kind === 'rocket') root.traverse(o => { if ((o as THREE.Mesh).isMesh && o.visible) { o.visible = false; hid.push(o); } });
   for (const [bone, by] of bags) { const g = new THREE.Group(); for (const [m, l] of by) { const q = new THREE.Mesh(mergeGeometries(l)!, m); q.castShadow = q.receiveShadow = true; g.add(q); } B[bone].attach(g); made.push(g); }
   skel.bones.forEach((b, i) => { b.quaternion.copy(was[i].q); b.position.copy(was[i].p); }); root.position.copy(keep.p); root.quaternion.copy(keep.q); root.scale.copy(keep.s); keep.parent?.add(root); root.updateMatrixWorld(true);
-  return () => { for (const o of hid) o.visible = true; for (const g of made) { g.removeFromParent(); g.traverse(q => { (q as THREE.Mesh).geometry?.dispose(); }); } };
+  const hd = kind === 'rocket' ? harry(p, true) : undefined; if (hd) p.fuzz = hd.fur;
+  return () => { if (hd) { p.fuzz = undefined; hd.off(); } for (const o of hid) o.visible = true; for (const g of made) { g.removeFromParent(); g.traverse(q => { (q as THREE.Mesh).geometry?.dispose(); }); } };
 }

@@ -11,7 +11,7 @@ async function setup(over: object) {
   const url = `http://127.0.0.1:${(S.server.address() as { port: number }).port}`, toasts: string[] = [], mem = new Map<string, string>();
   // Net dials its page's own address when no server is set, and keeps the seat in sessionStorage.
   Object.assign(globalThis, { location: new URL(url), sessionStorage: { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => mem.set(k, v), removeItem: (k: string) => mem.delete(k) } });
-  Object.assign(G, { s: { name: 'Ann', look }, ui: { toast: (m: string) => toasts.push(m), netChanged() { }, say() { } }, duel: { lost() { } } });
+  Object.assign(G, { s: { name: 'Ann', look }, ui: { toast: (m: string) => toasts.push(m), netChanged() { }, say() { } }, duel: { lost() { } }, shared: { reset() { } } });
   const others: Socket[] = [], raw = async (d?: object) => { const s = io(url, { transports: ['websocket'], reconnection: false, forceNew: true }); others.push(s); await new Promise(r => s.once('connect', r)); return d ? new Promise<{ ok: boolean; err?: string }>(ok => s.emit('join', { name: 'Raw', look, ...d }, ok)) : null; };
   const n = new Net(); if (await n.join('Ann', look as never)) throw new Error('Ann got no seat');
   const end = async () => { n.leave(); delete (globalThis as { location?: unknown }).location; delete (globalThis as { sessionStorage?: unknown }).sessionStorage; others.forEach(s => s.disconnect()); S.lobby.close(); S.io.close(); await new Promise(r => S.server.close(r)); };

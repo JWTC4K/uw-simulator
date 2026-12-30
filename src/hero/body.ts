@@ -1,4 +1,5 @@
 /** Siddarth himself: meshes, materials, fade haircut, cape, and blending between solved poses and recorded clips. Built by tools/hero.py. */
+import { still } from '../core/shed';
 import * as THREE from 'three';
 import { gltf } from '../core/assets';
 import { clip } from '../npc/chars';
@@ -16,7 +17,7 @@ function emblem() {
   const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d')!; x.fillStyle = '#000'; x.fillRect(0, 0, 512, 512);
   x.textAlign = 'center'; x.font = '900 640px Georgia, "Times New Roman", serif'; x.lineJoin = 'round'; const m = x.measureText('s'), y = 256 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
   x.strokeStyle = '#f00'; x.lineWidth = 46; x.strokeText('s', 256, y); x.globalCompositeOperation = 'lighter'; x.strokeStyle = x.fillStyle = '#0f0'; x.lineWidth = 12; x.strokeText('s', 256, y); x.fillText('s', 256, y);
-  const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t;
+  const t = still(new THREE.CanvasTexture(c)); t.anisotropy = 8; return t;
 }
 /** Standard material whose color code can read the rest position (vB), rest normal (vBn) and the hair data (vH) of each point. */
 function ext(m: THREE.MeshStandardMaterial, key: string, color: string, swaps: [string, string][], un: Record<string, THREE.IUniform> = {}) {
