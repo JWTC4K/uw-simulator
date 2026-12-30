@@ -1,0 +1,85 @@
+/** The ground of University Village: car parks with painted stalls and planted islands, beds with kerbs, trees where the survey flew over them, and the furniture along the walks and shop fronts. */
+import { hash, type AData, type ChunkData, type Prop } from '../types';
+import { DECKS } from './ids';
+import type { Front } from './kit';
+import TREES from './trees.json';
+
+const CH = 128, WALK: [number, number] = [471, 475];
+/** Inside the pavements of 25th Avenue, 45th Street and 49th Street, up to the back of QFC. */
+const IN = (x: number, z: number) => x > 357 && x < 648 && z > -711.5 && z < -382;
+/** Car park aisles: x0, z0, x1, z1 and whether stalls line the left and the right side. */
+const AISLES: [number, number, number, number, number, number][] = [
+  [434, -541.8, 497, -541.8, 1, 1], [434, -559.3, 497, -559.3, 1, 1], [434, -575.6, 497, -575.6, 1, 1], [512, -569.4, 588, -569.4, 1, 1], [512, -587.5, 588, -587.5, 1, 1],
+  ...[-459, -476, -499.4, -516.3, -534.4, -551.6, -569.7, -588.2].map(z => [601, z, 634, z, 1, 1] as [number, number, number, number, number, number]), [601, -440.5, 634, -440.5, 0, 1],
+  [370, -459, 370, -512, 1, 1], [366, -534, 405, -534, 0, 1], [368, -396, 396, -396, 1, 1], [379, -412, 394, -412, 1, 0], [608, -703.5, 626, -703.5, 0, 1],
+];
+/** Walks lined with lamps, benches and bins: points, then the side the furniture stands on. */
+const WALKS: { p: number[]; o: number; lamp: number; b?: number }[] = [
+  { p: [473, -494, 473, -588], o: 1.7, lamp: 17 }, { p: [420, -428, 420, -582], o: 1.2, lamp: 15, b: 1 }, { p: [430.6, -430, 430.6, -480], o: 1.4, lamp: 14, b: 1 }, { p: [438, -485.5, 588, -486.5], o: 2.4, lamp: 16, b: 1 },
+  { p: [436, -429.5, 548, -429.5], o: -.4, lamp: 15 }, { p: [500, -590, 500, -642], o: 1.4, lamp: 14, b: 1 }, { p: [440, -645, 555, -645], o: 1.5, lamp: 15, b: 1 }, { p: [556, -612, 556, -700], o: 1.5, lamp: 15, b: 1 }, { p: [500, -648, 500, -698], o: 1.4, lamp: 15 },
+  { p: [510, -606, 590, -606.6], o: -1.2, lamp: 16, b: 1 }, { p: [597, -612, 597, -690], o: 1.2, lamp: 16, b: 1 }, { p: [490, -711.4, 604, -711.4], o: 0, lamp: 15 }, { p: [598, -606, 598, -432], o: .2, lamp: 18 }, { p: [589, -470, 589, -596], o: 0, lamp: 18, b: 1 }, { p: [527.6, -434, 526, -480], o: 1.5, lamp: 13, b: 1 }, { p: [413, -600, 413, -692], o: 1.3, lamp: 15, b: 1 },
+];
+/** Ground that is asphalt between the aisles though the map leaves it blank. */
+const TAR: number[][] = [[362.6, -537.6, 413.4, -537.6, 413.4, -517.2, 362.6, -517.2]];
+/** Beds beyond those on the map: along the lanes and round the garages. */
+const BEDS: number[][] = [
+  [374, -525.2, 403, -525.2, 403, -523.4, 374, -523.4], [357.6, -513, 361.8, -513, 361.8, -538, 357.6, -538], [414.2, -518, 416.6, -518, 416.6, -536.6, 414.2, -536.6], [384.4, -516.2, 412, -516.2, 412, -517, 384.4, -517], [364, -538.4, 381, -538.4, 381, -539.6, 364, -539.6],
+  [421.6, -434, 422.9, -434, 422.9, -470, 421.6, -470], [421.6, -500, 422.9, -500, 422.9, -536, 421.6, -536], [421.6, -545, 422.9, -545, 422.9, -575, 421.6, -575], [432, -586.6, 468, -586.6, 468, -588.4, 432, -588.4], [478, -586.6, 498, -586.6, 498, -588.4, 478, -588.4], [512, -559.6, 540, -559.6, 540, -561.2, 512, -561.2], [550, -559.6, 588, -559.6, 588, -561.2, 550, -561.2],
+  [357.6, -547, 361.6, -547, 361.6, -573.6, 357.6, -573.6], [357.4, -600, 359.4, -600, 359.4, -690, 357.4, -690], [357.4, -459, 359.6, -459, 359.6, -511, 357.4, -511], [394, -386.6, 401.6, -386.6, 405, -392, 394, -392], [445, -382.8, 566, -382.8, 566, -384.6, 445, -384.6].map((v, i) => i % 2 ? v + 5.4 : v),
+  [546, -503, 548, -503, 548, -551, 546, -551].map((v, i) => i % 2 ? v : v + 42.6), [635.6, -440, 638, -440, 638, -470, 635.6, -470], [635.6, -505, 638, -505, 638, -545, 635.6, -545], [635.6, -565, 638, -565, 638, -596, 635.6, -596], [600, -616, 604, -616, 604, -640, 600, -640], [600, -650, 604, -650, 604, -680, 600, -680], [560.4, -626, 563, -626, 563, -660, 560.4, -660], [560.4, -668, 563, -668, 563, -694, 560.4, -694],
+];
+/** What stands on the pavement in front of a place that serves food or drink. */
+const TABLES: Record<string, string> = { Eureka: 'uvumbk', Chipotle: 'uvset', Evergreens: 'uvumbg', Frankie: 'uvset', Hey: 'uvset', Mochinut: 'uvset', Confectionery: 'uvset', Piatti: 'uvumbw', Pasta: 'uvumbg', Joe: 'uvset', Mr: 'uvumbk', Bamboo: 'uvumbk', Din: 'uvumbk', Mendocino: 'uvumbg', Delfino: 'uvumbr', Santouka: 'uvset', Hokkaido: 'uvset', Rachel: 'uvumbo', Happy: 'uvset', Trophy: 'uvset', French: 'uvumbr', DeLille: 'uvumbk', Next: 'uvset', Starbucks: 'uvumbg', Molly: 'uvset', Ba: 'uvumbr', JOEY: 'uvumbk', Shake: 'uvumbg', Elemental: 'uvumbr', Fran: 'uvumbw', Hello: 'uvset', Nespresso: 'uvset', Ship: 'uvumbk', Washington: 'uvset' };
+/** Things that nothing needs to keep clear of. */
+const SOFT = new Set(['uvstop', 'uvbush', 'uvgrass', 'uvrose', 'uvhydr', 'uvdaisy']);
+const near = (px: number, pz: number, ax: number, az: number, bx: number, bz: number) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(px - ax - dx * t, pz - az - dz * t); };
+const inP = (x: number, z: number, p: number[]) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };
+const edge = (x: number, z: number, p: number[]) => { let d = 1e9; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) d = Math.min(d, near(x, z, p[j], p[j + 1], p[i], p[i + 1])); return d; };
+
+export function site(d: ChunkData, cx: number, cz: number, OUT: number[][], fronts: () => Front[]) {
+  if (cx < 2 || cx > 5 || cz < -6 || cz > -3) return; const x0 = cx * CH, z0 = cz * CH, mine = (x: number, z: number) => x >= x0 && x < x0 + CH && z >= z0 && z < z0 + CH, touch = (p: number[], m = 8) => { let a = 1e9, b = -1e9, c = 1e9, e = -1e9; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); b = Math.max(b, p[i]); c = Math.min(c, p[i + 1]); e = Math.max(e, p[i + 1]); } return b > x0 - m && a < x0 + CH + m && e > z0 - m && c < z0 + CH + m; };
+  const outs = OUT.filter(p => touch(p, 20)), wall = (x: number, z: number, m: number) => outs.some(p => inP(x, z, p) || edge(x, z, p) < m), roads = (d.r ?? []).filter(r => !['foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c)), drive = (x: number, z: number, m: number, par = true) => roads.some(r => { if (!par && r.sv === 'par') return false; for (let i = 0; i + 3 < r.p.length; i += 2) if (near(x, z, r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3]) < r.w / 2 + m) return true; return false; });
+  const A = d.a ??= [], t = d.t ??= [], w = d.w ??= [], v = d.v = (d.v ?? []).filter(c => !IN(c[0], c[1])), l = d.l ??= [], KEEP = new Set(['signal', 'busstop', 'stop', 'bikerack', 'postbox', 'streetlamp']), p: Prop[] = d.p = (d.p ?? []).filter(q => !IN(q[1], q[2]) || KEEP.has(q[0]) && !wall(q[1], q[2], .3) && !(q[0] === 'stop' && AISLES.some(a => Math.min(Math.hypot(q[1] - a[0], q[2] - a[1]), Math.hypot(q[1] - a[2], q[2] - a[3])) < 9 || near(q[1], q[2], a[0], a[1], a[2], a[3]) < 9)));
+  for (let i = t.length - 5; i >= 0; i -= 5) if (IN(t[i], t[i + 1])) t.splice(i, 5);
+  if (d.w) d.w = d.w.filter(q => !IN(q.p[0], q.p[1]) || q.h > .1 && q.p[0] < 412); const beds: number[][] = [], curb = (q: number[]) => { for (let i = 0; i < q.length; i += 2) { const j = (i + 2) % q.length; if (mine((q[i] + q[j]) / 2, (q[i + 1] + q[j + 1]) / 2)) d.w!.push({ k: 'wall', h: .06, p: [q[i], q[i + 1], q[j], q[j + 1]] }); } }; void w;
+  for (const a of A) if (a.k === 'L' && a.p.length > 6 && a.p.some((_, i) => i % 2 === 0 && IN(a.p[i], a.p[i + 1]))) { const xs = a.p.filter((_, i) => i % 2 === 0), zs = a.p.filter((_, i) => i % 2), W = Math.max(...xs) - Math.min(...xs), H = Math.max(...zs) - Math.min(...zs); if (W > 20 && H > 20) continue; a.k = 'S'; a.sp = 'bed'; beds.push(a.p); } // the lawn of the Village Green stays grass, gardens become planted soil
+  const bed = (q: number[], c = true) => { if (!touch(q, 2)) return; A.push({ k: 'S', p: q, sp: 'bed' } as AData); beds.push(q); if (c) curb(q); };
+  for (const q of TAR) if (touch(q, 2)) A.push({ k: 'P', p: q } as AData);
+  for (const q of BEDS) { const mx = (q[0] + q[4]) / 2, mz = (q[1] + q[5]) / 2; if (!wall(mx, mz, -1) && !drive(mx, mz, .3)) bed(q); }
+  const T: [number, number, number, number, number][] = (TREES as number[][]).map(q => [q[0], q[1], q[2], q[2] > 17 && q[3] < q[2] * .2 ? 1 : 0, q[3]] as [number, number, number, number, number]);
+  for (const D of Object.values(DECKS)) for (const [ax, az, bx, bz] of D.rows) { const len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len; for (let i = 0; i < Math.floor(len / 2.7); i++) for (const e of [1, -1]) { const x = ax + ux * (i + .5) * 2.7 - uz * e * 2.6, z = az + uz * (i + .5) * 2.7 + ux * e * 2.6; if (mine(x, z)) v.push([x, z, Math.atan2(-uz * e, ux * e), D.y]); } } // cars on the garage roofs
+  if (mine(458.2, -640.7)) for (let i = 0; i < 5; i++) { const a = i * 1.257 + .4; p.push(['uvfrog', 458.2 + Math.cos(a) * 2.2, -640.7 + Math.sin(a) * 2.2, Math.atan2(-Math.cos(a), -Math.sin(a))]); }
+  // car parks
+  for (const [ax, az, bx, bz, L, R] of AISLES) {
+    const len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len, n = Math.floor(len / 2.7), pad = (len - n * 2.7) / 2; if (!touch([ax, az, bx, bz], 14)) continue;
+    for (const s of [1, -1]) { if (!(s > 0 ? L : R)) continue; const nx = uz * s, nz = -ux * s, P = (a: number, o: number) => [ax + ux * a + nx * o, az + uz * a + nz * o];
+      for (let i = 0; i < n; i++) {
+        const a = pad + i * 2.7, c = P(a + 1.35, 5.85), tr = T.find(q => Math.abs((q[0] - c[0]) * ux + (q[1] - c[1]) * uz) < 1.35 && Math.abs((q[0] - c[0]) * nx + (q[1] - c[1]) * nz) < 2.7), walk = Math.abs(uz) < .5 && az < -532 && az > -590 && c[0] > WALK[0] - 1.5 && c[0] < WALK[1] + 1.5; if (walk || wall(c[0], c[1], 2.4) || drive(c[0], c[1], 2.2, false)) continue;
+        const isle = i === 0 || i === n - 1 || i % 10 === 5 && n > 14 || !!tr; for (const e of [a, a + 2.7]) { const f = P(e, 3.35), g = P(e, 8.35); if (!isle) l.push([.1, f[0], f[1], g[0], g[1]]); }
+        if (isle) { const q = [...P(a + .15, 3.6), ...P(a + 2.55, 3.6), ...P(a + 2.55, 8.3), ...P(a + .15, 8.3)]; bed(q); if (!tr && mine(c[0], c[1]) && !t.some((_, j) => j % 5 === 0 && Math.hypot(t[j] - c[0], t[j + 1] - c[1]) < 3.5)) t.push(c[0], c[1], 6.5 + hash(i, az | 0) * 3, 0, 2.1 + hash(i, ax | 0) * .7); if (i % 10 === 5) { const g = P(a + 1.35, 4.4); if (mine(g[0], g[1])) p.push(['uvlot', g[0], g[1], Math.atan2(nx, nz) + Math.PI / 2]); } continue; }
+        if (!mine(c[0], c[1])) continue; const st = P(a + 1.35, 8.05); p.push(['uvstop', st[0], st[1], Math.atan2(nx, nz)]); const h = hash(Math.round(c[0] * 3), Math.round(c[1] * 3)); if (h < .95) v.push([c[0] + nx * (h - .3) * .5, c[1] + nz * (h - .3) * .5, Math.atan2(nx, nz) + (hash(i, az * 7 | 0) < .8 ? 0 : Math.PI)]);
+      } }
+    for (let a = 9; a < len - 5; a += 21) for (const s of [1, -1]) { const X = (u: number, o: number) => [ax + ux * (a + u * s) - uz * (o - s * 1.5), az + uz * (a + u * s) + ux * (o - s * 1.5)]; l.push([.14, ...X(-1.3, 0), ...X(.6, 0)], [.14, ...X(.1, -.42), ...X(.9, 0), ...X(.1, .42)]); } // arrows on the aisle
+  }
+  { const q = [WALK[0], -533, WALK[1], -533, WALK[1], -589, WALK[0], -589]; if (touch(q)) { A.push({ k: 'B', p: q } as AData); for (const z of [-541.8, -559.3, -575.6]) for (let x = WALK[0] + .2; x < WALK[1]; x += .9) l.push([.45, x, z - 3, x, z + 3]); } } // the raised walk across the centre car park
+  for (const [x, z, h, k, r] of T) if (mine(x, z) && !wall(x, z, .9) && !drive(x, z, .3)) { t.push(x, z, h, k, r); if (!beds.some(q => inP(x, z, q)) && !A.some(q => q.k === 'L' && inP(x, z, q.p))) { const q = [x - .85, z - .85, x + .85, z - .85, x + .85, z + .85, x - .85, z + .85]; A.push({ k: 'S', p: q, sp: 'well' } as AData); } }
+  // young trees where the ground was a building site when the survey flew
+  for (const [x, z, h, r] of [[519, -644, 8, 2.4], [530, -645.6, 8, 2.3], [541, -644, 8, 2.5], [549, -634, 9, 2.7], [551, -641, 8, 2.4], [546, -617, 8, 2.6], [537, -610.8, 8, 2.4], [516, -611, 8, 2.4], [504.4, -616, 9, 2.8], [505, -626, 9, 2.6], [507, -634, 8, 2.4], [496.5, -616, 8, 2.3], [495.6, -636, 8, 2.4], [494, -655, 8, 2.4], [502.5, -605.6, 7, 2.2], [506, -655, 8, 2.3], [545, -655, 8, 2.3], [506, -668, 8, 2.3], [545.4, -668, 8, 2.3], [506, -682, 8, 2.3], [545.4, -682, 8, 2.3]]) if (mine(x, z) && !wall(x, z, 1.4) && !drive(x, z, 1) && !t.some((_, j) => j % 5 === 0 && Math.hypot(t[j] - x, t[j + 1] - z) < 4)) t.push(x, z, h, 0, r);
+  for (const q of beds) { // planted in drifts: grasses, evergreen mounds and flowers in patches of one kind
+    let a = 1e9, b = -1e9, c = 1e9, e = -1e9, ar = 0; for (let i = 0, j = q.length - 2; i < q.length; j = i, i += 2) { a = Math.min(a, q[i]); b = Math.max(b, q[i]); c = Math.min(c, q[i + 1]); e = Math.max(e, q[i + 1]); ar += q[j] * q[i + 1] - q[i] * q[j + 1]; } const st = Math.abs(ar) > 120 ? .95 : .74;
+    for (let x = a + .3; x < b; x += st) for (let z = c + .3; z < e; z += st) { const h = hash(Math.round(x * 20), Math.round(z * 20)), X = x + (h - .5) * .35, Z = z + (hash(Math.round(z * 20), 3) - .5) * .35; if (!mine(X, Z) || !inP(X, Z, q) || edge(X, Z, q) < .28 || wall(X, Z, .5) || h > .88 || t.some((_, j) => j % 5 === 0 && Math.hypot(t[j] - X, t[j + 1] - Z) < .55) || drive(X, Z, .1)) continue; const d = hash(Math.floor(X / 2.6), Math.floor(Z / 2.6)); p.push([d < .34 ? 'uvbush' : d < .62 ? 'uvgrass' : d < .76 ? 'uvrose' : d < .88 ? 'uvhydr' : 'uvdaisy', X, Z, h * 6.28]); } }
+  // furniture
+  const free = (x: number, z: number, m: number) => mine(x, z) && !wall(x, z, m) && !drive(x, z, .35) && !p.some(q => !SOFT.has(q[0]) && Math.hypot(q[1] - x, q[2] - z) < m + .75) && !t.some((_, j) => j % 5 === 0 && Math.hypot(t[j] - x, t[j + 1] - z) < .5 + m * .6) && !beds.some(q => inP(x, z, q)), put = (n: string, x: number, z: number, a: number, m: number) => { if (!free(x, z, m)) return false; p.push([n, x, z, a]); return true; };
+  for (const q of WALKS) { if (!touch(q.p, 12)) continue; const [ax, az, bx, bz] = q.p, L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L; let s = 1; for (let a = 3; a < L; a += q.lamp) { s = -s; const o = q.o * s, x = ax + ux * a - uz * o, z = az + uz * a + ux * o; put('uvlamp', x, z, Math.atan2(uz, -ux), .5); if (q.b) { const e = a + q.lamp * .5, X = ax + ux * e - uz * o, Z = az + uz * e + ux * o; put('uvbench', X, Z, Math.atan2(uz * s, -ux * s), .7); const E = e + 1.7; put('uvbin', ax + ux * E - uz * o, az + uz * E + ux * o, 0, .4); } } }
+  for (const [x, z, a] of [[467.4, -533.6, 0], [418.6, -424.6, .8], [431.5, -586, 1.57], [500.6, -604, .4], [556, -606.6, 0], [594.6, -610, 0], [526, -430.8, 0], [410.5, -541, 1.57], [498, -646.6, 0], [547, -711, 0]]) put('uvdir', x, z, a, .5);
+  for (let i = 0; i < 9; i++) for (const z of [-430.3, -533.3]) put('uvboll', 465 + i * 1.7, z, 0, .1); for (let i = 0; i < 8; i++) { put('uvboll', 430 + (i % 2) * 1.6, -581 + i * 1.5, 0, .1); put('uvboll', 511 + i * 1.8, -606.4, 0, .1); put('uvboll', 541 + i * 1.8, -606.8, 0, .1); }
+  for (const [x, z, n] of [[508, -621, 'uvumbw'], [508.4, -625.4, 'uvumbw'], [508, -630, 'uvumbw'], [545.4, -622, 'uvumbr'], [549, -625.4, 'uvumbr'], [544.6, -626, 'uvumbr'], [452, -647, 'uvumbr'], [456, -648, 'uvumbr'], [460, -647, 'uvumbr'], [463.4, -643, 'uvumbr'], [447.4, -626, 'uvumbg'], [447, -621, 'uvumbg'], [447.4, -616, 'uvumbg']] as const) put(n, x, z, x, 1.2);
+  for (const f of fronts()) { // pots by the doors, tables before the kitchens
+    const D = (s: number, o: number) => [f.x + f.ux * s + f.nx * o, f.z + f.uz * s + f.nz * o], ang = Math.atan2(f.nx, f.nz), tb = Object.entries(TABLES).find(([n]) => f.n.startsWith(n))?.[1], h = hash(Math.round(f.x * 5), Math.round(f.z * 5)), pot = h < .4 ? 'uvpot' : h < .72 ? 'uvtree' : 'uvbox';
+    if (!f.n || /wall|service|garage/i.test(f.n)) continue; for (const [a, b] of f.d) { const wd = pot === 'uvbox' ? 1.35 : .62; for (const s of [a - wd, b + wd]) if (s > .3 && s < f.w - .3) { const [x, z] = D(s, pot === 'uvbox' ? .8 : .85); put(pot, x, z, ang, .02); } }
+    if (tb) for (let s = 1.6; s < f.w - 1; s += tb === 'uvset' ? 2.3 : 3.1) { if (f.d.some(([a, b]) => s > a - 1.3 && s < b + 1.3)) continue; const [x, z] = D(s, tb === 'uvset' ? 1.95 : 2.5); put(tb, x, z, ang + h * 2 + s, tb === 'uvset' ? .75 : 1.15); }
+    else if (f.w > 7 && h > .3) { const [x, z] = D(f.w * (h > .6 ? .28 : .72), 1.05); put('uvbench', x, z, ang, .3); }
+  }
+  // nothing stands in a doorway, wherever it came from
+  for (const f of fronts()) for (const [a, b] of f.d) for (let i = p.length; i--;) { const q = p[i], x = q[1] - f.x, z = q[2] - f.z, s = x * f.ux + z * f.uz, o = x * f.nx + z * f.nz, m = q[0] === 'uvbox' ? 1.4 : q[0] === 'uvbench' ? .9 : .35; if (o > -.5 && o < 2.2 && s > a - m && s < b + m) p.splice(i, 1); }
+}

@@ -1,5 +1,6 @@
 /** The joke vehicles: a motorized couch, a hot dog car and a swan boat on wheels. Built in code to the same shape as the baked car models (one mesh, one picture, rolling and steering wheels), so they drive, park and show up for other players like any car.
  * The driver sits outside: SEAT is where the seat's top is, in metres from the middle of the ground under the vehicle. */
+import { still } from '../core/shed';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -29,7 +30,7 @@ function picture() {
     else { fill(({ mustard: '#f0bd1c', orange: '#ee8a22', black: '#18161a', gold: '#e3b93a', red: '#c22a22', glass: '#20303d', leather: '#8d3a22', shade: '#f4e2b4' } as Record<string, string>)[n] ?? '#888'); if (n === 'gold' || n === 'leather') specks(700, ['#00000030', '#ffffff30'], 2, 5, .5); }
     x.restore();
   });
-  atlas = new THREE.CanvasTexture(c); atlas.colorSpace = THREE.SRGBColorSpace; atlas.anisotropy = 4; return atlas;
+  atlas = still(new THREE.CanvasTexture(c)); atlas.colorSpace = THREE.SRGBColorSpace; atlas.anisotropy = 4; return atlas;
 }
 /** Gathers parts into one mesh. axle: 0 still, 1 front wheel, 2 rear wheel. */
 class Kit {

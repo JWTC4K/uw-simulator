@@ -4,6 +4,7 @@ import type { BData, ChunkData, Terrain } from './types';
 import { levels, pts, areaOf } from './types';
 import { type Geo, type Col, rgb, type V3 } from './geo';
 import { PLAIN, SID, layer } from './spec';
+import { FAC } from './facades';
 
 interface Look { s?: string; c?: string; rc?: string; /** Flat roof where the survey guessed a pitched one. */ flat?: 1;
   /** Other styles for single walls: [edges, style, colour]. */ side?: [number[], string, string][];
@@ -64,7 +65,7 @@ export function extrasOf(b: BData, g: Geo, col: Col | null, T: Terrain, near: bo
     if (near) { const ww = Math.min(1.7, w * .3), wc = X(0, o + .03), wy = top + rise * .16, wh = Math.min(1.7, rise * .42); g.box(wc[0], wy - .18, wc[1], ww + .4, wh + .36, .1, ux, uz); g.set(90, [60, 64, 66], ww, wh, 2); const d = X(0, o + .1), l = [d[0] - ux * ww / 2, d[1] - uz * ww / 2], r = [d[0] + ux * ww / 2, d[1] + uz * ww / 2]; g.wall(l[0], l[1], r[0], r[1], wy, wy + wh, nx, nz, wy); g.set(P('stone'), STONE); g.box(d[0], wy, d[1], .1, wh, .1, ux, uz); }
     if (stack) { const s = X(h * .5, -1.6); g.set(P('brick'), c); g.box(s[0], top, s[1], 1.5, rise + 3.4, .9, ux, uz); g.set(P('stone'), STONE); g.box(s[0], top + rise + 3.4, s[1], 1.75, .28, 1.1, ux, uz); g.set(P('brick'), K(c, .8)); for (const t of [-.42, .42]) g.box(s[0] + ux * t, top + rise + 3.68, s[1] + uz * t, .42, .8, .42, ux, uz); col?.box(s[0], top, s[1], 1.5, rise + 4, .9, ux, uz); }
   };
-  if (a.gables) for (let i = 0; i < n; i++) {
+  if (a.gables && !FAC[b.i]) for (let i = 0; i < n; i++) {
     if (sideOf(b.i, i)) continue; const A = q[i], B = q[(i + 1) % n], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 9) continue; const ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L, [nx, nz] = out(A, B), m = Math.max(1, Math.round(L / a.gables)), big = L < a.gables * 1.4 && L < 18, w = big ? Math.min(L - .5, 12) : 5.2;
     for (let k = 0; k < m; k++) gable(A[0], A[1], ux, uz, nx, nz, L * (k + .5) / m, w, big ? w * .56 : 3.7, .45, big ? w * .5 : 4.5, b.s, !!a.stacks && (i + k) % 3 === 0);
   }

@@ -64,10 +64,10 @@ function canopyModel() {
     out.scale.setScalar(S); return out;
   });
 }
-function makeChute() { const g = new THREE.Group(); canopyModel().then(c => g.add(c.clone())).catch(e => console.error(e)); g.visible = false; G.scene.add(g); return g; }
+export function makeChute() { const g = new THREE.Group(); canopyModel().then(c => g.add(c.clone())).catch(e => console.error(e)); g.visible = false; G.scene.add(g); return g; }
 const hl = new THREE.Vector3(), hr = new THREE.Vector3();
 /** Puts a canopy's risers in a person's hands. */
-function grip(c: THREE.Object3D, p: Person) { p.root.updateWorldMatrix(true, true); p.bones.hand_l.getWorldPosition(hl); p.bones.hand_r.getWorldPosition(hr); hl.add(hr).multiplyScalar(.5); c.position.copy(c.parent && c.parent !== G.scene ? c.parent.worldToLocal(hl) : hl); }
+export function grip(c: THREE.Object3D, p: Person) { p.root.updateWorldMatrix(true, true); p.bones.hand_l.getWorldPosition(hl); p.bones.hand_r.getWorldPosition(hr); hl.add(hr).multiplyScalar(.5); c.position.copy(c.parent && c.parent !== G.scene ? c.parent.worldToLocal(hl) : hl); }
 /** A rune stone: a gray standing stone with a glowing ring that lights in the stone's color. */
 function makeStone(word: string) {
   const g = new THREE.Group(), s = new THREE.Mesh(new THREE.CylinderGeometry(.45, .6, 1.9, 7), mat('#6f6a73')); s.position.y = .95; s.scale.z = .55; s.castShadow = true; g.add(s);
