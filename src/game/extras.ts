@@ -1,4 +1,4 @@
-/** The fun extras: Instadawg brag posts for your best moments, a statue of yourself on the Quad (the late-game money sink), and shared chaos events.
+/** The fun extras: InstaClout brag posts for your best moments, a statue of yourself on the Quad (the late-game money sink), and shared chaos events.
  * Brag posts and the statue are local (the statue is only in your world). Chaos events are shared by the clock: every player online sees the same event start at the same moment,
  * and the pickups are in the same places, though each player collects their own. */
 import * as THREE from 'three';
@@ -23,11 +23,11 @@ const rnd = (s: number) => () => { s = (s * 16807) % 2147483647; return s / 2147
 export class Extras {
   private base?: THREE.Object3D; private statue?: THREE.Object3D; private ev: { k: Chaos; slot: number; items: THREE.Mesh[] } | null = null; private seen = -1; /** For testing from the console: run this event now. */ force: Chaos | null = null; readonly dj = new SaeDj();
   init() { const y = G.world.T.at(STATUE.x, STATUE.z), b = plinth(G.s.stats.statue ? G.s.name : 'Your name here', G.s.stats.statue ? 'They paid for this themselves' : `${usd(STATUE.price)}. Pigeons included.`); b.position.set(STATUE.x, y, STATUE.z); b.rotation.y = Math.PI * .75; G.scene.add(b); this.base = b; G.phys.createCollider(G.R.ColliderDesc.cuboid(.8, .65, .8).setTranslation(STATUE.x, y + .65, STATUE.z).setCollisionGroups(grp(CG.BUILD, 0xffff))); if (G.s.stats.statue) void this.raise(); void this.dj.init().catch(e => console.warn('sae dj', e)); }
-  /** A new personal best of this kind gets an Instadawg post and followers. */
+  /** A new personal best of this kind gets an InstaClout post and followers. */
   brag(kind: string, v: number, text: string, unit: string) {
     const k = 'best:' + kind, best = G.s.stats[k] ?? 0; if (v <= best || v < (kind === 'ram' ? 8 : 6)) return; G.s.stats[k] = v; const gain = Math.round(10 + v * 2 + G.s.followers * .02);
     G.s.posts.unshift({ who: G.s.name, text: `New personal best: ${v} ${unit}. ${text}`, likes: Math.round(gain * 3 + Math.random() * gain), t: G.s.day * 24 + G.s.hour, mine: true }); G.s.followers += gain;
-    G.ui.toast(`Instadawg: new best ${kind === 'ram' ? 'bump' : kind === 'flip' ? 'car flip' : kind} (${v} ${unit}). +${gain} followers`, 'note'); void G.game.save();
+    G.ui.toast(`InstaClout: new best ${kind === 'ram' ? 'bump' : kind === 'flip' ? 'car flip' : kind} (${v} ${unit}). +${gain} followers`, 'note'); void G.game.save();
   }
   /** Bronze you, on the plinth, holding your best pose. */
   private async raise() {

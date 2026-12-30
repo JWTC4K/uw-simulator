@@ -85,7 +85,7 @@ export class Foot {
   /** The one way in: opens the sign-up, or joins the one that is open, or takes a place in the match that is running. */
   join() { if (this.on) return; if (this.cannot()) { G.ui.toast('Finish what you are doing first', 'warn'); return; } const g = this.g; this.askT = 4; if (!g) this.op({ op: 'open' }); else if (!this.member) this.op({ op: 'join' }); if (this.g?.ph === 'lobby' && this.member) this.hud.lobby(); }
   wish(p: Job) { this.op({ op: 'wish', p }); G.snd.ui('click'); } vote(p: Job, who: string) { this.op({ op: 'vote', p, who }); G.snd.ui('click'); } call(p: string) { this.op({ op: 'pick', p }); G.snd.ui('click'); }
-  invite() { G.net.chat('Football at Husky Stadium! Join from Gigs on your phone.'); G.ui.toast('Invitation sent', 'note'); }
+  invite() { G.net.chat('Football at Husky Stadium! Join from Underpaid on your phone.'); G.ui.toast('Invitation sent', 'note'); }
   prompts(L: { label: string; go: () => void; d: number; key?: string }[]) {
     const p = G.player.p, d = this.desk.position, l = hyp(p.x - d.x, p.z - d.z); if (l > 3.4 || this.on) return; const g = this.g; L.push({ label: !g ? 'Play football' : g.ph === 'lobby' ? this.member ? 'Open the team sheet' : 'Join the team' : g.ph === 'end' ? 'Match is over' : 'Join the match', d: l * .5, go: () => this.join() });
   }
@@ -97,7 +97,7 @@ export class Foot {
   sync(m: FootMsg | null) {
     const was = this.g, g = this.g = m?.g ?? null; this.gAt = performance.now(); if (G.net.on && this.solo.g) this.solo = new Football(); if (!this.hud) return;
     if (!g) { if (was) { this.hud.closeLobby(); if (this.on) void this.leave(); else if (was.ph !== 'lobby') this.free(); } if (!m && this.solo.g && !G.net.on) this.solo = new Football(); return; }
-    for (const e of m?.ev ?? []) this.event(e); if (!was && G.net.on && !g.crew.includes(this.id) && g.ph === 'lobby') G.ui.toast(`${G.net.members.get(g.cap)?.name ?? 'Someone'} is putting a football team together. Open Gigs on your phone to join.`, 'note');
+    for (const e of m?.ev ?? []) this.event(e); if (!was && G.net.on && !g.crew.includes(this.id) && g.ph === 'lobby') G.ui.toast(`${G.net.members.get(g.cap)?.name ?? 'Someone'} is putting a football team together. Open Underpaid on your phone to join.`, 'note');
     if (g.ph === 'lobby') { if (this.member) { void this.build(); if (this.askT > 0) { this.askT = 0; this.hud.lobby(); } this.hud.redraw(); } } else if (was?.ph === 'lobby') this.hud.closeLobby();
     if (g.ph !== 'lobby') { if (this.member && !this.on) void this.enter(); if (this.on || this.near) void this.build(); }
     if (was && was.ph !== g.ph) { if (g.ph === 'huddle') { this.cut = null; if (g.poss !== was.poss || was.ph === 'intro') this.cam.hard = true; else if (was.ph === 'dead' && was.log) this.cam.hard = this.hardNext; this.hardNext = false; } if (g.ph === 'set') { G.snd.ball('band', this.on || this.near ? .35 : 0); } if (g.ph === 'live') this.meterT = 0; }

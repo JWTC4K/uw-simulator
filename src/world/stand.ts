@@ -1,5 +1,6 @@
 /** Street furniture built in code: market stalls, the pet pen, the recruiting table, the statue's plinth and the goose hideout.
  * Every piece is coloured per vertex and merged, so one stall is two draw calls: the body and its printed signs. Front is +z. */
+import { still } from '../core/shed';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -18,7 +19,7 @@ export class Build {
   mesh(m: THREE.Material = bodyM) { const q = new THREE.Mesh(mergeGeometries(this.l)!, m); q.castShadow = q.receiveShadow = true; return q; }
 }
 /** A printed panel: draw gets a canvas sized w by h. */
-export function print(w: number, h: number, mw: number, mh: number, draw: (x: CanvasRenderingContext2D) => void, both = false) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return new THREE.Mesh(new THREE.PlaneGeometry(mw, mh), new THREE.MeshStandardMaterial({ map: t, roughness: .7, side: both ? THREE.DoubleSide : THREE.FrontSide })); }
+export function print(w: number, h: number, mw: number, mh: number, draw: (x: CanvasRenderingContext2D) => void, both = false) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); const t = still(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return new THREE.Mesh(new THREE.PlaneGeometry(mw, mh), new THREE.MeshStandardMaterial({ map: t, roughness: .7, side: both ? THREE.DoubleSide : THREE.FrontSide })); }
 const FONT = "'Bricolage Grotesque Variable',system-ui";
 export type Goods = 'food' | 'coffee' | 'string' | 'blanket' | 'pets';
 const dark = (c: string, k = .6) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString(), STAFF = '#d9c9a8';

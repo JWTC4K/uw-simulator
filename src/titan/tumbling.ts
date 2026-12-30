@@ -160,7 +160,7 @@ export class Tumbling {
     const P = G.player, p = P.p, g = this.gear, I = G.input; this.safe -= dt; const chest = p.clone().setY(p.y + 1);
     g.update(dt, this.seaField);
     // tutorial: one thing at a time, each cleared by doing it
-    const TIPS = [`Hold ${I.label('sab')} or ${I.label('use')} to hook a giant`, `Hold ${I.label('jump')} to burn gas`, 'Click to slash. A and D twice to dash', `Fly behind them and slash the nape. ${I.label('sense')}: new blades`];
+    const TIPS = [`Hold ${I.label('sab')} or ${I.label('use')} to hook a giant`, `Hold ${I.label('jump')} to burn gas`, I.touch ? 'The slash button cuts' : 'Click to slash. A and D twice to dash', `Fly behind them and slash the nape. ${I.label('sense')}: new blades`];
     this.stepT += dt; if (this.step === 0 && (I.down.has(I.keys.sab) || I.down.has(I.keys.use)) && this.stepT > 1) this.next(); else if (this.step === 1 && I.held('jump') && this.stepT > 1.5) this.next(); else if (this.step === 2 && g.swing > 0 && this.stepT > 1) this.next(); else if (this.step < 3 && this.stepT > 14) this.next();
     this.tip.hidden = this.step === 3 && this.stepT > 9; this.tip.textContent = TIPS[this.step];
     const left = this.foes.filter(f => !f.dead), walking = this.step >= 3;

@@ -20,7 +20,7 @@ export function loadModel(n: string): Promise<Model> {
 }
 
 /** A model baked to one mesh and one atlas by tools/bake_models.mjs. aB = (paint mask, roughness, metalness, wheel axle). */
-export interface Baked { name: string; g: THREE.BufferGeometry; lod?: THREE.BufferGeometry; map: THREE.Texture; ax?: number[]; size: THREE.Vector3; m: THREE.MeshStandardMaterial; roll: THREE.MeshStandardMaterial }
+export interface Baked { /** Where hands and feet go, for models that say so themselves. */ fit?: import('../vehicles/ride').Fit; name: string; g: THREE.BufferGeometry; lod?: THREE.BufferGeometry; map: THREE.Texture; ax?: number[]; size: THREE.Vector3; m: THREE.MeshStandardMaterial; roll: THREE.MeshStandardMaterial }
 const bk = new Map<string, Promise<Baked>>(); export const baked = new Map<string, Baked>();
 /** Opaque material for baked models: instance colour only reaches painted areas, axle pieces roll by aRoll, lamps glow at night on moving vehicles. */
 export function bakedMat(map: THREE.Texture, ax: number[] | undefined, half: number, roll: boolean, wide = 0): THREE.MeshStandardMaterial {

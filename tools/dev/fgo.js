@@ -1,0 +1,2 @@
+// Enters the game alone next to Drumheller Fountain, for fount.js. Sets window.RDY when done.
+window.RDY = 0; window.goF = async () => { const z = ms => new Promise(r => setTimeout(r, ms)); for (let i = 0; i < 60 && !window.G?.world?.sky; i++) await z(500); await import('/tools/dev/look.js'); await start(); window.F = await import('/tools/dev/fount.js?' + Date.now()); await G.game.travel(-161, 425); window.RDY = 1; }; goF().catch(e => window.RDY = e.stack);
