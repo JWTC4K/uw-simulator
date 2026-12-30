@@ -3,6 +3,7 @@
  * Board at a stop while the bus waits (E at the front door). Inside you can walk the aisle, sit (E by a seat) and get off at any stop (E by a door).
  * Riders send their world position with mode 'transit', the bus number and their seat, and others place them on their own copy of the bus. */
 import * as THREE from 'three';
+import { glide } from './crash';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { G, angDiff, clamp } from '../core/ctx';
 import { CG, grp } from '../world/world';
@@ -39,13 +40,17 @@ class Route {
   }
 }
 const route = new Route();
+/** The driver or a passenger, after somebody has driven into the bus. */
+const OUCH = ['Hey! This is a bus!', 'It is twelve metres long. How did you miss it?', 'My coffee!', 'We are still on schedule, everyone.', 'That is coming out of somebody’s tuition.', 'I just had this one washed.'];
 
-interface Bus { g: THREE.Group; v: BusView; open: number; roll: number; last: number; crew?: { p: Person; seat: number }[]; col: RAPIER.RigidBody | null; p: THREE.Vector3; yaw: number; pitch: number; stop: number; s: number; m: THREE.Matrix4 }
+interface Bus { g: THREE.Group; v: BusView; open: number; roll: number; last: number; crew?: { p: Person; seat: number }[]; col: RAPIER.RigidBody | null; /** Speed over the ground. */ sp: number; /** How it rocks on its springs after a knock: lean, nose, and how fast each moves. */ rock: [number, number, number, number]; hurt: number; smoke: number; cross: number; p: THREE.Vector3; yaw: number; pitch: number; stop: number; s: number; m: THREE.Matrix4 }
 export class Transit {
   buses: Bus[] = []; /** On board: which bus, local x and z, seat or -1. */ on: { b: number; x: number; z: number; seat: number; yaw: number } | null = null; private walk = 0; private want = 0;
+  /** Moves the solid bodies of the buses towards where the buses are drawn. */
+  glide(left: number) { for (const b of this.buses) if (b.col) glide(b.col, b.p, b.g.quaternion, left); }
   get clock() { return (G.net.on ? G.net.now() : Date.now()) / 1000; }
   init() {
-    const make = busMaker(); for (let i = 0; i < BUSES; i++) { const v = make(), g = v.g; G.scene.add(g); const body = G.phys.createRigidBody(G.R.RigidBodyDesc.kinematicPositionBased()); G.phys.createCollider(G.R.ColliderDesc.cuboid(WID / 2, 1.4, LEN / 2).setTranslation(0, 1.6, 0).setCollisionGroups(grp(CG.CAR, CG.CHAR)), body); this.buses.push({ g, v, open: 0, roll: 0, last: 0, col: body, p: new V3(), yaw: 0, pitch: 0, stop: -1, s: 0, m: new THREE.Matrix4() }); }
+    const make = busMaker(); for (let i = 0; i < BUSES; i++) { const v = make(), g = v.g; G.scene.add(g); const body = G.phys.createRigidBody(G.R.RigidBodyDesc.kinematicPositionBased()); G.phys.createCollider(G.R.ColliderDesc.cuboid(WID / 2, 1.4, LEN / 2).setTranslation(0, 1.6, 0).setFriction(.3).setRestitution(.3).setCollisionGroups(grp(CG.CAR, CG.CHAR | CG.CAR | CG.RAG)), body); this.buses.push({ g, v, open: 0, roll: 0, last: 0, col: body, sp: 0, rock: [0, 0, 0, 0], hurt: 0, smoke: 0, cross: 0, p: new V3(), yaw: 0, pitch: 0, stop: -1, s: 0, m: new THREE.Matrix4() }); }
     for (const [n, x, z] of STOPS) { const s = route.near(x, z), p = route.at(s), q = route.at(s + 1), d = q.clone().sub(p).normalize(), r = new V3(-d.z, 0, d.x), st = busStop(n), sh = st.g, [hw, lane] = SIDES[Math.abs(d.x) > .7 ? d.x > 0 ? 1 : 3 : d.z < 0 ? 0 : 2]; this.stops.push({ at: sh.position, s, board: st.board }); /* the pole stands by the front door of a waiting bus */ sh.position.copy(p).addScaledVector(d, 2.1).addScaledVector(r, hw - lane + 1.2); sh.position.y = G.world.T.at(sh.position.x, sh.position.z); sh.rotation.y = Math.atan2(d.x, d.z); G.scene.add(sh);
       const turn = new THREE.Quaternion().setFromEuler(sh.rotation), solid = G.phys.createRigidBody(G.R.RigidBodyDesc.fixed().setTranslation(sh.position.x, sh.position.y, sh.position.z).setRotation(turn)); for (const [w, h, l, X, Y, Z] of [[.06, 2.3, 3.9, -.75, 1.15, 0], [1.05, 1.8, .06, -.2, 1.2, -1.9], [.42, .5, 2.5, -.42, .25, -.45], [.1, 3.1, .1, .95, 1.55, 2.5], [.48, .85, .48, -.5, .42, 2.45]]) G.phys.createCollider(G.R.ColliderDesc.cuboid(w / 2, h / 2, l / 2).setTranslation(X, Y, Z).setCollisionGroups(grp(CG.PROP, 0xffff)), solid); }
   }
@@ -59,7 +64,7 @@ export class Transit {
   private world(b: Bus, x: number, y: number, z: number, o = new V3()) { return o.set(x, y, z).applyMatrix4(b.m); }
   update(dt: number) {
     const t = this.clock; busLights(U.uNight.value); if ((this.tick -= dt) < 0) { this.tick = 2; this.boards(); }
-    for (const [i, b] of this.buses.entries()) { this.pose(i, t, b); b.g.position.copy(b.p); b.g.rotation.set(b.pitch, b.yaw, 0, 'YXZ'); b.g.updateMatrixWorld(); b.m.copy(b.g.matrixWorld); const far = b.p.distanceTo(G.player.p) > 400; b.g.visible = !far; b.col?.setNextKinematicTranslation(b.p); b.col?.setNextKinematicRotation(new THREE.Quaternion().setFromEuler(b.g.rotation)); this.dress(b, i, far, dt); }
+    for (const [i, b] of this.buses.entries()) { this.pose(i, t, b); b.g.position.copy(b.p); this.sway(b, dt); b.g.rotation.set(b.pitch + b.rock[1], b.yaw, b.rock[0], 'YXZ'); b.g.updateMatrixWorld(); b.m.copy(b.g.matrixWorld); const far = b.p.distanceTo(G.player.p) > 400; b.g.visible = !far;  this.dress(b, i, far, dt); }
     const o = this.on; if (!o) return; const P = G.player, b = this.buses[o.b], I = G.input;
     if (o.seat < 0) {
       const a = I.axis(), sn = Math.sin(P.cy), cs = Math.cos(P.cy), wx = -sn * a.y + cs * a.x, wz = -cs * a.y - sn * a.x, cb = Math.cos(b.yaw), sb = Math.sin(b.yaw), mx = wx * cb - wz * sb, mz = wx * sb + wz * cb, m = Math.hypot(mx, mz);
@@ -70,12 +75,23 @@ export class Transit {
     } else P.person.play('Sitting_Idle_Loop', .3);
     const sx = o.seat >= 0 ? SEATS[o.seat][0] : o.x, sz = o.seat >= 0 ? SEATS[o.seat][1] + LAP : o.z, w = this.world(b, sx, FLOOR, sz); P.carry(w.x, w.y, w.z); P.yaw = b.yaw + (o.seat >= 0 ? 0 : o.yaw); P.person.root.position.copy(w); P.person.root.rotation.set(0, P.yaw, 0);
   }
+  /** Springs settle, a beaten-up bus smokes, and one that has been out of sight for a while comes back from the garage. */
+  private sway(b: Bus, dt: number) {
+    const r = b.rock; for (const i of [0, 1]) { r[i + 2] += (-46 * r[i] - 3.2 * r[i + 2]) * dt; r[i] = clamp(r[i] + r[i + 2] * dt, -.16, .16); } b.cross -= dt; const d = b.p.distanceTo(G.player.p); if (!b.hurt) return; if (d > 380) { b.hurt = 0; b.v.mend(); return; }
+    if (b.hurt > 1.6 && d < 90 && (b.smoke -= dt) < 0) { b.smoke = .2; const e = this.world(b, .4, 1.9, -5.9); G.veh.smash.puff(e.x, e.y, e.z, 1, b.hurt > 3); }
+  }
+  /** Something hit something at p, hard enough to change its speed by v. If that was a bus, it takes the dent. n: the way the other one was thrown. */
+  struck(p: THREE.Vector3, n: THREE.Vector3, v: number) {
+    for (const b of this.buses) { if (b.p.distanceToSquared(p) > 60) continue; const q = p.clone().applyMatrix4(b.m.clone().invert()); if (Math.abs(q.x) > WID / 2 + .7 || Math.abs(q.z) > LEN / 2 + .7 || q.y > 3.6) continue;
+      const d = n.clone().negate().transformDirection(b.m.clone().invert()), k = clamp(v / 16, 0, 1); q.x = clamp(q.x, -WID / 2, WID / 2); q.z = clamp(q.z, -LEN / 2, LEN / 2); if (v > 3) { b.v.dent(q, d, Math.min(.26, (v - 2) * .02), .8 + k * .9); b.hurt += k; } b.rock[2] += -d.x * k * 1.1; b.rock[3] += d.z * k * .35;
+      if (b.cross <= 0 && v > 3) { b.cross = 5; G.snd.hornAt(b.p.x, b.p.y, b.p.z); const c = b.crew?.[(Math.random() * b.crew.length) | 0]; if (c && b.p.distanceTo(G.player.p) < 45) G.ui.bark(c.p.root, OUCH[(Math.random() * OUCH.length) | 0]); } return; }
+  }
   private stops: { at: THREE.Vector3; s: number; board(l: [string, string][]): void }[] = []; private tick = 0;
   /** Seconds until bus i next opens its doors at loop position s (0 while it waits there). */
   private eta(i: number, s: number) { const t = this.clock + i * route.lap / BUSES; for (const [k, p] of route.stops.entries()) if (Math.abs(p - s) < 1) { const u = (((t - route.legs[k].t0 + DWELL) % route.lap) + route.lap) % route.lap; return u < DWELL ? 0 : route.lap - u; } return route.lap; }
   /** Doors, wheels, signs and people of one bus. */
   private dress(b: Bus, i: number, far: boolean, dt: number) {
-    const v = b.v, near = b.p.distanceTo(G.player.p), moved = ((b.s - b.last) % route.L + route.L) % route.L; b.last = b.s; if (moved < 20) b.roll += moved / .48; if (far) return; v.inside.visible = near < 110;
+    const v = b.v, near = b.p.distanceTo(G.player.p), moved = ((b.s - b.last) % route.L + route.L) % route.L; b.last = b.s; b.sp = moved < 20 ? Math.min(14, moved / Math.max(dt, .001)) : 0; if (moved < 20) b.roll += moved / .48; if (far) return; v.inside.visible = near < 110;
     // doors shut again for the last two seconds at a stop
     const leg = b.stop >= 0 ? this.left(i) : 0; b.open = clamp(b.open + (b.stop >= 0 && leg > 2 ? dt : -dt) / 1.1, 0, 1); v.doors(b.open); for (const w of v.wheels) w.rotation.x = b.roll * (w.parent!.userData.flip as number);
     const A = route.at(b.s + 5), B = route.at(b.s), C = route.at(b.s - 5), turn = clamp(angDiff(Math.atan2(B.x - C.x, B.z - C.z), Math.atan2(A.x - B.x, A.z - B.z)), -.6, .6); for (const p of v.steer) p.rotation.y = (p.userData.flip < 0 ? Math.PI : 0) + turn;

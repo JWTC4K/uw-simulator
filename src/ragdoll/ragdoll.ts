@@ -6,6 +6,7 @@ import { CG, grp } from '../world/world';
 import type { Person } from '../npc/chars';
 import type { Npc } from '../npc/crowd';
 import { Slip } from './slip';
+import { inside } from '../vehicles/bikes';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, UP = new V(0, 1, 0);
 /** Ragdoll pieces touch the ground, walls, props and cars. They ignore each other and the player's own capsule. */
@@ -72,9 +73,11 @@ export class Doll {
 }
 
 export class Rags {
-  docs: Doll[] = []; private mine?: Doll; private first = false; /** Seconds before the player can tumble again. */ private cool = 0;
+  docs: Doll[] = []; mine?: Doll; private first = false; /** Seconds before the player can tumble again. */ private cool = 0;
   /** The wet-brick disaster in Red Square. */
   slip = new Slip(this);
+  /** Somebody else decides how the player's loose body travels, for as long as this returns true. After that the fall ends the usual way. */
+  flight: ((d: Doll, dt: number) => boolean) | null = null;
   /** True while the player is loose or getting up. */
   get down() { return !!this.mine || this.slip.on; }
   /** Only on plain campus ground: not in a match, a cutscene, a battle or in the air with a cape. */
@@ -83,7 +86,7 @@ export class Rags {
 
   /** A pedestrian gets knocked over. */
   hit(n: Npc, v: THREE.Vector3, quiet = false, always = false) {
-    if (this.has(n) || !always && this.docs.length > (quiet ? 11 : 5)) return; v.clampLength(0, always ? 24 : 15); const d = new Doll(n.p, v, n); this.docs.push(d); n.act = 'idle'; n.until = G.t + 1e3; n.p.stands(false); G.snd.fall(quiet ? .6 : 1);
+    if (this.has(n) || this.docs.length > 13 || !always && this.docs.length > (quiet ? 11 : 5)) return; v.clampLength(0, always ? 24 : 15); const d = new Doll(n.p, v, n); this.docs.push(d); n.act = 'idle'; n.until = G.t + 1e3; n.p.stands(false); G.snd.fall(quiet ? .6 : 1);
   }
   /** Anything on wheels, or someone sprinting, runs into people. Returns true if anyone was hit. */
   ram(p: THREE.Vector3, f: THREE.Vector3, speed: number, reach = 1.15) {
@@ -100,12 +103,14 @@ export class Rags {
   crash(f: THREE.Vector3, speed: number) { if (this.racing || this.mine || this.cool > 0 || !this.ok()) return false; this.tumble(new V(f.x * speed * .6, 3.4, f.z * speed * .6)); return true; }
   /** The player is thrown or falls. */
   tumble(v: THREE.Vector3, max = 16) {
-    const P = G.player; if (this.mine || !this.ok()) return; v.clampLength(0, max); const d = this.mine = new Doll(P.person, v); this.first = P.first; P.first = false; if (G.veh.cur) G.veh.leave(true); P.rag = true; P.mode = 'busy'; P.col.setEnabled(false); P.person.stands(false); P.emote('Idle_Loop', .01); G.snd.fall(1.2);
+    const P = G.player; if (this.mine || !this.ok()) return; v.clampLength(0, max); const d = this.mine = new Doll(P.person, v); this.first = P.first; P.first = false; const r = G.veh.cur; if (r) { G.veh.leave(true); G.veh.bolt(r, v); } P.rag = true; P.mode = 'busy'; P.col.setEnabled(false); P.person.stands(false); P.emote('Idle_Loop', .01); G.snd.fall(1.2);
     void d;
   }
 
   /** Thrown high, off a ride too. Returns false when the player cannot be knocked over now. */
   launch(v: THREE.Vector3) { if (this.racing || this.down || this.cool > 0 || G.player.frozen || !this.ok()) return false; this.tumble(v, 30); return !!this.mine; }
+  /** Thrown so hard that something else takes over from there (flight). */
+  hurl(v: THREE.Vector3, flight: (d: Doll, dt: number) => boolean) { if (this.down || !this.ok()) return false; this.tumble(v, 80); if (!this.mine) return false; this.flight = flight; return true; }
   /** True when a passing rider may knock the player down: on foot, and not just up from the last time. */
   get open() { return !this.down && this.cool <= 0 && G.player.mode === 'foot' && !G.player.frozen && this.ok(); }
   /** Riders on campus, and other players riding or sprinting, knock down whoever they run into. */
@@ -117,8 +122,18 @@ export class Rags {
     for (const a of G.crowd.mass.list) if (a.on && a.ride && a.far < 2 && at(a.x, a.y, a.z, a.yaw, a.vel, 1.1)) { this.cool = 10; return; }
     for (const o of G.others.map.values()) { const m = o.s?.mode, w = m === 'scooter' || m === 'bike' || m === 'board'; if (o.pace > (w ? 3.5 : 5.4) && (w || m === 'foot') && at(o.x, o.y, o.z, o.yaw, o.pace, w ? 1.15 : .85)) return; }
   }
+  /** A car, a bus or a wreck still sliding catches the player on foot or on anything small. */
+  private runOver() {
+    const P = G.player, p = P.p, cur = G.veh.cur; if (cur?.kind === 'car' || this.down || this.cool > 0 || this.racing || P.frozen || !this.ok()) return;
+    for (const c of G.veh.movers(p.x, p.z, 10)) {
+      const q = inside({ ...c, y: p.y }, p.x, p.y, p.z, .32), sp = Math.hypot(c.vx, c.vz); if (!q || p.y - c.y > c.h * .8 || c.y - p.y > 1.2) continue; const fx = c.vx / sp, fz = c.vz / sp, on = (p.x - c.x) * fx + (p.z - c.z) * fz, mine = cur ? cur.speed * (Math.sin(cur.yaw) * fx + Math.cos(cur.yaw) * fz) : P.v.x * fx + P.v.z * fz;
+      // walking into the side of one is not being hit by it
+      if (sp - mine < 2.2 || on < c.l * .45 && Math.abs(q.b) > c.w * .75) continue; const s = Math.min(sp, 24), d = Math.hypot(p.x - c.x, p.z - c.z) || 1; c.halt?.(); G.snd.crash(clamp(.4 + s * .03, 0, 1)); P.shake = .8;
+      this.tumble(new V(fx * s * .95 + (p.x - c.x) / d * 1.6, 3.4 + s * .3, fz * s * .95 + (p.z - c.z) / d * 1.6), 30); return;
+    }
+  }
   update(dt: number) {
-    this.cool -= dt; const P = G.player; this.slip.update(dt);
+    this.cool -= dt; this.runOver(); const P = G.player; this.slip.update(dt);
     // the player's own triggers: a long drop, or a sprint into a wall
     if (!this.mine && this.cool <= 0 && P.mode === 'foot' && !P.rag && this.ok()) {
       if (!P.ground && P.v.y < -11 && !P.flip.on && P.wr.k < .1) this.tumble(new V(P.v.x * .8, P.v.y * .5, P.v.z * .8)); else if (P.bump) this.tumble(new V(-Math.sin(P.yaw) * 3.4, 3, -Math.cos(P.yaw) * 3.4));
@@ -131,6 +146,7 @@ export class Rags {
   private step(d: Doll, dt: number, n?: Npc) {
     const P = G.player, T = G.world.T; d.t += dt;
     if (d.phase === 'fall') {
+      if (!n && this.flight) { d.limits(); d.apply(); const c = d.at(); P.carry(c.x, c.y - .55, c.z); if (this.flight(d, dt)) return false; this.flight = null; d.t = 0; d.calm = 0; return false; }
       d.limits(); d.apply(); const c = d.at(), room = !n && P.solid === CG.ROOM, ty = room ? P.floor(c.x, c.y + .3, c.z, 3) : T.at(c.x, c.z);
       if (n) { n.x = c.x; n.z = c.z; n.y = ty; n.act = 'idle'; n.until = G.t + 1e3; n.p.stands(false); } else { P.carry(c.x, Math.max(ty, c.y - .55), c.z); P.v.set(0, 0, 0); }
       if (c.y < ty - 4 || d.t > (n ? 4.5 : 7) || (d.t > (n ? 1.1 : 1.5) && d.settled(dt))) {

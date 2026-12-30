@@ -15,6 +15,30 @@ Notable changes to UW Simulator. Versions follow [Semantic Versioning](https://s
 - University District rebuilt street by street from NE Pacific Street to Ravenna Boulevard: 480 buildings with exteriors of their own, 417 shop fronts and entrances with 304 real names, the station, the theatres, University Heights Center and Blessed Sacrament, the new towers, and the street furniture of the Ave. Sources, guesses and gaps are in `docs/udistrict/RESEARCH.md`.
 - Drumheller Fountain and Rainier Vista rebuilt from photos: water that stays in the basin, jets, rose beds, benches and paths, and the buildings around the fountain with fronts of their own.
 
+### Cars
+
+- Cars are rigid bodies on springs: they bounce off walls and each other, slide, jump, land and roll over. Parked cars, traffic, patrol cars and other players' cars all take part.
+- Crashes leave dents, sparks and smoke. Street furniture gets knocked over; trees and walls do not. A car on its roof can be rolled back, and wrecks can be driven off or pushed upright on foot.
+- Traffic that was only bumped finds its lane again and drives on.
+- Bikes, scooters and buses are solid. Hit someone on a bike or scooter and the rider comes off as a rag doll while the bike tumbles away. A car that hits you on foot does the same to you. Everybody gets back up.
+- Lemon bikes are electric: no pedals, and the same speed as the scooters.
+- The food trucks, the patrol helicopter and other vehicles that faced the wrong way are turned round, and the helicopter's light no longer draws a ring on the ground.
+- Four plank ramps on the sports fields and by the stadium lot, two of them with a row of cars to jump. Races and time trials keep their old handling, so lap times stay comparable.
+
+### Home screen
+
+- Campus itself, live at sunset, with your character by the fountain. The camera stays where it is when you move through the menu.
+- Four more loading pictures and three times as many tips.
+
+### The big storm
+
+- About once in twelve hours of play a thunderstorm rolls in over a campus. Within a minute lightning strikes at least one person there, throws them off the planet and drops them on Mars.
+- New mission, Ride Home from Mars: find five parts with the Martians, build a ship, fuel it and fly it back to Red Square. Everyone who was struck builds the same ship.
+
+### Siddarth
+
+- His menu says what each choice does. On a shared campus he no longer offers to change the weather or the time of day; alone he still does.
+
 ### Phones and tablets
 
 - On-screen controls: a stick, look by dragging, and buttons that change with what you are doing. Menus, the map (two fingers zoom), jobs, the kitchen and the barbershop work by touch.

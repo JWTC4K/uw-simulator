@@ -105,6 +105,9 @@ if __name__ == '__main__':
         'quad': lambda n: place(S, n, ['#7c2f5c', '#d8648a', '#ff9fa4', '#ffc9a0', '#fff0c8'], line='#8a3f62', sun=(.2, .05, .25, '#ffe9b0')), 'suz': lambda n: place(S, n, ['#2f5a49', '#64987a', '#a3cb9c', '#d6eabd', '#f6f8de'], line='#355f48'),
         'ftn': lambda n: place(S, n, ['#24467e', '#4d86c4', '#8cc0e6', '#cfe6ee', '#fff3d2'], line='#2a4c80'), 'air': lambda n: place(S, n, ['#0f4f60', '#2b8f9b', '#78c9c0', '#cdebd0', '#fbf9e0'], line='#0f5566'),
         'ave': lambda n: place(S, n, ['#6a2a22', '#c4502a', '#f58c3a', '#ffc35a', '#fff0ae'], line='#6e3022', sun=(.52, .4, .12, '#fff2b0')), 'loop': lambda n: place(S, n, ['#1a1440', '#3a2f86', '#5a67c6', '#8fb8ea', '#eef6ff'], line='#150f36', own=.45),
+        'gleeb': lambda n: figure(S, n, bright=1.05, sat=1.25), 'flung': lambda n: figure(S, n, stand=True, bright=1.1, high=1040), 'wreck': lambda n: figure(S, n, stand=True, bright=1.1, high=900, sat=1.2), 'hawk': lambda n: figure(S, n, stand=True, bright=1.7, high=640, outline=4),
+        'mars': lambda n: place(S, n, ['#6a2418', '#b8482a', '#ee8248', '#ffbe7c', '#ffeac0'], line='#7a2c1c'), 'storm': lambda n: place(S, n, ['#141a3c', '#2e3a74', '#5868ac', '#93a8d8', '#e6ecff'], line='#10142e', own=.35),
+        'way': lambda n: place(S, n, ['#1f4d3a', '#3f8a56', '#8cc46a', '#d8e48c', '#fff8d0'], line='#24523e', crop=(.2, .05, 1, .92)), 'sta': lambda n: place(S, n, ['#4a2468', '#a04684', '#f0787a', '#ffb878', '#ffedbc'], line='#54286c'),
         'red': lambda n: place(S, n, ['#3f2378', '#8a45b5', '#ea74a8', '#ffab86', '#ffe3a2'], line='#4a2a78', crop=(.08, 0, 1, .9)),
     }
     for k in want or J: J[k](k)
