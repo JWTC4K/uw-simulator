@@ -112,6 +112,8 @@ export const STYLES:Record<string,Style>={
  punchs:S(3.6,1.3,.85,2.2,1,2,.26,0,'brick',0,'#e4decd','#e0d6c0',{kind:1}),
  bandblank:S(50,0,0,0,1,1,0,0,'brick',0,'#444444','#d8c8a8',{pat:5,pp:1.9,acc:'#d8c8a8'}),
  arcbase:S(4.6,3,.1,30,3,2,.6,2,'brick',0,'#30363a','#cfc0a4',{kind:1,tall:1}),
+ /** Bagley and Chemistry: tall windows in threes with pale stone between them. */ bagley:S(4.8,3.5,.7,2.75,3,3,.2,0,'brick',0,'#a9aca4','#d2c6b2',{kind:1}),
+ /** Electrical engineering: wide green glass bays that run from floor to floor. */ tealslot:S(4.6,3.3,.35,2.95,4,2,.32,0,'brick',0,'#24403e','#cfc0a4',{kind:4,acc:'#2d4c49'}), tealori:S(1.05,.9,.15,3.7,1,3,.08,0,'metal',0,'#2f524c','#33554f',{kind:4,acc:'#33554f'}), tealbay:S(1.8,1.66,.2,3.5,1,3,.08,0,'metal',0,'#27443f','#33554f',{kind:4,acc:'#33554f'}),
  vslot:S(4.6,2.5,.4,2.8,3,1,.34,0,'brick',0,'#2b3134','#cfc0a4',{kind:4,acc:'#33393c'}),
  powerw:S(6.4,6,.3,30,5,8,.1,0,'panel',0,'#e8ebe6','#4f6a5c',{tall:1}),
  vconc:S(4.6,2.6,.75,2,2,1,.36,0,'concrete',0,'#33383a','#c9c0ad',{kind:4,acc:'#a89e8a'}),

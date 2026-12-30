@@ -6,9 +6,9 @@ import { Bucket, CHAT_MAX, CODE, NAME_MAX, PRIVATE_LEN, STATE, cleanChat, cleanC
 
 const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const odd = [undefined, null, 0, 7, NaN, true, [], ['Dubs'], {}, { t: 'Dubs' }, () => 'Dubs', Symbol('Dubs'), 10n, new String('Dubs')];
-/** The words chat stars out, picked at run time from the word list validate.js is built on, so that this file does not spell them out; the rest of that list is swearing, left alone in chat. */
+/** The words that hide a chat message, picked at run time from the word list server/filter.js is built on, so that this file does not spell them out; most of the rest is swearing, left alone in chat. */
 const listed = new Set(); new DataSet().addAll(englishDataset).removePhrasesIf(p => { if (p.metadata?.originalWord) listed.add(p.metadata.originalWord); return false; });
-const starred = [...listed].filter(w => cleanChat('you ' + w) !== 'you ' + w), swears = [...listed].filter(w => !starred.includes(w));
+const hidden = [...listed].filter(w => /^#+$/.test(cleanChat('you ' + w))), swears = [...listed].filter(w => cleanChat('you ' + w) === 'you ' + w);
 /** Runs f with Math.random answering r. */
 const withRandom = (r, f) => { const was = Math.random; Math.random = () => r; try { return f(); } finally { Math.random = was; } };
 
@@ -23,20 +23,20 @@ const withRandom = (r, f) => { const was = Math.random; Math.random = () => r; t
     assert.equal(cleanName(v), want, JSON.stringify(v));
   for (const v of [...odd, '', '   ', '<>', '\u200b\u200d', '\n\t', 'shit', 'Sh1t', 'fuck', 'fuckface', 'Dick'])
     assert.match(cleanName(v), /^Dawg [1-9]\d\d$/, typeof v === 'string' ? v : typeof v);
-  starred.forEach((w, i) => assert.match(cleanName('xx ' + w + ' xx'), /^Dawg [1-9]\d\d$/, `starred word ${i} in a name`));
+  hidden.forEach((w, i) => assert.match(cleanName('xx ' + w + ' xx'), /^Dawg [1-9]\d\d$/, `hidden word ${i} in a name`));
   assert.equal(withRandom(0, () => cleanName('')), 'Dawg 100'); assert.equal(withRandom(.9999999, () => cleanName('shit')), 'Dawg 999'); assert.equal(withRandom(.5, () => cleanName(null)), 'Dawg 550'); }
 
-// chat: tidied the same way, at most 140 characters, swearing left alone and only slurs and sexual violence starred out
+// chat: tidied the same way, at most 140 characters, swearing left alone, and a message with a slur or sexual violence in it hidden whole, as up to 24 #s (tests/filter.mjs has more on the filter)
 { assert.equal(CHAT_MAX, 140);
   for (const v of odd) assert.equal(cleanChat(v), '', typeof v);
   for (const [v, want] of [[' hi  <b>there</b> ', 'hi bthere/b'], ['a\nb\tc', 'abc'], ['x'.repeat(200), 'x'.repeat(140)], ['   ', ''], ['this exam is fucking hard', 'this exam is fucking hard'], ['shit, Dick and Sh1t', 'shit, Dick and Sh1t'], ['Scunthorpe, a grape and the therapist', 'Scunthorpe, a grape and the therapist']])
     assert.equal(cleanChat(v), want, v);
-  // the words chat stars out: in any case, with an ending, hidden behind tags or invisible characters, and as the last of 140 characters
-  assert.ok(starred.length >= 8 && starred.length <= 19 && swears.length >= 40, `${starred.length} starred, ${swears.length} left alone`);
-  starred.forEach((w, i) => { for (const v of [`you ${w}`, `YOU ${w.toUpperCase()}`, `you ${w}s`]) { const out = cleanChat(v); assert.ok(out.includes('**') && !out.toLowerCase().includes(w), `starred word ${i}`); }
-    assert.equal(cleanChat(w[0] + '\u200b' + w.slice(1)), cleanChat(w), `starred word ${i}: tidied before the check`); assert.equal(cleanChat(w[0] + '<' + w.slice(1) + '>'), cleanChat(w)); });
-  const w = starred.find(w => cleanChat(w) === '*'.repeat(w.length)), end = 'ok ' + 'x'.repeat(136 - w.length) + ' ' + w; assert.equal(end.length, CHAT_MAX);
-  assert.equal(cleanChat(end), end.slice(0, CHAT_MAX - w.length) + '*'.repeat(w.length), 'the last of 140 characters'); }
+  // the words that hide a message: in any case, with an ending, behind tags or invisible characters, and as the last of 140 characters
+  assert.ok(hidden.length >= 8 && hidden.length <= 19 && swears.length >= 40, `${hidden.length} hidden, ${swears.length} left alone`);
+  hidden.forEach((w, i) => { for (const v of [`you ${w}`, `YOU ${w.toUpperCase()}`, `you ${w}s`]) assert.equal(cleanChat(v), '#'.repeat(Math.min(24, v.length)), `hidden word ${i}`);
+    assert.equal(cleanChat(w[0] + '\u200b' + w.slice(1)), cleanChat(w), `hidden word ${i}: tidied before the check`); assert.equal(cleanChat(w[0] + '<' + w.slice(1) + '>'), cleanChat(w)); });
+  const w = hidden[0], end = 'ok ' + 'x'.repeat(136 - w.length) + ' ' + w; assert.equal(end.length, CHAT_MAX);
+  assert.equal(cleanChat(end), '#'.repeat(24), 'the last of 140 characters'); assert.equal(cleanChat('x' + end), 'x' + end.slice(0, CHAT_MAX - 1), 'cut off before the check'); }
 
 // campus codes: four letters for open campuses, six for private ones, from 23 letters without I, L and O
 { assert.equal(CODE, 'ABCDEFGHJKMNPQRSTUVWXYZ'); assert.equal(PRIVATE_LEN, 6);

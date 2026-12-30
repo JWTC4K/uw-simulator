@@ -57,7 +57,7 @@ export class Hud {
 
   // ---- before the match
   lobby() {
-    if (this.board?.el.isConnected) return; const el = G.ui.modal('foot', () => { this.board = undefined; if (this.f.g?.ph === 'lobby' && this.f.member) G.ui.toast('You are still on the team. The sign-up is on the sideline and in Gigs.', 'note'); }), tm = h('b', 'fbTm'); this.board = { el, key: '', tm }; this.redraw();
+    if (this.board?.el.isConnected) return; const el = G.ui.modal('foot', () => { this.board = undefined; if (this.f.g?.ph === 'lobby' && this.f.member) G.ui.toast('You are still on the team. The sign-up is on the sideline and in Underpaid.', 'note'); }), tm = h('b', 'fbTm'); this.board = { el, key: '', tm }; this.redraw();
   }
   closeLobby() { if (this.board?.el.isConnected) { const b = this.board; this.board = undefined; void b; G.ui.closeAll(); } this.board = undefined; }
   redraw() {

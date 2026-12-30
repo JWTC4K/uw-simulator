@@ -1,4 +1,5 @@
 /** Trees at real mapped positions and lidar heights: full models near the player, baked impostors beyond. */
+import { still } from '../core/shed';
 import * as THREE from 'three';
 import { Rng } from './types';
 import { U } from './materials';
@@ -25,7 +26,7 @@ function leafTex(kind: number): THREE.CanvasTexture {
     else { const L = 23 + R.r(-6, 16); x.fillStyle = `hsl(${86 + R.r(-12, 20)},${31 + R.r(-8, 12)}%,${L}%)`; x.beginPath(); x.moveTo(0, -l * .6); x.quadraticCurveTo(l * .44, -l * .1, 0, l * .6); x.quadraticCurveTo(-l * .44, -l * .1, 0, -l * .6); x.fill(); x.strokeStyle = `hsla(80,40%,${L + 16}%,.55)`; x.lineWidth = 1; x.beginPath(); x.moveTo(0, -l * .5); x.lineTo(0, l * .6); x.stroke(); }
     x.restore();
   }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  const t = still(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 function build(kind: number, seed: number): TreeGeo {
   const R = new Rng(seed), wp: number[] = [], wn: number[] = [], wu: number[] = [], wi: number[] = [], lp: number[] = [], ln: number[] = [], lu: number[] = [], li: number[] = [];

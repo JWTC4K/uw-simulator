@@ -121,6 +121,7 @@ export class Person {
   cut(m: Cut | null) { if (!m) { this.cutter?.free(); this.cutter = undefined; } else if (this.cutter) this.cutter.set(m); else if (this.look.hair >= 0) this.cutter = new Cutter(this, m); }
   /** Puts on what the bits of Look.wear say: 1 husky suit, 2 duck hat, 4 foam finger, 8 hoodie. The suit covers everything, hat included. */
   private put(w: number) { if (!(w & 15)) return; if (w & 1) { this.off.push(wear(this, 'husky')); this.covered = true; } else { if (w & 8) this.off.push(wear(this, 'hoodie')); if (w & 2) this.off.push(wear(this, 'duck')); } if (w & 4) this.off.push(wear(this, 'finger')); for (const m of [...this.hi, ...this.lo]) if (this.covered) m.visible = false; }
+  /** The loose fur of a mascot suit, left out when they are far away. */ fuzz?: THREE.Object3D;
   private armor = false;
   /** Puts the flying suit on over everything, or takes it off and gives the clothes back. */
   suit(on: boolean) { if (on === this.armor) return; this.armor = on; for (const f of this.off.splice(0)) f(); this.covered = on; if (on) this.off.push(wear(this, 'rocket')); const l = this.lod; this.lod = -1; this.setLod(Math.max(0, l)); if (!on) this.put(this.look.wear ?? 0); }
@@ -130,7 +131,7 @@ export class Person {
   meshes(low: boolean) { return (low && this.lo.length ? this.lo : this.hi) as THREE.SkinnedMesh[]; }
   /** Recolours the main garment without rebuilding the character. */
   tint(c: string, pant = this.look.pant) { const o = manifest.shapes[this.look.shape][this.look.outfit % manifest.shapes[this.look.shape].length], pt = o.parts.find(e => e.r === 'cloth0'); if (!pt || this.look.tint === c && this.look.pant === pant) return; this.look = { ...this.look, tint: c, pant }; const m = pmat('cloth0', pt.f, pt.a, c, pant), p1 = o.parts.find(e => e.r === 'cloth1'); for (const q of [...this.hi, ...this.lo] as THREE.Mesh[]) { const n = q.name || q.parent?.name || ''; if (/^cloth0/.test(n)) q.material = m; else if (p1 && /^cloth1/.test(n)) q.material = pmat('cloth1', p1.f, p1.a, undefined, pant); } }
-  setLod(l: number) { if (l === this.lod) return; this.lod = l; const low = l > 0 && this.lo.length > 0; this.hi.forEach(m => m.visible = !low && !this.covered); this.lo.forEach(m => { const face = /^(eyes|brow)/.test(m.name); m.visible = low && !this.covered && !(face && l > 1); m.castShadow = l < 2 && !face && !m.name.startsWith('shoes'); }); this.stands(STAND.test(this.cur)); }
+  setLod(l: number) { if (l === this.lod) return; this.lod = l; if (this.fuzz) this.fuzz.visible = l === 0; const low = l > 0 && this.lo.length > 0; this.hi.forEach(m => m.visible = !low && !this.covered); this.lo.forEach(m => { const face = /^(eyes|brow)/.test(m.name); m.visible = low && !this.covered && !(face && l > 1); m.castShadow = l < 2 && !face && !m.name.startsWith('shoes'); }); this.stands(STAND.test(this.cur)); }
   private action(n: string) { let a = this.act.get(n); if (!a) { const c = clips.get(n) ?? clips.get('Idle_Loop')!; a = this.mixer.clipAction(c); this.act.set(n, a); } return a; }
   /** Cross-fades the looping base animation. */
   play(n: string, fade = .22, speed = 1) {

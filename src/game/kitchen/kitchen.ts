@@ -1,6 +1,7 @@
 /** Kitchen shifts: Rick's Drive-Thru and Pagliacheese Pizza, for one to four cooks. You walk around a whole kitchen seen from above, fetch, chop, grill or bake, put orders together and serve them at the window.
  * The rules are in server/kitchen.js. On a shared campus the server runs the kitchen and everyone in it sees the same counters; alone, the browser runs it.
  * Shared: crew, food, orders, score, fires, where each cook is. Local: the customers outside the window and the camera. */
+import { wasd } from '../../ui/touch';
 import * as THREE from 'three';
 import { G } from '../../core/ctx';
 import { h, btn } from '../../ui/dom';
@@ -41,7 +42,7 @@ export class Kitchen {
       s.view([w / 2, 12.1, H / 2 + 9.8], [w / 2, .2, H / 2 - .62], place === 'burger' ? 35 : 36, true);
       const top = h('div', 'sfTop'), who = h('div', 'sfWho'), clock = h('div', 'sfClock'), pts = h('div', 'sfPts'), gl = h('span'), gb = h('i'), num = h('b', '', '0'), gt = h('small'), tm = h('b', '', '3:00'), ring = h('i'), keys = h('div', 'sfKeys'), tix = h('div', 'ktTix'), card = h('div', 'sfCard'); who.append(h('strong', '', j.place), h('span', '', j.n)); clock.append(tm, ring); gl.append(gb); pts.append(num, gl, gt); top.append(who, clock, pts); el.append(top, tix, s.layer, keys, card);
       const me = this.cook(s, this.id), o: On = this.on = { place, j, s, r, el, me, cooks: new Map([[this.id, me]]), spots: tiles(place).map(() => { const bar = h('div', 'ktBar'), fill = h('i'); bar.style.display = 'none'; bar.append(fill); s.layer.append(bar); return { it: '', bar, fill, puff: 0 }; }), guests: [], tix, tick: new Map(), card, tm, ring, num, pts, gb, gt, keys: new Set(), dash: 0, cool: 0, dir: new THREE.Vector2(0, 1), sent: 0, paid: 0, last: '', shown: '', hint: 0, pad: [], count: 0, left: 0, art };
-      for (const [k, n, f] of [[' ', 'Grab / put down', 'Space'], ['e', 'Chop / put out', 'E'], ['shift', 'Dash', 'Shift']] as const) { const b = h('button'); b.append(h('kbd', '', f), h('span', '', n)); b.type = 'button'; b.tabIndex = -1; b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); this.act(k); }; keys.append(b); } keys.prepend(h('span', 'ktMove', 'WASD to move'));
+      for (const [k, n, f] of [[' ', 'Grab / put down', 'Space'], ['e', 'Chop / put out', 'E'], ['shift', 'Dash', 'Shift']] as const) { const b = h('button'); b.append(h('kbd', '', f), h('span', '', n)); b.type = 'button'; b.tabIndex = -1; b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); this.act(k); }; keys.append(b); } if (G.input.touch) el.append(wasd()); else keys.prepend(h('span', 'ktMove', 'WASD to move'));
       const at = (e: PointerEvent) => s.ptr.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); el.onpointermove = at; el.onpointerdown = e => { if ((e.target as HTMLElement).closest('.sfCard,button')) return; at(e); s.down = true; }; el.onpointerup = el.onpointercancel = () => { s.down = false; };
       addEventListener('keydown', this.kd); addEventListener('keyup', this.ku); addEventListener('blur', this.blur); this.v = null; this.send({ op: 'join', place }); s.step(.001); try { await G.r.compileAsync(s.scene, s.cam); } catch { /* compiled on first use instead */ }
       if (!obs()) G.jobs.view = s; void o;

@@ -1,4 +1,6 @@
 /** Hand-modelled campus landmarks, placed and sized from lidar and OSM. Each uses the shared architecture material. */
+import { still } from '../core/shed';
+import { fittings, rim } from './drumheller/model';
 import * as THREE from 'three';
 import { Geo, Col, rgb, casters, type V3 } from './geo';
 import { SHADOW_ONLY } from '../core/lod';
@@ -12,7 +14,7 @@ import { buildSae, SAE_CENTER, SAE_ID } from './sae';
 import type { Terrain } from './types';
 
 const P = (l: typeof LAYERS[number]) => PLAIN + layer(l);
-const GRANITE: V3 = [168, 164, 156], BRICK: V3 = [186, 138, 104];
+const BRICK: V3 = [186, 138, 104];
 /** OSM-derived building ids replaced entirely by a model here. */
 export const REPLACED = [4377, SAE_ID, /* the Loop's street entrances */ 3846, 4118];
 export interface Landmark { name: string; x: number; z: number; r: number; obj: THREE.Object3D; col: Col; far: number }
@@ -157,7 +159,7 @@ function towers(T: Terrain) {
 }
 
 /** The painted turf and the big screen, drawn once on canvases. */
-function paint(w: number, h: number, draw: (x: CanvasRenderingContext2D) => void) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+function paint(w: number, h: number, draw: (x: CanvasRenderingContext2D) => void) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); const t = still(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 /** A block W, drawn as an outline in a unit box from (0,0) to (1,1) with y pointing down. */
 const BLOCK_W: Pt[] = [[0, 0], [.36, 0], [.36, .2], [.29, .2], [.345, .62], [.46, .2], [.54, .2], [.655, .62], [.71, .2], [.64, .2], [.64, 0], [1, 0], [1, .2], [.93, .2], [.79, 1], [.62, 1], [.5, .6], [.38, 1], [.21, 1], [.07, .2], [0, .2]];
 const drawW = (x: CanvasRenderingContext2D, cx: number, cy: number, w: number, h: number, fill: string, line: string, lw: number) => { x.beginPath(); BLOCK_W.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](cx + (a - .5) * w, cy + (b - .5) * h)); x.closePath(); x.lineJoin = 'round'; x.strokeStyle = line; x.lineWidth = lw; x.stroke(); x.fillStyle = fill; x.fill(); };
@@ -281,7 +283,7 @@ function obelisk(): THREE.Object3D {
   for (let i = 0; i < 900; i++) { x.fillStyle = `hsla(${R(12, 24)},${R(35, 62)}%,${R(18, 40)}%,${R(.04, .14)})`; x.beginPath(); x.ellipse(R(0, 512), R(0, 512), R(6, 60), R(6, 60), R(0, 3), 0, 7); x.fill(); }
   for (let i = 0; i < 260; i++) { const w = R(1, 9), X = R(0, 512), Y = R(-60, 400), h = R(60, 420), g = x.createLinearGradient(0, Y, 0, Y + h); const c = Math.random() < .35 ? '214,176,150' : '52,24,14'; g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(.25, `rgba(${c},${R(.05, .2)})`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(X, Y, w, h); }
   for (let i = 0; i < 9000; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '30,12,6' : '190,110,70'},${R(.05, .2)})`; x.fillRect(R(0, 512), R(0, 512), R(1, 3), R(1, 3)); }
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; const p: number[] = [], u: number[] = [];
+  const t = still(new THREE.CanvasTexture(cv)); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; const p: number[] = [], u: number[] = [];
   const quad = (a: V3, b: V3, c: V3, d: V3, o: number) => { const w = Math.hypot(b[0] - a[0], b[2] - a[2]), w2 = Math.hypot(c[0] - d[0], c[2] - d[2]), h = Math.hypot((d[0] + c[0] - a[0] - b[0]) / 2, d[1] - a[1], (d[2] + c[2] - a[2] - b[2]) / 2), U = [[-w / 2, 0], [w / 2, 0], [w2 / 2, h], [-w2 / 2, h]]; [a, b, c, a, c, d].forEach((v, i) => { p.push(...v); const q = U[[0, 1, 2, 0, 2, 3][i]]; u.push(o + q[0] / 3.2, a[1] / 3.2 + q[1] / 3.2); }); };
   const ring = (r: number, y: number): V3[] => [[-r, y, r], [r, y, r], [r, y, -r], [-r, y, -r]], tube = (a: V3[], b: V3[], s: number) => { for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad(a[i], a[j], b[j], b[i], s + i * .37); } };
   const N = .05, y1 = .14, y2 = 2.84, y3 = 3.62, H = 7.75; tube(ring(1.68, 0), ring(1.68, y1), 0); const s0 = ring(1.68, y1); quad(s0[0], s0[1], s0[2], s0[3], .5); tube(ring(1.56, y1), ring(N, y2), .1); tube(ring(N, y2), ring(N, y2 + .06), .2); tube(ring(N, y2 + .06), ring(.53, y3), .6);
@@ -314,8 +316,8 @@ export function buildLandmarks(T: Terrain, arch: THREE.Material, arts: { n: stri
     if (ob) { const q = Math.cos(.55), w = Math.sin(.55); c.box(a.x, y - .6, a.z, 5.4, 1.15, 5.4, q, -w); for (const [s, h, t] of [[3, .56, .9], [2, 1.46, .8], [1, 2.26, 1.2]]) c.box(a.x, y + h, a.z, s, t, s, q, -w); c.box(a.x, y + 4, a.z, 1, 4.2, 1, q, -w); } else if (gw) { c.box(a.x, y - .5, a.z, 5.1, .74, 5.1); c.box(a.x, y - .5, a.z, 4.5, .98, 4.5); c.box(a.x, y - .5, a.z, 3.9, 1.24, 3.9); c.box(a.x, y, a.z, 2.95, 3.2, 2.95); c.box(a.x, y + 3, a.z, 1.95, 8, 1.95); } else c.box(a.x, y - .5, a.z, bw, 3, bd);
     out.push({ name: a.n, x: a.x, z: a.z, r: 4, obj: o, col: c, far: gw || ob ? 520 : 320 });
   }
-  { // Drumheller Fountain: stone rim, dark basin and animated jets
-    const g = new Geo(fountain.x, fountain.z), col = new Col(), y = T.at(fountain.x, fountain.z), n = 48, R = 30.5; g.set(P('stone'), GRANITE); for (let i = 0; i < n; i++) { const a = (i + .5) / n * 6.2832, L = 2 * Math.PI * R / n + .12; g.box(fountain.x + Math.cos(a) * R, y - .6, fountain.z + Math.sin(a) * R, L, 1.05, .7, -Math.sin(a), Math.cos(a)); col.box(fountain.x + Math.cos(a) * R, y - .6, fountain.z + Math.sin(a) * R, L, 1.1, .7, -Math.sin(a), Math.cos(a)); } const o = new THREE.Group().add(archMesh(g, arch)); o.userData.fountain = y; out.push({ name: 'Drumheller Fountain', x: fountain.x, z: fountain.z, r: 34, obj: o, col, far: 700 });
+  { // Drumheller Fountain: the water itself is in drumheller/water.ts
+    const g = new Geo(fountain.x, fountain.z), col = new Col(); rim(g, col); const o = new THREE.Group().add(archMesh(g, arch), fittings()); o.userData.fountain = true; out.push({ name: 'Drumheller Fountain', x: fountain.x, z: fountain.z, r: 34, obj: o, col, far: 700 });
   }
   return out;
 }
