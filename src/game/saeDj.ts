@@ -169,7 +169,7 @@ export class SaeDj {
   }
 
   private get away() {
-    return G.royale?.on || G.titan?.on || G.mog?.on || G.chess?.on || !!G.mission?.air;
+    return G.royale?.on || G.titan?.on || G.mog?.on || G.chess?.on || !!G.mission?.air || !!G.mission?.away;
   }
 
   update(dt: number) {
@@ -199,7 +199,7 @@ export class SaeDj {
       this.lamps[i].color.copy(PALETTE[(bi + i * 2) % PALETTE.length]).multiplyScalar(pulse);
     }
 
-    // Proximity EDM playback (yields to Howlify phone music, matching Undead)
+    // Proximity EDM playback (yields to AuxCord phone music, matching Undead)
     if (d < EDM_FAR && !G.snd.playing) {
       const { gain, cutoff } = edmMix(d);
       G.cam.getWorldDirection(this.fwd);

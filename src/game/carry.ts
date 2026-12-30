@@ -45,7 +45,7 @@ export class Carry {
     const n = G.crowd.near(1.8); if (n && !n.actor && !n.role && n.act !== 'sit' && n.act !== 'spot' && !G.rag.has(n)) return { label: n.name.split(' ')[0], go: () => this.lift(n, false) };
     const c = G.sec.near(1.7); if (c) return { label: `Officer ${c.name}`, go: () => { const d = this.dummy(c.p, c.x, c.y, c.z, c.yaw, q => c.back(q.x, q.y, q.z)); emit('crime', { k: 'throw', x: p.x, z: p.z }); c.take(); this.lift(d, true); } };
     const old = this.bodies.find(b => b.done && Math.hypot(b.t.g.position.x - p.x, b.t.g.position.z - p.z) < 1.2 + Math.max(b.t.size.x, b.t.size.z) / 2 && Math.abs(b.t.g.position.y - p.y) < 1.6); if (old) return { label: NAME[old.t.k], go: () => { this.lose(old); this.grab(old.t, [old.t.g.position.x, old.t.g.position.z]); } };
-    const s = G.veh.pickable(p.x, p.y, p.z, 1.5); if (s) return { label: NAME[s.kind], go: () => { s.take(); const sp = G.veh.spare(s.kind, s.color); this.grab({ k: s.kind, g: sp.g, ...boxOf(sp.g), free: sp.free, leave: s.put }, [s.x, s.z]); } };
+    const s = G.veh.pickable(p.x, p.y, p.z, 1.5); if (s) return { label: s.type === 'ebike' ? 'the Lemon bike' : NAME[s.kind], go: () => { s.take(); const sp = G.veh.spare(s.type, s.color); this.grab({ k: s.kind, g: sp.g, ...boxOf(sp.g), free: sp.free, leave: s.put }, [s.x, s.z]); } };
     const w = G.world.loose(p.x, p.y, p.z, 1.1, MASS); if (w) return { label: NAME[w.n as Kind], go: () => this.grab(this.fromWorld(w), [w.x, w.z]) };
     return null;
   }
@@ -147,7 +147,7 @@ export class Carry {
       const b = d.h && this.bodies.find(q => q.done && q.t.k === d.k && Math.hypot(q.t.g.position.x - d.h![0], q.t.g.position.z - d.h![1]) < 1.5); if (b) { this.lose(b); n.t = b.t; return; }
       const y = d.h ? G.world.T.at(d.h[0], d.h[1]) : 0;
       if (d.k === 'pizza') { const g = pizzaBox(); n.t = { k: d.k, g, ...boxOf(g), free: () => g.removeFromParent() }; }
-      else if (d.k === 'scooter' || d.k === 'bike') { const s = d.h && G.veh.pickable(d.h[0], y, d.h[1], 1.2, d.k), c = s ? s.color : '#f2d31b', sp = G.veh.spare(d.k, c); s?.take(); n.t = { k: d.k, g: sp.g, ...boxOf(sp.g), free: sp.free, leave: s ? s.put : G.veh.putSmall(d.k, c) }; }
+      else if (d.k === 'scooter' || d.k === 'bike') { const s = d.h && G.veh.pickable(d.h[0], y, d.h[1], 1.2, d.k), c = s ? s.color : '#f2d31b', sp = G.veh.spare(s?.type ?? d.k, c); s?.take(); n.t = { k: d.k, g: sp.g, ...boxOf(sp.g), free: sp.free, leave: s ? s.put : G.veh.putSmall(d.k, c) }; }
       else { const w = d.h && G.world.loose(d.h[0], y, d.h[1], .8, { [d.k]: 1 }); n.t = this.fromWorld(w || { n: d.k, x: 1e6, z: 1e6, key: '' }); }
       G.scene.add(n.t.g); return;
     }

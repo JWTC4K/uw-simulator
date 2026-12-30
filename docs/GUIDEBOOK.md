@@ -20,9 +20,11 @@ Everything in the game and how to play it. New here? Read [Your first ten minute
 14. [People and animals worth meeting](#people-and-animals-worth-meeting)
 15. [Throwing things and campus security](#throwing-things-and-campus-security)
 16. [Pets](#pets)
-17. [The shop](#the-shop)
-18. [Events](#events)
-19. [Settings and troubleshooting](#settings-and-troubleshooting)
+17. [Inside Suzzallo Library](#inside-suzzallo-library)
+18. [Inside Odegaard Library](#inside-odegaard-library)
+19. [The shop](#the-shop)
+20. [Events](#events)
+21. [Settings and troubleshooting](#settings-and-troubleshooting)
 
 ![The title screen](images/title.webp)
 
@@ -31,8 +33,8 @@ Everything in the game and how to play it. New here? Read [Your first ten minute
 1. Choose **Play** to join other people, or **Play alone**. Pick a look and a name.
 2. Walk with `W` `A` `S` `D`, look with the mouse, run with `Shift`.
 3. Press `F`. You are now on a skateboard. Press it again to get off. Next to a scooter or a bike, `F` takes that instead.
-4. Press `N` for the map. Zoke Jogger, Gubby, the Viewfinder and the WSU graffiti are marked on it: those are missions.
-5. Press `↑` for your phone and open **Gigs**. Mark the burger job and go cook something.
+4. Press `N` for the map. Zoke Jogger, Gubby, Tamsin, the Viewfinder and the WSU graffiti are marked on it: those are missions.
+5. Press `↑` for your phone and open **Underpaid**. Mark the burger job and go cook something.
 6. Press `J` to join a scooter race from wherever you are.
 
 Nothing can kill you for good and nothing is missable.
@@ -53,6 +55,8 @@ Every key can be changed in Settings.
 | `F` | Get on or off wheels | Y |
 | `Q` | Pick up, throw, use an item | |
 | `↑` | Phone | D-pad up |
+| `↓` | Put the phone away | |
+| `K` | Record a clip | |
 | `N` | Map | View |
 | `T` | Text chat | |
 | `G` | Emotes | D-pad down |
@@ -70,6 +74,14 @@ Every key can be changed in Settings.
 
 Controller names are for an Xbox layout. RB also drifts on a scooter.
 
+### On a phone or tablet
+
+Hold the phone sideways. The stick on the left walks, and pushing it past its edge runs. Drag anywhere on the right to look around. The buttons on the right change with what you are doing: jump, brake, boost, fire. Tap the words in the middle of the screen to talk, sit, buy or open a door.
+
+The buttons at the top open the pause menu, your phone, the map and the chat. The dots hold the rest: emotes, people, races, missions, photos, clips, the camera, the flashlight and voice chat. Two fingers zoom the map.
+
+If the browser closes the game by itself, open it again: it starts with a smaller view and fewer people. You can change both under Settings, Graphics.
+
 ## Playing with other people
 
 - **Play** puts you on the busiest campus with room. **Campuses** lets you choose one, type a code or start your own.
@@ -78,7 +90,7 @@ Controller names are for an Xbox layout. RB also drifts on a scooter.
 - If the server is full you wait in line and see your place.
 - If your connection drops you have 45 seconds to come back to the same spot.
 - `Tab` opens the people list. You can mute or hide anyone there.
-- Text chat hides slurs. Voice chat is off unless the person running the server turned it on.
+- Names must be clean. Chat and captions allow swearing, but links and contact details turn into `####`, and slurs, hate speech or threats hide the whole message. Voice chat is off unless the person running the server turned it on.
 
 Walk up to another player and press `E` to challenge them to chess or a mog battle.
 
@@ -115,11 +127,13 @@ Land before the trick is done and you bail. Regular or goofy stance is in Settin
 
 ### Scooters and bikes
 
-Yellow Lemon scooters are parked all over campus; the Lemon app finds the nearest. Hold `Shift` and steer to drift. A long drift gives a burst of speed when you let go.
+Lemon scooters and Lemon bikes are parked all over campus; the Lemon app finds the nearest. Hold `Shift` and steer to drift. A long drift gives a burst of speed when you let go.
 
 ### Cars
 
-Buy them at Jerimiah Motors or in Dawgmart, then call yours over from the **Garage** app.
+Buy them at Jerimiah Motors or in Scamazon, then call yours over from the **Whipped** app.
+
+Or borrow one. Walk up to a car that has stopped in traffic (they stop for you if you stand in front of them), press `F` and give the driver a good reason, one from the list or one you type yourself. Listen to what they say first: every driver falls for something different. The same excuse wears out, and strangers trust higher levels more. A borrowed car is not a stolen one, so security does not mind.
 
 There is one more car. It is not for sale, it is not on the map, and it is behind a locked door somewhere on campus.
 
@@ -127,9 +141,15 @@ There is one more car. It is not for sale, it is not on the map, and it is behin
 
 Dawg Metro route 45 loops the U District with four stops. Press `E` at the front door while it waits. Inside you can walk the aisle, sit, and get off at any stop.
 
+### The Loop
+
+The Loop is the light rail under campus. It has two stations: **U District**, with doors on Brooklyn Avenue at NE 43rd Street and near NE 45th Street, and **University of Washington**, the glass hall beside Husky Stadium, which also has a door on the footbridge. Buy a ticket at a machine for $3 and tap a yellow reader. Without a tap you pay $5 on board.
+
+Take the moving stairs or an elevator down. Northbound trains go from University of Washington to U District, southbound trains the other way. A train comes every two to three minutes in each direction. Walk in when the doors open; a chime sounds before they shut. On board you can walk about or sit. Stay on past the last station and you are set down there again. Keep off the track.
+
 ### The quick way
 
-- **U-BER** on your phone takes you to any marked place, free.
+- **Uberpriced** on your phone takes you to any marked place, free.
 - Click a place on the map to drop a pin.
 - `M` calls **Siddarth**, who can fly and will take you with him.
 
@@ -139,19 +159,21 @@ Dawg Metro route 45 loops the U District with four stops. Press `E` at the front
 
 | App | What it is for |
 |---|---|
-| People | Who is on campus |
-| Gigs | Jobs, football, barber, errands and time trials, each with a map button |
-| Garage | Your cars: call one over, change its paint |
-| Dawgmart | The shop |
-| OtterPay | Your money and where it went |
-| Chat | Talk to everyone |
-| Maps, Camera | What they sound like |
-| Instadawg | Post photos, get followers |
-| Howlify | Music |
-| U-BER, Lemon | Rides |
-| Emotes, Outfit | Dance, change clothes |
-| Call Siddarth | Calls Siddarth |
-| Settings | Settings |
+| Stalkr | Who is on campus |
+| Underpaid | Jobs, football, barber, errands and time trials, each with a map button |
+| Whipped | Your cars: call one over, change its paint |
+| Scamazon | The shop |
+| BrokeBank | Your money and where it went |
+| Yapper | Talk to everyone |
+| WhereAmI, Snapflex | Map and camera |
+| InstaClout | Post photos and clips for everyone on the campus, get followers |
+| AuxCord | Music |
+| Uberpriced, Lemon | Rides |
+| Cringe, DripCheck | Dance, change clothes |
+| Siddarth | Calls Siddarth |
+| Tweakr | Settings |
+
+`↓` puts the phone away. `K` starts and stops a clip, which you can post on InstaClout. Only photos and clips made in the game can be posted. **Report** hides a post for you, and two reports take it down for everyone.
 
 ## Money, XP and levels
 
@@ -163,7 +185,7 @@ Crime never gives XP.
 
 ![The Ave](images/the-ave.webp)
 
-All nine are behind real shopfronts on and around The Ave. Open **Gigs** on your phone and press **Map** to be guided there. Each job needs its level and one shift of the job before it.
+All nine are behind real shopfronts on and around The Ave. Open **Underpaid** on your phone and press **Map** to be guided there. Each job needs its level and one shift of the job before it.
 
 | Level | Job | Where | How to do it |
 |---|---|---|---|
@@ -246,11 +268,11 @@ Four street races start from their own start lines:
 - Item boxes hold a boost, a wet brick or a homing goose. `Q` uses one.
 - When someone finishes, everyone else has 60 seconds.
 - Alone, you race two rivals and the ghost of your best run.
-- The same four routes are also solo **time trials**, listed in Gigs.
+- The same four routes are also solo **time trials**, listed in Underpaid.
 
 ## Football
 
-Start a match from **Gigs**, or at the stadium. The Huskies play a made-up visiting college in front of a full house. Up to 11 people play on your side and computer players fill the rest. More than 11 take turns from the bench. Others can watch from the stands or join late.
+Start a match from **Underpaid**, or at the stadium. The Huskies play a made-up visiting college in front of a full house. Up to 11 people play on your side and computer players fill the rest. More than 11 take turns from the bench. Others can watch from the stands or join late.
 
 1. In the locker room, ask for a position. If two people want the same one, everyone votes.
 2. **Quarterback:** pick a play with the number keys, press `Space` to snap. Press `1` to `5` to throw to that receiver, or `E` to throw to whoever is most open.
@@ -296,6 +318,18 @@ Giants only fall to a slash at the back of the neck, at the gold ring. Build spe
 ### Rainier Erupts
 
 Look through the **Viewfinder** south of Drumheller Fountain. The mountain blows up, Siddarth lends you his powers, and you fly around burning lava rocks out of the sky with laser eyes before they hit Suzzallo, the Quad and the stadium. Five may get through. The last rock is enormous. Friends can join at any time with `Y`.
+
+### A Seat in Odegaard
+
+**Tamsin** stands outside the doors of Odegaard with a cardboard sign and will pay you, literally, to find her a seat. You can haggle. Look into the five leads inside, and when none of them works out, empty the third floor another way: whisper to students until the rumor spreads. It fades when nobody talks, so more friends make it quicker. Then leave a jacket on the good seat by the window, walk her up before everyone comes back, and keep Bryce out of her chair.
+
+### Peaks and Professors
+
+**Priya** runs a club table on Red Square with a banner over it. Kai, a student, and Prof. Lindqvist, a geologist, are arguing in front of it, and she is taking them both up Mount Pilchuck. The van drops you at the trailhead with packs, poles and jackets. Sign the register (`E`) and follow the trail: 2.7 miles and 2,300 feet of climbing through old trees, past the creek and the talus, to the fire lookout on the summit.
+
+Things happen on the way. Hold still at lunch and a jay lands on your hand too. On the granite slab the professor slips: take hold of him with `E`, then tap `E` to pull. Tired arms lose ground, so keep going; every friend who holds on makes it quicker. If nobody helps, the club gets him up in the end.
+
+The club walks just ahead and waits at the good parts. On the long quiet stretches `E` catches you up with them. Watch for pikas, marmots, mountain goats and ravens: each one goes into your field notes the first time. When you have seen enough of the view, head back to campus from the summit, or ride the van from the parking lot at any time.
 
 ### Gubby's 20 Cups
 
@@ -343,7 +377,7 @@ Greyed out on the title screen for now. Coming soon.
 |---|---|---|
 | **Siddarth** | Press `M` | Flies, lands, does favors, takes you along |
 | **Husk and Bob** | Somewhere on campus, one pair per campus | A dog and a man in a mongoose suit. Fetch, tricks, favors, and they will follow you |
-| **Jimmy** | Red Square | Dance with him, then watch the clip on Instadawg |
+| **Jimmy** | Red Square | Dance with him, then watch the clip on InstaClout |
 | **Earl, Dolores, Ray and Kim** | The Ave | Neighbors with a small story each. Bring what they ask for from the stalls nearby |
 | **The Goosefather** | The HUB lawn, in a hat | Lends you money you did not ask for, at 20% a day |
 
@@ -357,9 +391,13 @@ If a campus officer sees you throw, ram or steal, you get a star.
 
 | Stars | What happens | Fine if caught |
 |---|---|---|
-| 1 | They jog after you | $25 |
-| 2 | They sprint, and more join | $75 |
-| 3 | A patrol cart comes, and they dive | $200 |
+| 1 | They jog after you | $40 |
+| 2 | More of them, and they sprint | $120 and 2% of your money |
+| 3 | They take scooters and bikes, and they dive at you | $300 and 5% |
+| 4 | Patrol cars, which drive anywhere | $750 and 10% |
+| 5 | A helicopter, parachutes, and jets that drop $20 parking tickets | $1,500 and 15% |
+
+Every star keeps what came before it. Nobody gets hurt, you only get poorer, and never below zero. In a car they cannot grab you: they have to box you in until you stand still.
 
 Lose them by staying out of sight, standing in a crowd, or changing clothes where nobody can see. **Officer Bramble** gets promoted each time they catch you.
 
@@ -373,11 +411,32 @@ Pets 'R' Ours is on The Ave. A pet follows you, everyone can see it, and it lear
 | Mittens, an orange cat | $150 | sit, ignore you on purpose, spin |
 | Regret, a goose | $90 | honk on command, chase someone, stare into your soul |
 
-Dawgmart also sells a crow ($150, level 3) and a corgi ($600, level 6).
+Scamazon also sells a crow ($150, level 3) and a corgi ($600, level 6).
+
+## Inside Suzzallo Library
+
+Walk up the steps from Red Square and through any of the three portals. The doors open by themselves.
+
+- **First floor:** the lobby with the information desk, room 101 with the espresso bar to one side, room 102 to the other, and the reference desk farther back.
+- **Grand Staircase:** both curved flights lead to the third floor. The great book of Bhutan photographs lies open at the top.
+- **Reading Room:** through the doors on the west side of the landing.
+- **The stacks:** second, third and fourth floor, and government papers and maps on the ground floor. Use the elevators past the reference desk or the stairs beside them.
+
+Walk up to an empty chair to sit down. Coffee costs $3 to $6.
+
+## Inside Odegaard Library
+
+The doors are on Red Square, between the brick piers. It is finals week in there, all year.
+
+- **First floor:** the wide stair, the orange lounges, the active learning classrooms and the coffee bar.
+- **Second floor:** the help desk, the computers and the writing center.
+- **Third floor:** quiet study behind the glass, the book stacks and the windows.
+
+Nearly every seat is taken. A few are not. Outside, somebody would like to hear about those, see [A Seat in Odegaard](#a-seat-in-odegaard).
 
 ## The shop
 
-**Dawgmart** is on your phone. A few highlights:
+**Scamazon** is on your phone. A few highlights:
 
 | Item | Price | Level |
 |---|---|---|

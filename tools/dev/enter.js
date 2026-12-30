@@ -1,0 +1,2 @@
+// Clicks Play alone and waits until the game runs. Await start() again if it answers false.
+export async function start(ms = 24000) { const e = performance.now() + ms; while (performance.now() < e) { if (window.G?.playing) return true; if (!window.CLK) { const b = [...document.querySelectorAll('nav button')].find(b => /^Play alone/.test(b.textContent)); if (b) { window.CLK = 1; b.click(); } } await new Promise(r => setTimeout(r, 250)); } return false; }

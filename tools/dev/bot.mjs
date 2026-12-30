@@ -1,0 +1,7 @@
+// A second player for checking shared posts. node tools/dev/bot.mjs CODE [port]. Fetches the first clip someone posts, likes it and posts the same clip back. Leaves after 50 s.
+import { io } from 'socket.io-client';
+const [code, port = 3112] = process.argv.slice(2), s = io(`http://127.0.0.1:${port}`, { transports: ['websocket'] }), ask = (e, d) => new Promise((ok, no) => s.timeout(6000).emit(e, d, (x, r) => x ? no(x) : ok(r)));
+s.on('connect', async () => { const r = await ask('join', { name: 'Bot Ben', look: {}, code }); console.log('joined', r.ok, r.err ?? '', 'posts there', r.posts?.length);
+  const see = async p => { if (p.pid === r.you || p.pid === r.pid) return; console.log('saw', p.who, p.kind, p.sec, JSON.stringify(p.text), 'cover', p.cover?.length); const f = await ask('postf', { id: p.id }); console.log('fetched', f.ok, f.b?.length); s.emit('postl', { id: p.id }, () => { }); const b = f.b, q = await ask('post', { kind: p.kind, size: b.length, text: 'reposting this forever', sec: p.sec, cover: p.cover }); for (let i = 0; q.ok && i < b.length; i += 24576) { const t = await ask('postp', { id: q.id, b: b.subarray(i, i + 24576) }); if (!t.ok || t.done) console.log('repost', JSON.stringify(t)); } }; s.on('post', see); if (r.posts?.[0]) see(r.posts[0]);
+  s.on('postl', d => console.log('like', d.n, d.on)); s.on('postx', d => console.log('taken down')); });
+setTimeout(() => { s.disconnect(); process.exit(); }, 50000);
