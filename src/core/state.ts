@@ -1,8 +1,9 @@
 /** The player's profile lives in IndexedDB, settings in localStorage. */
+import { PHONE, TOUCH, crashed, lite } from './device';
 import type { Look } from '../npc/chars';
 import type { Action } from './input';
 import { START_MONEY } from '../game/econ.data';
-export interface Post { who: string; text: string; img?: string; likes: number; t: number; mine?: boolean; /** A short video: 8 by 4 square frames on one sheet. */ clip?: string }
+export interface Post { who: string; text: string; img?: string; likes: number; t: number; mine?: boolean; /** A short video: 8 by 4 square frames on one sheet. */ clip?: string; /** Name of a clip in the player's reel (game/clips.ts), or of the shared post it went out as. */ reel?: string; net?: string }
 export interface Pet { id: 'dog' | 'cat' | 'goose' | 'crow' | 'corgi'; name: string; tricks: number }
 export interface SaveState {
   v: number; slot: string; name: string; look: Look; day: number; hour: number; weather: string; x: number; y: number; z: number; yaw: number;
@@ -10,8 +11,13 @@ export interface SaveState {
 }
 export interface Settings { quality: 'low' | 'medium' | 'high'; view: number; scale: number; auto: boolean; shadows: boolean; fov: number; sens: number; invert: boolean; master: number; music: number; sfx: number; amb: number; keys: Partial<Record<Action, string>>; crowd: number; traffic: number; timeScale: number; subtitles: boolean; shake: boolean; textScale: number; units: 'mph' | 'kmh'; /** Skateboard stance: regular rides left foot forward. */ stance: 'regular' | 'goofy'; /** open: always sending, push: only while the key is held. */ mic: 'open' | 'push'; voice: number; tags: boolean; chat: boolean }
 export const DEFAULT_SETTINGS: Settings = { quality: 'medium', view: 900, scale: 1, auto: true, shadows: true, fov: 62, sens: 1, invert: false, master: .8, music: .5, sfx: .8, amb: .7, keys: {}, crowd: 1, traffic: 1, timeScale: 1, subtitles: true, shake: true, textScale: 1, units: 'mph', stance: 'regular', mic: 'push', voice: 1, tags: true, chat: true };
-export function loadSettings(): Settings { try { const s = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem('uwsim.settings') ?? '{}') }; delete s.keys.inv; return s; } catch { return { ...DEFAULT_SETTINGS }; } }
-export function saveSettings(s: Settings) { try { localStorage.setItem('uwsim.settings', JSON.stringify(s)); } catch { /* storage blocked: settings last for this visit */ } }
+/** A campus a phone can hold. The second and third are for phones that ran out of memory before. */
+const LITE: Partial<Settings>[] = [{ view: 380, crowd: .6, traffic: .6 }, { view: 300, crowd: .4, traffic: .4, scale: .9 }, { view: 240, crowd: .2, traffic: .25, scale: .8 }];
+const start = (): Settings => ({ ...DEFAULT_SETTINGS, ...(TOUCH ? { quality: 'low' as const, shadows: false, ...LITE[lite], ...(PHONE ? { textScale: 1.2 } : {}) } : {}) });
+/** Touch play keeps its own settings, so one visit with a finger never leaves a computer on phone graphics. */
+const KEPT = TOUCH ? 'uwsim.settings.touch' : 'uwsim.settings';
+export function loadSettings(): Settings { try { const s = { ...start(), ...JSON.parse(localStorage.getItem(KEPT) ?? '{}') }; delete s.keys.inv; if (crashed) Object.assign(s, { quality: 'low', shadows: false, ...LITE[lite] }); return s; } catch { return start(); } }
+export function saveSettings(s: Settings) { try { localStorage.setItem(KEPT, JSON.stringify(s)); } catch { /* storage blocked: settings last for this visit */ } }
 export const VERSION = 4;
 export function newState(name: string, look: Look): SaveState {
   return { v: VERSION, slot: 'me', name, look, day: 0, hour: 9.5, weather: 'clear', x: -300, y: 50, z: 222, yaw: Math.PI / 2, posts: [], followers: 12, photos: [], met: [], found: [], stats: {}, howl: { track: 0, on: false }, waypoint: null, money: START_MONEY, xp: 0, firsts: [], owned: [], worn: [], kennel: [], carPaint: {}, bag: [], trials: {}, wallet: [], onboard: 0, playtime: 0, savedAt: 0 };

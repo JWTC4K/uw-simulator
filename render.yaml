@@ -24,3 +24,5 @@ services:
       # Use 1 if the domain is not behind Cloudflare.
       - key: TRUST_PROXY
         value: 2
+      # With your own domain, add SITE_URL (for example https://example.com) so Google lists that address.
+      # Without it, the onrender.com address is used.

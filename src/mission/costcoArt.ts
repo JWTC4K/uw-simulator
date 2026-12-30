@@ -1,4 +1,5 @@
 /** The Costco Club flying warehouse's own models, all built here: the rock it flies on, its turbofans, and the hot dogs, carts and roof units. */
+import { still } from '../core/shed';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Kit, kitMat } from '../world/kit';
@@ -16,7 +17,7 @@ const fbm = (x: number, y: number, z: number, o = 4) => { let a = 0, s = .5, f =
 
 /** Shrinks the canvas font until the text fits maxW pixels, then draws it: no sign in the mission is ever cut off. */
 export function fitText(x: CanvasRenderingContext2D, t: string, px: number, py: number, maxW: number, stroke = false) { let n = +(x.font.match(/(\d+)px/)?.[1] ?? 16); while (x.measureText(t).width > maxW && n > 6) { n -= 2; x.font = x.font.replace(/\d+px/, n + 'px'); } if (stroke) x.strokeText(t, px, py); x.fillText(t, px, py); }
-const canvas = (w: number, h: number, draw: (x: CanvasRenderingContext2D) => void, srgb = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+const canvas = (w: number, h: number, draw: (x: CanvasRenderingContext2D) => void, srgb = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); const t = still(new THREE.CanvasTexture(c)); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 const lathe = (pr: [number, number][], n: number) => new THREE.LatheGeometry(pr.map(q => new V2(...q)), n);
 /** Kit-style attributes (colour and aK) for a geometry built outside a Kit, so it can be drawn with the kit or triplanar materials. */
 function paintGeo(g: THREE.BufferGeometry, col: (x: number, y: number, z: number, ny: number) => [number, number, number], rough = .95) {

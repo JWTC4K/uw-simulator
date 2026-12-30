@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import { Server } from 'socket.io';
 import { config } from './config.js';
 import { Lobby } from './lobby.js';
+import { servePages } from './pages.js';
 import { registerSockets } from './sockets.js';
 import { Bucket } from './validate.js';
 
@@ -36,9 +37,9 @@ export function createServer(over = {}) {
     }
     next();
   });
+  const game = servePages(app, dist, cfg);
   app.use(express.static(dist, { index: false, setHeaders: (r, p) => r.setHeader('Cache-Control', /[\\/]assets[\\/][^\\/]+-[\w-]{8}\.(js|css|wasm|woff2)(\.gz|\.br)?$/.test(p) ? 'public, max-age=31536000, immutable' : 'no-cache' /* kept, but checked for a newer version each time */) }));
-  // The game, and links to a friend's campus such as /ABCD, or /ABCDEF for a private one.
-  app.get(/^\/([A-Za-z]{4}|[A-Za-z]{6})?$/, (_q, r) => { r.setHeader('Cache-Control', 'no-cache'); r.sendFile('index.html', { root: dist }); });
+  app.get(/^\/([A-Za-z]{4}|[A-Za-z]{6})?$/, game);
   app.use((_q, r) => r.status(404).json({ error: 'Not found' })); app.use((e, _q, r, _n) => { console.error(e); r.status(500).json({ error: 'Server error' }); });
   return { app, server, io, lobby, cfg };
 }

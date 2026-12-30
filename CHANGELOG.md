@@ -13,6 +13,40 @@ Notable changes to UW Simulator. Versions follow [Semantic Versioning](https://s
 - Odegaard Undergraduate Library can be entered: three floors around the open stair, classrooms, lounges, stacks and quiet study, with about 2,000 students in it.
 - University Village rebuilt from scratch: all 136 current tenants, the three garages, RH, Apple, QFC, the pavilions, internal streets, car parks with roof decks, planting, the frog fountain and evening lighting. Sources are in `docs/uvillage/RESEARCH.md`.
 - University District rebuilt street by street from NE Pacific Street to Ravenna Boulevard: 480 buildings with exteriors of their own, 417 shop fronts and entrances with 304 real names, the station, the theatres, University Heights Center and Blessed Sacrament, the new towers, and the street furniture of the Ave. Sources, guesses and gaps are in `docs/udistrict/RESEARCH.md`.
+- Drumheller Fountain and Rainier Vista rebuilt from photos: water that stays in the basin, jets, rose beds, benches and paths, and the buildings around the fountain with fronts of their own.
+
+### Phones and tablets
+
+- On-screen controls: a stick, look by dragging, and buttons that change with what you are doing. Menus, the map (two fingers zoom), jobs, the kitchen and the barbershop work by touch.
+- A dropped connection while loading is tried again instead of stopping the game.
+- Phones load a lighter campus, and memory is given back once the graphics card has its copy. If the browser closes the game, the next visit starts lighter.
+
+### Phone
+
+- New home screen, icons, app names and apps. The down arrow puts the phone away, and the hand and arm hold it properly.
+- InstaClout shares photos and clips with everyone on the campus. `K` records a clip. Only photos and clips made in the game can be posted, and players can report a post.
+- A stricter word filter covers names, chat and captions.
+
+### Characters
+
+- Harry the Husky has a new model.
+
+### Vehicles and traffic
+
+- Lemon scooters have a new model, and there are Lemon bikes.
+- Campus security drives a hybrid of its own.
+- Cars in traffic steer through junctions, slow down for bends and stay in their lane. They no longer turn on the spot.
+- Ask a driver who has stopped to lend you their car. Pick a reason or type one; the higher your level, the more they trust you.
+
+### Campus security
+
+- Five stars: officers on foot, more officers, scooters and bikes, patrol cars that drive anywhere, and at the end a helicopter, jets and parachutes.
+- Fines grow with the stars and take a share of your money. Nobody is ever hurt.
+- Officers can no longer tackle you through a car. They have to box you in.
+
+### Website
+
+- Favicon and app icons, a page for sharing, `/about`, `/guide` and `/updates` pages, a sitemap and structured data for search engines.
 
 ### Loading screen
 
@@ -40,11 +74,12 @@ Notable changes to UW Simulator. Versions follow [Semantic Versioning](https://s
 - New sky, clouds, sun shafts, wall and ground materials, and trees.
 - Mount Pilchuck: old-growth forest, moss, fog and light shafts below; heather, talus and pale granite above a sea of cloud; Rainier, Baker and Glacier Peak on the horizon from real elevation data.
 - Baked light inside the library, for daylight and lamps separately.
-- Mount Pilchuck: old-growth forest, moss, fog and light shafts below; heather, talus and pale granite above a sea of cloud; Rainier, Baker and Glacier Peak on the horizon from real elevation data.
 - Walls no longer go through a hidden geometry shader on Windows, which cost about 15 ms a frame on integrated graphics.
 
 ### Fixed
 
+- The ground in the distance shows its aerial photos again: one picture was missing from the repository and stopped four others from loading.
+- Students no longer stand or walk in Drumheller Fountain.
 - Sprinting into a wall inside a building no longer drops the player through the floor.
 
 ## [1.0.0] - 2026-12-18
