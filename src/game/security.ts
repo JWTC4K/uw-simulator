@@ -5,7 +5,9 @@
  * Nobody can be tackled through a car. A driver is caught by being boxed in and brought to a stop.
  * Break line of sight long enough, stand in a crowd, or change clothes out of sight to lose them.
  * Officer Bramble is your nemesis: each catch promotes them and they get more dramatic. */
-import { SECRET } from '../vehicles/models';
+import { CARS, SECRET } from '../vehicles/models';
+import { inside } from '../vehicles/bikes';
+import type { Npc } from '../npc/crowd';
 import { CLOTHES, LEMON_PAINT } from './gear';
 import * as THREE from 'three';
 import { G, clamp, damp, lerp, on } from '../core/ctx';
@@ -15,6 +17,7 @@ import { FINE, FINE_CUT, NEMESIS_RANKS, TICKET } from './econ.data';
 import { usd } from './econ';
 import { Walker } from '../pals/walker';
 import { push, type Box } from '../vehicles/hit';
+import type { Still } from '../vehicles/crash';
 import { endPose, ridePose, WRAP, type RideState } from '../vehicles/ride';
 import { LIGHTBAR } from '../vehicles/prius';
 import { Air, Beacon, Drop, Wheels, inView } from './patrol';
@@ -28,7 +31,7 @@ const LOSE = [0, 7, 11, 15, 20, 26], MAX = 5;
 const FEET = [2, 2, 5, 5, 6, 8], RIDERS = [0, 0, 0, 3, 3, 3], CARS_N = [0, 0, 0, 0, 2, 3];
 const NEWS = ['', 'They only want a word. And $40.', 'More of them, and they brought running shoes.', 'They unlocked the Lemon scooters.', 'They are getting the cars.', 'They called the air force. For this.'];
 interface Cop { p: Person; n: string; x: number; z: number; y: number; yaw: number; tx: number; tz: number; retarget: number; sees: boolean; dive: number; nem: boolean; /** In somebody's hands, or in the air. */ away?: boolean; w: Walker; /** Way round buildings when the straight line is blocked. */ way: [number, number][]; plan: number; /** Progress check: where they were, when, and how long they may squeeze straight on after getting wedged. */ mk?: { x: number; z: number; t: number; push: number }; /** Coming down under a canopy. */ drop?: Drop; falling?: boolean; far: number }
-interface Rider { p: Person; n: string; kind: 'scooter' | 'bike'; type: string; w: Wheels; veh?: { g: THREE.Group; free: () => void }; st: RideState; sees: boolean; on: boolean; gone: number }
+interface Rider { /** Knocked off: tumbling, then getting up. */ down?: Npc; back?: number; p: Person; n: string; kind: 'scooter' | 'bike'; type: string; w: Wheels; veh?: { g: THREE.Group; free: () => void }; st: RideState; sees: boolean; on: boolean; gone: number }
 interface Patrol { w: Wheels; veh: { g: THREE.Group; free: () => void }; lights: Beacon; col: RAPIER.Collider; sees: boolean; /** Seconds since it was called off. */ gone: number; out: number }
 
 /** What officers go by: the outfit and what is worn over it, not the pet or the scooter trail. */
@@ -55,8 +58,12 @@ export class Security {
   /** An officer within reach, for picking up or bowling over. take() stops them from acting, back() puts them on their feet again. */
   near(r: number, at: { x: number; y: number; z: number } = G.player.p) { const c = this.cops.find(c => c.p.root.visible && !c.away && !c.falling && Math.hypot(c.x - at.x, c.z - at.z) < r && Math.abs(c.y - at.y) < 2.2); return c ? { name: c.n, p: c.p, x: c.x, y: c.y, z: c.z, yaw: c.yaw, take: () => { c.away = true; c.dive = 0; }, back: (x: number, y: number, z: number) => { c.away = false; c.x = x; c.y = y; c.z = z; c.w.put(new V3(x, y, z), c.yaw); c.way = []; c.p.root.rotation.set(0, c.yaw, 0); if (this.stars) G.ui.bark(c.p.root, 'I have been a hat. I have been somebody’s hat.'); } } : null; }
   /** The security cars, for whatever else is on the road. */
+  /** Patrol cars with their speed, for whoever stands in front of one. */
+  wheels() { return this.cars.map(c => ({ ...c.w.box, v: c.w.v })); }
   boxes(skip?: Box): Box[] { return this.cars.map(c => c.w.box).filter(b => !skip || b.x !== skip.x || b.z !== skip.z); }
   private eye(c: { x: number; y: number; z: number }, far = 38) { const P = G.player.p, o = new V3(c.x, c.y + 1.6, c.z), d = new V3(P.x - c.x, P.y + 1.2 - o.y, P.z - c.z), l = d.length(); if (l > far || this.bush && l > 3.5) return false; d.divideScalar(l); return l < .6 || !G.phys.castRay(new G.R.Ray(o, d), l - .5, true, undefined, grp(CG.CHAR, CG.BUILD)); }
+  /** Hands over the chase cars that were hit hard; another one is sent after them. */
+  wrecked(hit: (b: Box & { v: number }) => boolean): Still[] { const o: Still[] = []; for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i], w = c.w; if (c.gone || !hit({ ...w.box, v: w.v })) continue; o.push({ type: 'police', color: '#ffffff', x: w.p.x, y: w.p.y, z: w.p.z, yaw: w.yaw, v: w.v }); c.lights.free(); c.veh.free(); G.phys.removeCollider(c.col, false); this.cars.splice(i, 1); } return o; }
   /** A crime at x, z: a star if an officer can see it. */
   crime(k: string, x: number, z: number) {
     if (G.rag.racing) return; // the street is closed for the race
@@ -112,11 +119,19 @@ export class Security {
   private ridden(r: Rider, i: number, dt: number, idle: boolean) {
     const P = G.player, pp = P.p, want = i < RIDERS[this.stars] && !idle, off = () => { endPose(r.p); r.p.inner.position.set(0, 0, 0); r.p.inner.rotation.set(0, 0, 0); r.p.root.visible = false; r.veh?.free(); r.veh = undefined; r.on = r.sees = false; }; if (!want && !r.on) return false; r.gone = want ? 0 : r.gone + dt;
     if (!want && (idle || r.gone > 12 || !inView(r.w.p.x, r.w.p.z, 70))) { off(); return false; } if (!r.on) { r.on = true; r.veh = G.veh.spare(r.type, LEMON_PAINT); G.scene.add(r.veh.g); r.p.root.visible = true; r.w.put(...this.start(55 + i * 12)); }
+    if (r.down) return this.floored(r, dt); if (this.runOver(r)) return false;
     const w = r.w, d = w.p.distanceTo(pp); if (want && (d > 170 || w.lost > 5 && !inView(w.p.x, w.p.z))) w.put(...this.start(60)); r.sees = want && this.eye(w.p, 46); const v = P.v, lead = clamp(d / 14, 0, .8), to = !want ? w.p.clone().add(w.p.clone().sub(pp).setY(0).setLength(60)) : r.sees ? new V3(pp.x + (G.veh.cur ? Math.sin(P.yaw) * P.speed : v.x) * lead, pp.y, pp.z + (G.veh.cur ? Math.cos(P.yaw) * P.speed : v.z) * lead) : this.seenAt.clone();
     w.go(dt, to, want ? 12.2 : 7, this.inCar ? 2.6 : .2); for (const q of this.riders) if (q !== r && q.on) { const dx = w.p.x - q.w.p.x, dz = w.p.z - q.w.p.z, l = Math.hypot(dx, dz); if (l < 1.3 && l > .01) { w.p.x += dx / l * (1.3 - l) * .4; w.p.z += dz / l * (1.3 - l) * .4; } }
     const g = r.veh!.g, b = G.veh.baked(r.type), s = r.st; g.position.copy(w.p); g.rotation.set(w.pitch, w.yaw, -w.lean, 'YXZ'); s.roll = w.roll / (b.ax?.[2] ?? .13); s.lean = w.lean; s.speed = Math.abs(w.v); s.t = G.t; const a = (g.children[0] as THREE.InstancedMesh).geometry.attributes.aRoll as THREE.InstancedBufferAttribute; a.array[0] = s.roll % WRAP; a.needsUpdate = true; r.p.setLod(d < 16 ? 0 : d < 45 ? 1 : 2); r.p.play('Idle_Loop', .2); r.p.update(dt); r.p.stands(false); ridePose(r.p, r.kind, b, g, s);
     if (want && d < 1.7 && !this.inCar && P.speed < 9 && G.t > this.caught && Math.abs(pp.y - w.p.y) < 1.6) this.catch(r.n, false); return r.sees;
   }
+  /** A car catches an officer on a scooter: both fly. */
+  private runOver(r: Rider) {
+    const at = r.w.p, cur = G.veh.cur, P = G.player, by = (b: Box, vx: number, vz: number) => { const sp = Math.hypot(vx, vz); if (sp < 4 || !inside(b, at.x, at.y, at.z, .35)) return false; const k = Math.min(1, 26 / sp), v = new V3(vx * k, 3 + sp * k * .25, vz * k); G.veh.loose.toss(r.type, LEMON_PAINT, at.x, at.y, at.z, r.w.yaw, new V3(v.x * .8 + Math.random() * 3 - 1.5, v.y * .8, v.z * .8 + Math.random() * 3 - 1.5)); r.veh?.free(); r.veh = undefined; r.sees = false;
+      const n = r.down = { on: true, p: r.p, x: at.x, y: at.y, z: at.z, yaw: r.w.yaw, act: 'idle', until: 0, look: { shape: 'm0' } } as unknown as Npc; G.rag.hit(n, v, false, true); if (!G.rag.has(n)) { r.down = undefined; return false; } endPose(r.p); r.p.inner.position.set(0, 0, 0); r.p.inner.rotation.set(0, 0, 0); G.snd.crash(.6); P.shake = Math.max(P.shake, .3); return true; };
+    if (cur?.kind === 'car') { const c = CARS[cur.type]; if (by({ x: cur.pos.x, y: cur.pos.y, z: cur.pos.z, yaw: cur.yaw, l: c.len / 2, w: c.w / 2 }, Math.sin(cur.yaw) * cur.speed, Math.cos(cur.yaw) * cur.speed)) return true; } for (const m of G.veh.movers(at.x, at.z)) if (by(m, m.vx, m.vz)) return true; return false;
+  }
+  private floored(r: Rider, dt: number) { const n = r.down!; r.p.play('Idle_Loop', .2); r.p.root.position.set(n.x, n.y, n.z); r.p.root.rotation.set(0, n.yaw, 0); r.p.update(dt); if (G.rag.has(n)) return false; if (!r.back) { r.back = G.t + 1.6; G.ui.bark(r.p.root, OFF[(Math.random() * OFF.length) | 0]); } if (G.t < r.back) return false; r.down = r.back = undefined; r.w.put(n.x, n.z, n.yaw); r.veh = G.veh.spare(r.type, LEMON_PAINT); G.scene.add(r.veh.g); return false; }
   /** Four stars: the hybrids. They go anywhere, push a car into a corner and let an officer out next to someone on foot. Returns whether one stands against the player's car. */
   private drive(dt: number, idle: boolean, mine: Box | null) {
     const P = G.player, pp = P.p, want = idle ? 0 : CARS_N[this.stars]; let at = false;
@@ -151,6 +166,7 @@ export class Security {
 }
 const DIVE = ['Stop right there!', 'Not this time!', 'For the badge!', 'I HAVE TRAINED FOR THIS MOMENT!', 'TELL MY MOTHER I WAS BRAVE!'];
 const CATCH = ['Gotcha. Rules are rules.', 'We meet again.', 'Every time. EVERY TIME.', 'I knew you would come back. I always know.', 'They gave me a medal for you. A MEDAL.', 'This campus is mine. MINE.'];
+const OFF = ['That scooter had eleven minutes left on it!', 'Assaulting an officer. And a Lemon.', 'I am fine. The form for this is not fine.', 'Unlocking another one. On your account.'];
 const LANDED = ['Your parking has expired!', 'That was so high. Why was that so high?', 'Do you know how much this parachute costs? You will.', 'I signed up to unlock bikes!'];
 /** Why the fine takes a share of the wallet, by stars. */
 const WHY = ['', '', 'Includes running shoes.', 'Includes scooter unlock fees.', 'Includes hybrid battery wear.', 'Includes jet fuel.'];
