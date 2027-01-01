@@ -3,6 +3,7 @@
  * Everything that does not move is merged by material: one bus is about 14 draw calls. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { dent } from './rig';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export const LEN = 12, WID = 2.55, FLOOR = .36;
@@ -170,7 +171,7 @@ function wheel(M: ReturnType<typeof materials>) {
   return b.build(M);
 }
 
-export interface BusView { g: THREE.Group; /** Seats, rails, cab: only worth drawing from nearby. */ inside: THREE.Object3D; /** The four wheels, turned about x to roll; the front two sit in a pivot that steers. */ wheels: THREE.Object3D[]; steer: THREE.Object3D[]; /** 0 shut to 1 open. */ doors(k: number): void; next: Sign; /** Changes what the signs on the outside say. */ sign(t: string): void; /** Where the driver sits. */ cab: THREE.Vector3 }
+export interface BusView { g: THREE.Group; /** Seats, rails, cab: only worth drawing from nearby. */ inside: THREE.Object3D; /** The four wheels, turned about x to roll; the front two sit in a pivot that steers. */ wheels: THREE.Object3D[]; steer: THREE.Object3D[]; /** 0 shut to 1 open. */ doors(k: number): void; next: Sign; /** Changes what the signs on the outside say. */ sign(t: string): void; /** Where the driver sits. */ cab: THREE.Vector3; /** Presses the metal in at p, along d, in the bus's own space. */ dent(p: THREE.Vector3, d: THREE.Vector3, deep: number, wide: number): void; /** Straight again. */ mend(): void }
 /** Builds the parts once and returns a maker of buses that share them. */
 export function busMaker(): () => BusView {
   const M = materials(), b = new Bag(), n = new Bag(), P = M;
@@ -215,7 +216,9 @@ export function busMaker(): () => BusView {
     const next = new Sign(1.1, .13, 768); next.mesh.position.set(0, 2.86, 4.05); next.mesh.rotation.y = Math.PI; g.add(next.mesh);
     // plug doors: out a little first, then along the side
     const doors = (k: number) => { const out = Math.min(1, k * 4), along = THREE.MathUtils.smoothstep(k, .18, 1); for (const l of leaves) l.o.position.set(-HW + .012 - out * .07, FLOOR + 1.14, l.z + l.d * along); }; doors(0);
-    const sign = (t: string) => { dest.text(t); no.mesh.visible = /^\d/.test(t); if (no.mesh.visible) no.text(t.split(' ')[0]); curb.text(t); }; return { g, inside, wheels, steer, doors, next, sign, cab: new THREE.Vector3(.68, FLOOR, 4.7) };
+    // the panels are shared by every bus until one of them gets its own dents
+    const plates = (g.children as THREE.Mesh[]).filter(m => ['atlas', 'solid', 'metal', 'glass'].includes(m.name)), flat = plates.map(m => m.geometry); const dents = (p: THREE.Vector3, d: THREE.Vector3, deep: number, wide: number) => plates.forEach((m, i) => { if (m.geometry === flat[i]) m.geometry = flat[i].clone(); dent(m.geometry, flat[i], p, d, deep, wide); }), mend = () => plates.forEach((m, i) => { if (m.geometry !== flat[i]) { m.geometry.dispose(); m.geometry = flat[i]; } });
+    const sign = (t: string) => { dest.text(t); no.mesh.visible = /^\d/.test(t); if (no.mesh.visible) no.text(t.split(' ')[0]); curb.text(t); }; return { g, inside, wheels, steer, doors, next, sign, cab: new THREE.Vector3(.68, FLOOR, 4.7), dent: dents, mend };
   };
 }
 

@@ -127,13 +127,17 @@ Land before the trick is done and you bail. Regular or goofy stance is in Settin
 
 ### Scooters and bikes
 
-Lemon scooters and Lemon bikes are parked all over campus; the Lemon app finds the nearest. Hold `Shift` and steer to drift. A long drift gives a burst of speed when you let go.
+Lemon scooters and Lemon bikes are parked all over campus; the Lemon app finds the nearest. Both are electric and equally fast. Hold `Shift` and steer to drift. A long drift gives a burst of speed when you let go.
 
 ### Cars
 
 Buy them at Jerimiah Motors or in Scamazon, then call yours over from the **Whipped** app.
 
 Or borrow one. Walk up to a car that has stopped in traffic (they stop for you if you stand in front of them), press `F` and give the driver a good reason, one from the list or one you type yourself. Listen to what they say first: every driver falls for something different. The same excuse wears out, and strangers trust higher levels more. A borrowed car is not a stolen one, so security does not mind.
+
+Cars crash for real. A hard hit from the side rolls the other one over, and your own dents stay until you change cars. On your roof? Press any direction to roll back onto the wheels. Get out near a car on its side and `F` pushes it upright. There are plank ramps on the sports fields north of the E1 lot, by the track and by the stadium lot. Take one at full speed and you clear the cars behind it.
+
+Bikes, scooters and buses count too. Whoever you knock off a bike flies further than you would think, and so does the bike. The same goes for you when a car finds you on foot. Everybody gets back up.
 
 There is one more car. It is not for sale, it is not on the map, and it is behind a locked door somewhere on campus.
 
@@ -151,7 +155,7 @@ Take the moving stairs or an elevator down. Northbound trains go from University
 
 - **Uberpriced** on your phone takes you to any marked place, free.
 - Click a place on the map to drop a pin.
-- `M` calls **Siddarth**, who can fly and will take you with him.
+- `M` calls **Siddarth**, who can fly and will take you with him. Talk to him to pick a place, look at campus from high up, or see one of his powers. When you play alone he can also change the weather and the time of day.
 
 ## Your phone
 
@@ -330,6 +334,12 @@ Look through the **Viewfinder** south of Drumheller Fountain. The mountain blows
 Things happen on the way. Hold still at lunch and a jay lands on your hand too. On the granite slab the professor slips: take hold of him with `E`, then tap `E` to pull. Tired arms lose ground, so keep going; every friend who holds on makes it quicker. If nobody helps, the club gets him up in the end.
 
 The club walks just ahead and waits at the good parts. On the long quiet stretches `E` catches you up with them. Watch for pikas, marmots, mountain goats and ravens: each one goes into your field notes the first time. When you have seen enough of the view, head back to campus from the summit, or ride the van from the parking lot at any time.
+
+### Ride Home from Mars
+
+You cannot start this one. Very rarely, about once in twelve hours of play, a black thunderstorm rolls in over campus, and within a minute the lightning strikes somebody. That person leaves the planet.
+
+The people who live on Mars are happy to help. Five parts for a ship are spread over the crater: one drives in circles, one is stuck in a dune, one is inside a dust devil, and one is somebody's chair. Carry them to the pad, fit them, and pump the ship full of cold brew. Everyone who was struck on the same campus works on the same ship. In a hurry? Ask Dozz to throw you home, but then there is no reward.
 
 ### Gubby's 20 Cups
 
