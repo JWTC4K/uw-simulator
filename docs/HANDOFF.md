@@ -467,3 +467,9 @@ Shared. `server/barber.js` keeps six chairs and the hair on each head; it runs o
 Checked: cutting a student alone (match, pay, tip), the house barber with a menu order and a typed order (cut, payment, saved look), two tabs on one campus (one player cuts another, both see it, the result is saved, no money moves; a student taking the chair first), server and unit tests.
 
 Not checked: the hair tonic, dropping the connection mid-cut on screen, small phones, gamepad, the lamps at night, frame time at the shop.
+
+# Security, traffic and borrowing, 2026-12-27
+
+`src/game/security.ts` now goes to five stars and replaces the description under "Campus security, 2026-12-17". Officers on foot, riders and cars are in that file; what they chase with (`Wheels`, a steered wheelbase that looks for gaps and backs out), the light bar, the parachutes and the air support are in `src/game/patrol.ts`. Extra officers are made one at a time after the second star. Fines are `FINE`, `FINE_CUT` and `TICKET` in `econ.data.ts`.
+`src/vehicles/lane.ts` is the line traffic follows: lanes joined by arcs through junctions, both axles on the line, a speed limit from the bends ahead, and the set of streets that only lead into dead ends, which cars avoid. `tests/cars.test.ts` drives it over the real map.
+`src/game/borrow.ts` is the conversation for borrowing a car, `borrow.data.ts` the drivers, reasons and odds. The car is parked again as `borrowed` when you leave it.

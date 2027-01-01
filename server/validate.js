@@ -1,16 +1,13 @@
 // Everything a browser sends is checked here before the server uses it.
-import { RegExpMatcher, TextCensor, englishDataset, englishRecommendedTransformers, asteriskCensorStrategy, DataSet } from 'obscenity';
+import { censor, rate } from './filter.js';
 
 export const CODE = 'ABCDEFGHJKMNPQRSTUVWXYZ', PRIVATE_LEN = 6, NAME_MAX = 16, CHAT_MAX = 140, STATE = 28;
-const opts = d => ({ ...d.build(), ...englishRecommendedTransformers });
-// Names are held to a stricter standard than chat: chat only hides slurs and sexual violence.
-const strict = new RegExpMatcher(opts(englishDataset)), bad = new Set(['nigger', 'faggot', 'fag', 'retard', 'kike', 'chink', 'tranny', 'spic', 'rape', 'dyke', 'paki', 'negro', 'abo', 'coon', 'wetback', 'gook', 'incest', 'pedophile', 'beaner']);
-const slurs = new RegExpMatcher(opts(new DataSet().addAll(englishDataset).removePhrasesIf(p => !bad.has(p.metadata?.originalWord)))), censor = new TextCensor().setStrategy(asteriskCensorStrategy());
 const plain = (v, n) => typeof v === 'string' ? v.normalize('NFKC').replace(/[\p{C}\p{Zl}\p{Zp}<>]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n) : '';
 
 export const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
-export const cleanName = v => { const s = plain(v, NAME_MAX); return s && !strict.hasMatch(s) ? s : `Dawg ${100 + Math.floor(Math.random() * 900)}`; };
-export const cleanChat = v => { const s = plain(v, CHAT_MAX); return s && censor.applyTo(s, slurs.getAllMatches(s)); };
+// A name with a bad word in it is replaced. In chat the word is hidden (server/filter.js).
+export const cleanName = v => { const s = plain(v, NAME_MAX); return s && !rate(s) ? s : `Dawg ${100 + Math.floor(Math.random() * 900)}`; };
+export const cleanChat = v => { const s = plain(v, CHAT_MAX); return s && censor(s); };
 /** Open campuses have four letter codes. Private ones have six, so they cannot be found by guessing. */
 export const cleanCode = v => { const s = typeof v === 'string' ? v.trim().toUpperCase() : ''; return (s.length === 4 || s.length === PRIVATE_LEN) && [...s].every(c => CODE.includes(c)) ? s : null; };
 export const cleanToken = v => typeof v === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(v) ? v : null;

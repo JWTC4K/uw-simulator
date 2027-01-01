@@ -34,7 +34,7 @@ Everything in the game and how to play it. New here? Read [Your first ten minute
 2. Walk with `W` `A` `S` `D`, look with the mouse, run with `Shift`.
 3. Press `F`. You are now on a skateboard. Press it again to get off. Next to a scooter or a bike, `F` takes that instead.
 4. Press `N` for the map. Zoke Jogger, Gubby, Tamsin, the Viewfinder and the WSU graffiti are marked on it: those are missions.
-5. Press `↑` for your phone and open **Gigs**. Mark the burger job and go cook something.
+5. Press `↑` for your phone and open **Underpaid**. Mark the burger job and go cook something.
 6. Press `J` to join a scooter race from wherever you are.
 
 Nothing can kill you for good and nothing is missable.
@@ -55,6 +55,8 @@ Every key can be changed in Settings.
 | `F` | Get on or off wheels | Y |
 | `Q` | Pick up, throw, use an item | |
 | `↑` | Phone | D-pad up |
+| `↓` | Put the phone away | |
+| `K` | Record a clip | |
 | `N` | Map | View |
 | `T` | Text chat | |
 | `G` | Emotes | D-pad down |
@@ -72,6 +74,14 @@ Every key can be changed in Settings.
 
 Controller names are for an Xbox layout. RB also drifts on a scooter.
 
+### On a phone or tablet
+
+Hold the phone sideways. The stick on the left walks, and pushing it past its edge runs. Drag anywhere on the right to look around. The buttons on the right change with what you are doing: jump, brake, boost, fire. Tap the words in the middle of the screen to talk, sit, buy or open a door.
+
+The buttons at the top open the pause menu, your phone, the map and the chat. The dots hold the rest: emotes, people, races, missions, photos, clips, the camera, the flashlight and voice chat. Two fingers zoom the map.
+
+If the browser closes the game by itself, open it again: it starts with a smaller view and fewer people. You can change both under Settings, Graphics.
+
 ## Playing with other people
 
 - **Play** puts you on the busiest campus with room. **Campuses** lets you choose one, type a code or start your own.
@@ -80,7 +90,7 @@ Controller names are for an Xbox layout. RB also drifts on a scooter.
 - If the server is full you wait in line and see your place.
 - If your connection drops you have 45 seconds to come back to the same spot.
 - `Tab` opens the people list. You can mute or hide anyone there.
-- Text chat hides slurs. Voice chat is off unless the person running the server turned it on.
+- Names must be clean. Chat and captions allow swearing, but links and contact details turn into `####`, and slurs, hate speech or threats hide the whole message. Voice chat is off unless the person running the server turned it on.
 
 Walk up to another player and press `E` to challenge them to chess or a mog battle.
 
@@ -117,11 +127,17 @@ Land before the trick is done and you bail. Regular or goofy stance is in Settin
 
 ### Scooters and bikes
 
-Yellow Lemon scooters are parked all over campus; the Lemon app finds the nearest. Hold `Shift` and steer to drift. A long drift gives a burst of speed when you let go.
+Lemon scooters and Lemon bikes are parked all over campus; the Lemon app finds the nearest. Both are electric and equally fast. Hold `Shift` and steer to drift. A long drift gives a burst of speed when you let go.
 
 ### Cars
 
-Buy them at Jerimiah Motors or in Dawgmart, then call yours over from the **Garage** app.
+Buy them at Jerimiah Motors or in Scamazon, then call yours over from the **Whipped** app.
+
+Or borrow one. Walk up to a car that has stopped in traffic (they stop for you if you stand in front of them), press `F` and give the driver a good reason, one from the list or one you type yourself. Listen to what they say first: every driver falls for something different. The same excuse wears out, and strangers trust higher levels more. A borrowed car is not a stolen one, so security does not mind.
+
+Cars crash for real. A hard hit from the side rolls the other one over, and your own dents stay until you change cars. On your roof? Press any direction to roll back onto the wheels. Get out near a car on its side and `F` pushes it upright. There are plank ramps on the sports fields north of the E1 lot, by the track and by the stadium lot. Take one at full speed and you clear the cars behind it.
+
+Bikes, scooters and buses count too. Whoever you knock off a bike flies further than you would think, and so does the bike. The same goes for you when a car finds you on foot. Everybody gets back up.
 
 There is one more car. It is not for sale, it is not on the map, and it is behind a locked door somewhere on campus.
 
@@ -137,9 +153,9 @@ Take the moving stairs or an elevator down. Northbound trains go from University
 
 ### The quick way
 
-- **U-BER** on your phone takes you to any marked place, free.
+- **Uberpriced** on your phone takes you to any marked place, free.
 - Click a place on the map to drop a pin.
-- `M` calls **Siddarth**, who can fly and will take you with him.
+- `M` calls **Siddarth**, who can fly and will take you with him. Talk to him to pick a place, look at campus from high up, or see one of his powers. When you play alone he can also change the weather and the time of day.
 
 ## Your phone
 
@@ -147,19 +163,21 @@ Take the moving stairs or an elevator down. Northbound trains go from University
 
 | App | What it is for |
 |---|---|
-| People | Who is on campus |
-| Gigs | Jobs, football, barber, errands and time trials, each with a map button |
-| Garage | Your cars: call one over, change its paint |
-| Dawgmart | The shop |
-| OtterPay | Your money and where it went |
-| Chat | Talk to everyone |
-| Maps, Camera | What they sound like |
-| Instadawg | Post photos, get followers |
-| Howlify | Music |
-| U-BER, Lemon | Rides |
-| Emotes, Outfit | Dance, change clothes |
-| Call Siddarth | Calls Siddarth |
-| Settings | Settings |
+| Stalkr | Who is on campus |
+| Underpaid | Jobs, football, barber, errands and time trials, each with a map button |
+| Whipped | Your cars: call one over, change its paint |
+| Scamazon | The shop |
+| BrokeBank | Your money and where it went |
+| Yapper | Talk to everyone |
+| WhereAmI, Snapflex | Map and camera |
+| InstaClout | Post photos and clips for everyone on the campus, get followers |
+| AuxCord | Music |
+| Uberpriced, Lemon | Rides |
+| Cringe, DripCheck | Dance, change clothes |
+| Siddarth | Calls Siddarth |
+| Tweakr | Settings |
+
+`↓` puts the phone away. `K` starts and stops a clip, which you can post on InstaClout. Only photos and clips made in the game can be posted. **Report** hides a post for you, and two reports take it down for everyone.
 
 ## Money, XP and levels
 
@@ -171,7 +189,7 @@ Crime never gives XP.
 
 ![The Ave](images/the-ave.webp)
 
-All nine are behind real shopfronts on and around The Ave. Open **Gigs** on your phone and press **Map** to be guided there. Each job needs its level and one shift of the job before it.
+All nine are behind real shopfronts on and around The Ave. Open **Underpaid** on your phone and press **Map** to be guided there. Each job needs its level and one shift of the job before it.
 
 | Level | Job | Where | How to do it |
 |---|---|---|---|
@@ -254,11 +272,11 @@ Four street races start from their own start lines:
 - Item boxes hold a boost, a wet brick or a homing goose. `Q` uses one.
 - When someone finishes, everyone else has 60 seconds.
 - Alone, you race two rivals and the ghost of your best run.
-- The same four routes are also solo **time trials**, listed in Gigs.
+- The same four routes are also solo **time trials**, listed in Underpaid.
 
 ## Football
 
-Start a match from **Gigs**, or at the stadium. The Huskies play a made-up visiting college in front of a full house. Up to 11 people play on your side and computer players fill the rest. More than 11 take turns from the bench. Others can watch from the stands or join late.
+Start a match from **Underpaid**, or at the stadium. The Huskies play a made-up visiting college in front of a full house. Up to 11 people play on your side and computer players fill the rest. More than 11 take turns from the bench. Others can watch from the stands or join late.
 
 1. In the locker room, ask for a position. If two people want the same one, everyone votes.
 2. **Quarterback:** pick a play with the number keys, press `Space` to snap. Press `1` to `5` to throw to that receiver, or `E` to throw to whoever is most open.
@@ -317,6 +335,12 @@ Things happen on the way. Hold still at lunch and a jay lands on your hand too. 
 
 The club walks just ahead and waits at the good parts. On the long quiet stretches `E` catches you up with them. Watch for pikas, marmots, mountain goats and ravens: each one goes into your field notes the first time. When you have seen enough of the view, head back to campus from the summit, or ride the van from the parking lot at any time.
 
+### Ride Home from Mars
+
+You cannot start this one. Very rarely, about once in twelve hours of play, a black thunderstorm rolls in over campus, and within a minute the lightning strikes somebody. That person leaves the planet.
+
+The people who live on Mars are happy to help. Five parts for a ship are spread over the crater: one drives in circles, one is stuck in a dune, one is inside a dust devil, and one is somebody's chair. Carry them to the pad, fit them, and pump the ship full of cold brew. Everyone who was struck on the same campus works on the same ship. In a hurry? Ask Dozz to throw you home, but then there is no reward.
+
 ### Gubby's 20 Cups
 
 **Gubby**, a short walk north of the fountain, is very thirsty. Fill cups at the fountain or at the drinking fountains beside the paths, carry up to four at a time and walk back without spilling. Friends can help. Then see what twenty cups do.
@@ -363,7 +387,7 @@ Greyed out on the title screen for now. Coming soon.
 |---|---|---|
 | **Siddarth** | Press `M` | Flies, lands, does favors, takes you along |
 | **Husk and Bob** | Somewhere on campus, one pair per campus | A dog and a man in a mongoose suit. Fetch, tricks, favors, and they will follow you |
-| **Jimmy** | Red Square | Dance with him, then watch the clip on Instadawg |
+| **Jimmy** | Red Square | Dance with him, then watch the clip on InstaClout |
 | **Earl, Dolores, Ray and Kim** | The Ave | Neighbors with a small story each. Bring what they ask for from the stalls nearby |
 | **The Goosefather** | The HUB lawn, in a hat | Lends you money you did not ask for, at 20% a day |
 
@@ -377,9 +401,13 @@ If a campus officer sees you throw, ram or steal, you get a star.
 
 | Stars | What happens | Fine if caught |
 |---|---|---|
-| 1 | They jog after you | $25 |
-| 2 | They sprint, and more join | $75 |
-| 3 | A patrol cart comes, and they dive | $200 |
+| 1 | They jog after you | $40 |
+| 2 | More of them, and they sprint | $120 and 2% of your money |
+| 3 | They take scooters and bikes, and they dive at you | $300 and 5% |
+| 4 | Patrol cars, which drive anywhere | $750 and 10% |
+| 5 | A helicopter, parachutes, and jets that drop $20 parking tickets | $1,500 and 15% |
+
+Every star keeps what came before it. Nobody gets hurt, you only get poorer, and never below zero. In a car they cannot grab you: they have to box you in until you stand still.
 
 Lose them by staying out of sight, standing in a crowd, or changing clothes where nobody can see. **Officer Bramble** gets promoted each time they catch you.
 
@@ -393,7 +421,7 @@ Pets 'R' Ours is on The Ave. A pet follows you, everyone can see it, and it lear
 | Mittens, an orange cat | $150 | sit, ignore you on purpose, spin |
 | Regret, a goose | $90 | honk on command, chase someone, stare into your soul |
 
-Dawgmart also sells a crow ($150, level 3) and a corgi ($600, level 6).
+Scamazon also sells a crow ($150, level 3) and a corgi ($600, level 6).
 
 ## Inside Suzzallo Library
 
@@ -418,7 +446,7 @@ Nearly every seat is taken. A few are not. Outside, somebody would like to hear 
 
 ## The shop
 
-**Dawgmart** is on your phone. A few highlights:
+**Scamazon** is on your phone. A few highlights:
 
 | Item | Price | Level |
 |---|---|---|

@@ -1,4 +1,6 @@
 /** Builds one 128 m chunk off the main thread: terrain, surface masks, architecture mesh, colliders, scatter. */
+import { groom } from './drumheller/plan';
+import { hallExtras, hallLooks } from './drumheller/halls';
 import { DOORWALL, ODE, gap } from './odegaard/shell';
 import { MCC } from './mccarty/plan';
 import { mccShell } from './mccarty/shell';
@@ -116,7 +118,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
   if (col) for (const r of [ov?.p ?? b.p, ...(b.h ?? [])]) { const q = pts(r); q.forEach(([x, z], i) => { const [x2, z2] = q[(i + 1) % q.length]; if (b.i === ODE && i === DOORWALL && r === b.p) { const E = edges(b.p, areaOf(b.p) > 0 ? 1 : -1)[i], [s0, s1, y] = gap(E), W = (u: number, v: number, lo: number) => { const a = E.p(u, 0, 0), c = E.p(v, 0, 0); col.wall(a[0], a[2], c[0], c[2], lo, wallTop); }; W(0, s0, foot); W(s0, s1, y); W(s1, E.L, foot); return; } /* the library's porch stands open */ col.wall(x, z, x2, z2, r === ov?.p && high.has(i) ? under : foot, wallTop); }); }
   col?.flat(b.p, b.h, top); // roofs are solid: people land on them
   if (near && b.s === 'house' && fac && !b.uw) home(b, g, col, T, edges(b.p, areaOf(b.p) > 0 ? 1 : -1));
-  extrasOf(b, g, col, T, near);
+  extrasOf(b, g, col, T, near); hallExtras(b, g, col, T, near);
   if (fac?.barrel && specialRoof(b, fac, g, col)) { /* done */ } else if (b.r.t === 'f') {
     g.set(P('gravelroof'), shade(rc, 1.05)); g.flat(b.p, b.h, top);
     for (const u of b.r.u) {
@@ -283,7 +285,7 @@ function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: n
         const x = ax + ux * s * (k + .5), z = az + uz * s * (k + .5), y = Math.min(T.at(x - ux * s / 2, z - uz * s / 2), T.at(x + ux * s / 2, z + uz * s / 2));
         if (w.k === 'wall') { g.set(P('concrete'), [172, 167, 156]); g.box(x, y - .5, z, s, w.h + .5, .3, ux, uz); g.set(P('concrete'), [190, 186, 176]); g.box(x, y + w.h, z, s, .08, .38, ux, uz); col?.box(x, y - .5, z, s, w.h + .6, .3, ux, uz); }
         else if (w.k === 'fence') { g.set(P('metal'), [62, 66, 68]); g.box(x - ux * s / 2, y - .2, z - uz * s / 2, .07, w.h + .25, .07, ux, uz); for (const f of [.12, .95]) g.box(x, y + w.h * f, z, s, .05, .04, ux, uz, true); for (let e = 0; e < 8; e++) g.box(x + ux * s * ((e + .5) / 8 - .5), y + w.h * .12, z + uz * s * ((e + .5) / 8 - .5), .022, w.h * .85, .022, ux, uz); col?.wall(x - ux * s / 2, z - uz * s / 2, x + ux * s / 2, z + uz * s / 2, y - .5, y + w.h); }
-        else { for (let e = 0; e < 3; e++) scatter.push(0, x + ux * s * (e / 3 - .33), z + uz * s * (e / 3 - .33), w.h * 1.05, hash(x | 0, e) * 6); col?.box(x, y, z, s, w.h, .6, ux, uz); }
+        else if (w.k === 'box') col?.box(x, y - .3, z, s, w.h + .3, .7, ux, uz); /* the leaves are in drumheller/model.ts */ else { for (let e = 0; e < 3; e++) scatter.push(0, x + ux * s * (e / 3 - .33), z + uz * s * (e / 3 - .33), w.h * 1.05, hash(x | 0, e) * 6); col?.box(x, y, z, s, w.h, .6, ux, uz); }
       }
     }
   }
@@ -330,7 +332,7 @@ async function open(cx: number, cz: number): Promise<ChunkData> {
   return { r, t };
 }
 async function gen(q: GenReq): Promise<GenRes> {
-  const d: ChunkData = q.wild ? await open(q.cx, q.cz) : await fetch(`${base}data/c/${q.cx}_${q.cz}.json`).then(r => r.json()); if (!q.wild) massing(d, q.cx, q.cz, T); looks(d); campusLooks(d); facLooks(d); dress(d, q.cx, q.cz); if (!q.wild) site(d, q.cx, q.cz, OUT, () => { const k = new UvKit(T, new Geo(q.cx * CH, q.cz * CH), null, false, q.cx, q.cz); k.log = []; village(k); return k.log; });
+  const d: ChunkData = q.wild ? await open(q.cx, q.cz) : await fetch(`${base}data/c/${q.cx}_${q.cz}.json`).then(r => r.json()); if (!q.wild) massing(d, q.cx, q.cz, T); looks(d); campusLooks(d); facLooks(d); hallLooks(d); dress(d, q.cx, q.cz); groom(d); if (!q.wild) site(d, q.cx, q.cz, OUT, () => { const k = new UvKit(T, new Geo(q.cx * CH, q.cz * CH), null, false, q.cx, q.cz); k.log = []; village(k); return k.log; });
   for (const r of d.r ?? []) if (r.k === 'C' && !['foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c)) r.k = 'A';
   const n = q.wild && !d.r!.length ? 8 : q.near ? 768 : 192;
   const m = masks(q.cx, q.cz, d, n), g = new Geo(q.cx * CH, q.cz * CH), col = q.near ? new Col() : null, scatter: number[] = [], ranges: number[] = [];

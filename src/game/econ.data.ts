@@ -13,7 +13,7 @@ export const XP = {
   race: [60, 15], raceWin: [150, 40],
   chessWin: [120, 30], chessDraw: [40, 10], chessLoss: [20, 5],
   mogWin: [100, 25], mogLoss: [20, 5],
-  gubby: [300, 60], husk: [250, 0], bob: [300, 0], jerimiah: [400, 0], rainier: [400, 80], pilchuck: [500, 100], costco: [350, 70], wsu: [600, 150], ode: [350, 80],
+  gubby: [300, 60], husk: [250, 0], bob: [300, 0], jerimiah: [400, 0], rainier: [400, 80], pilchuck: [500, 100], costco: [350, 70], wsu: [600, 150], ode: [350, 80], mars: [700, 200],
   job: [80, 25], help: [40, 10],
 } as const satisfies Record<string, readonly [number, number]>;
 export type XpKind = keyof typeof XP;
@@ -23,13 +23,15 @@ export const PAY = {
   raceWin: [80, 25], race: [20, 5],
   chessWin: [30, 8],
   mogWin: [50, 15],
-  gubby: [250, 60], husk: [150, 0], bob: [200, 0], jerimiah: [300, 0], rainier: [400, 90], pilchuck: [400, 90], costco: [200, 50], wsu: [600, 150], ode: [250, 60],
+  gubby: [250, 60], husk: [150, 0], bob: [200, 0], jerimiah: [300, 0], rainier: [400, 90], pilchuck: [400, 90], costco: [200, 50], wsu: [600, 150], ode: [250, 60], mars: [700, 200],
   help: [25, 10],
 } as const satisfies Record<string, readonly [number, number]>;
 export type PayKind = keyof typeof PAY;
 
-/** Campus security: fine for getting caught at 0 to 3 stars (never takes more than you have). */
-export const FINE = [0, 25, 75, 200];
+/** Campus security: fine for getting caught at 0 to 5 stars, and the share of the wallet that goes on top (never takes more than you have). */
+export const FINE = [0, 40, 120, 300, 750, 1500], FINE_CUT = [0, 0, .02, .05, .1, .15];
+/** One parking ticket that lands on you at five stars. */
+export const TICKET = 20;
 /** Your nemesis officer's rank after each time they catch you. */
 export const NEMESIS_RANKS = ['Officer', 'Senior Officer', 'Sergeant', 'Lieutenant', 'Captain', 'Deputy Chief', 'Chief', 'Supreme Chief of Campus Justice'];
 

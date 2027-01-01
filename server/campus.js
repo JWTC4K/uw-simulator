@@ -10,6 +10,8 @@ import { Royale } from './royale.js';
 import { Duels } from './duel.js';
 import { Pals } from './pals.js';
 import { Missions } from './mission.js';
+import { Skies } from './storm.js';
+import { Posts } from './posts.js';
 import { Referee } from './move.js';
 import { ground } from './ground.js';
 
@@ -22,7 +24,7 @@ export class Member {
 
 export class Campus {
   /** mode is 'hang' for the open campus or 'royale' for UW Royale matches. */
-  constructor(io, code, cfg, open, mode = 'hang') { this.io = io; this.code = code; this.cfg = cfg; this.open = open; this.mode = mode; this.cap = mode === 'royale' ? cfg.royaleCap : cfg.hardCap; this.members = new Map(); this.emptyAt = Date.now(); this.race = new Race(); this.pizza = new Pizza(); this.barber = new Barbers(); this.foot = new Football(); this.kit = new Kitchens(); this.duels = new Duels(this); this.pals = new Pals(crypto.randomInt(2 ** 31), Date.now()); this.mis = new Missions(); this.roy = mode === 'royale' ? new Royale({ min: cfg.royaleMin, lobbyMs: cfg.royaleLobbyMs }) : null; }
+  constructor(io, code, cfg, open, mode = 'hang') { this.io = io; this.code = code; this.cfg = cfg; this.open = open; this.mode = mode; this.cap = mode === 'royale' ? cfg.royaleCap : cfg.hardCap; this.members = new Map(); this.emptyAt = Date.now(); this.race = new Race(); this.pizza = new Pizza(); this.barber = new Barbers(); this.foot = new Football(); this.kit = new Kitchens(); this.duels = new Duels(this); this.pals = new Pals(crypto.randomInt(2 ** 31), Date.now()); this.mis = new Missions(); this.sky = new Skies(); this.posts = new Posts(); this.roy = mode === 'royale' ? new Royale({ min: cfg.royaleMin, lobbyMs: cfg.royaleLobbyMs }) : null; }
   sendRace() { this.io.to(this.code).emit('race', this.race.take()); }
   sendPizza() { this.emit('pizza', this.pizza.take()); }
   sendBarber() { this.emit('barber', this.barber.take()); }
@@ -38,6 +40,9 @@ export class Campus {
   }
   sendPals() { this.emit('pals', this.pals.state()); }
   sendMis() { this.emit('mis', this.mis.state()); }
+  sendStorm() { this.emit('storm', this.sky.s); }
+  /** Everyone the lightning could find: connected, out in the city and not asleep at the keyboard. */
+  outside(now) { const L = [...this.members.values()].filter(m => m.socket && m.state && Math.abs(m.state.readFloatLE(0)) < 2400 && Math.abs(m.state.readFloatLE(8)) < 2400), up = L.filter(m => now - m.activeAt < 120000); return (up.length ? up : L).map(m => m.pid); }
   sendRoy() { if (this.roy) this.io.to(this.code).emit('roy', this.roy.state()); }
   get size() { return this.members.size; }
   emit(ev, data, but) { const r = but ? but.to(this.code) : this.io.to(this.code); r.emit(ev, data); }
@@ -49,13 +54,14 @@ export class Campus {
   /** Connects a socket to a member, new or returning. */
   seat(m, socket) { const old = m.socket; if (old && old !== socket) { old.data.member = old.data.campus = null; old.leave(this.code); old.emit('bye', { why: 'elsewhere' }); old.disconnect(true); } m.socket = socket; m.leftAt = 0; m.activeAt = Date.now(); socket.data.member = m; socket.data.campus = this; socket.join(this.code); this.emit('in', m.info(), socket); }
   /** The line dropped. The seat stays theirs for a while. */
-  drop(m) { if (this.foot.quit(m.pid)) this.sendFoot(); if (this.kit.leave(m.pid)) this.sendKit(); if (this.barber.leave(m.pid, Date.now())) this.sendBarber(); if (this.mis.drop(m.pid, Date.now())) this.sendMis(); this.duels.leave(m.pid); if (this.pals.drop(m.pid, Date.now())) this.sendPals(); m.socket = null; m.state = null; m.leftAt = Date.now(); this.emit('off', { pid: m.pid }); }
+  drop(m) { this.posts.stop(m.pid); if (this.foot.quit(m.pid)) this.sendFoot(); if (this.kit.leave(m.pid)) this.sendKit(); if (this.barber.leave(m.pid, Date.now())) this.sendBarber(); if (this.mis.drop(m.pid, Date.now())) this.sendMis(); this.duels.leave(m.pid); if (this.pals.drop(m.pid, Date.now())) this.sendPals(); m.socket = null; m.state = null; m.leftAt = Date.now(); this.emit('off', { pid: m.pid }); }
   remove(m) { if (!this.members.delete(m.pid)) return; if (this.foot.quit(m.pid)) this.sendFoot(); if (this.kit.leave(m.pid)) this.sendKit(); if (this.mis.drop(m.pid, Date.now())) this.sendMis(); this.duels.leave(m.pid); if (this.pals.drop(m.pid, Date.now())) this.sendPals(); if (this.race.leave(m.pid)) this.sendRace(); if (this.pizza.quit(m.pid)) this.sendPizza(); if (this.barber.leave(m.pid, Date.now())) this.sendBarber(); if (m.socket) { m.socket.data.member = m.socket.data.campus = null; m.socket.leave(this.code); m.socket = null; } this.emit('out', { pid: m.pid }); if (!this.size) this.emptyAt = Date.now(); }
   /** Sends everyone the latest positions of those who moved, as one packet: time, then slot and state for each. */
   tick(now) {
     // the race is judged from the positions players report; only the course's own kind of vehicle counts (byte 16: 2 is a scooter, 8 a car)
     if (this.roy && this.roy.tick(now, [...this.members.keys()])) this.sendRoy();
-    if (this.mis.tick(now)) this.sendMis(); if (this.pizza.tick(now)) this.sendPizza(); if (this.barber.tick(now)) this.sendBarber(); if (this.kit.tick(now)) this.sendKit();
+    if (this.mode === 'hang' && this.sky.tick(now, this.outside(now))) this.sendStorm();
+    this.posts.tick(now); if (this.mis.tick(now)) this.sendMis(); if (this.pizza.tick(now)) this.sendPizza(); if (this.barber.tick(now)) this.sendBarber(); if (this.kit.tick(now)) this.sendKit();
     let changed = this.race.tick(now); const veh = this.race.c.car ? 8 : 2; for (const m of this.members.values()) if (m.fresh && m.state && m.state[16] === veh && this.race.move(m.pid, m.state.readFloatLE(0), m.state.readFloatLE(8), now, m.state.readInt16LE(12) / 10000)) changed = true; if (changed) this.sendRace();
     const L = []; for (const m of this.members.values()) if (m.fresh && m.state && m.socket) { L.push(m); m.fresh = false; } if (!L.length || this.size < 2) return;
     const b = Buffer.allocUnsafe(8 + L.length * (STATE + 1)); b.writeDoubleLE(now, 0); let o = 8; for (const m of L) { b.writeUInt8(m.slot, o); m.state.copy(b, o + 1); o += STATE + 1; } this.io.to(this.code).volatile.emit('s', b);

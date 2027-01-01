@@ -1,4 +1,4 @@
-/** Errands for Husk, Bob and Jerimiah. Each starts at a fixed, marked spot (a floating marker, also listed in the Gigs app). Local to each player.
+/** Errands for Husk, Bob and Jerimiah. Each starts at a fixed, marked spot (a floating marker, also listed in the Underpaid app). Local to each player.
  * Husk's ball: a tower of junk on Rainier Vista with the ball on top. Crates to hop, a wall to run along, two ledges only a backflip reaches. Falling sends you to the last checkpoint.
  * The Mongooses: Bob's recruiting table on Red Square. Pitch students the line that suits them; five recruits and the club holds its first meeting there.
  * Jerimiah Motors: Jerimiah, a golden retriever, is locked out of his car lot. Get past the guard, unlock the booth, drive the gold car to him. Then the lot sells cars. */

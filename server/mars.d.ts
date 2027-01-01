@@ -1,0 +1,8 @@
+import type { Mate, MissionOp } from './mission.js';
+/** parts: 0 out there, 1 being carried, 2 on the ship. held: who carries each. in: who has climbed in. */
+export interface MarsState { k: 'mars'; by: string; seed: number; team: Mate[]; at: number; no: number; phase: 'build' | 'fuel' | 'board' | 'fly' | 'win'; parts: number[]; held: string[]; tug: number; fuel: number; in: string[]; boardAt: number; flyAt: number; startAt: number }
+export const MARS: { x: number; y: number; z: number }; export const LAND: { x: number; z: number }; export const CAMP: { x: number; z: number }; export const PAD: { x: number; z: number }; export const DOWN: { x: number; z: number };
+export const PARTS: { n: 'engine' | 'seat' | 'tank' | 'rack' | 'sign'; x: number; z: number }[]; export const ENGINE: number; export const SEAT: number; export const TANK: number; export const RACK: number; export const SIGN: number;
+export const TUGS: number; export const TUG_GAP_MS: number; export const TUG_HELP: number; export const PUMP: number; export const PUMP_HELP: number; export const BOARD_MS: number; export const FLY_MS: number; export const HOME_MS: number; export const GRAB: number;
+export function rover(now: number): [number, number, number]; export function devil(now: number): [number, number]; export function partAt(i: number, now: number): number[];
+export class Mars { constructor(tough: (n: number) => number); static fresh(b: object, now: number): MarsState; op(M: MarsState, me: Mate, d: MissionOp, pos: number[] | null, now: number): boolean | 'soon'; tick(M: MarsState, now: number): boolean | 'soon' | 'over'; skip(M: MarsState, now: number): void; lose(M: MarsState, id: string): void }

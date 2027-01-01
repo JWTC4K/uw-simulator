@@ -1,4 +1,5 @@
 /** Every sound is a recording (sources in assets/credits.json). A sound without a recording stays silent; the one exception is the music made in code for the SAE DJ (edm.ts). */
+import { TOUCH } from '../core/device';
 import { G } from '../core/ctx';
 import { EDM_GAIN, EDM_LEN, renderEdmLoop } from './edm';
 type N = AudioNode; const BUS = ['music', 'sfx', 'amb', 'ui'] as const;
@@ -11,13 +12,14 @@ export class Sound {
   ctx?: AudioContext; /** Other players' voices come in here. */ voiceOut?: GainNode; private bus: Record<string, GainNode> = {}; private bird = 4; playing = false; track = 0; private lastFoot = 0; private rollT = 0;
   /** Browsers only allow audio after a user gesture. */
   start() {
-    if (this.ctx) { void this.ctx.resume(); return; } const c = this.ctx = new AudioContext(), comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; const mute = c.createGain(); mute.gain.value = new URLSearchParams(location.search).has('mute') ? 0 : 1; comp.connect(mute); mute.connect(c.destination); const m = this.bus.master = c.createGain(); m.connect(comp); for (const b of BUS) { const g = this.bus[b] = c.createGain(); g.connect(m); } this.voiceOut = c.createGain(); this.voiceOut.connect(m);
-    this.volumes(); void this.samples();
+    if (this.ctx) { void this.ctx.resume(); return; } const c = this.ctx = new AudioContext(TOUCH ? { sampleRate: 24000 /* half the memory for every recording */ } : undefined), comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; const mute = c.createGain(); mute.gain.value = new URLSearchParams(location.search).has('mute') ? 0 : 1; comp.connect(mute); mute.connect(c.destination); const m = this.bus.master = c.createGain(); m.connect(comp); for (const b of BUS) { const g = this.bus[b] = c.createGain(); g.connect(m); } this.voiceOut = c.createGain(); this.voiceOut.connect(m);
+    this.volumes(); void this.samples(); if (TOUCH) addEventListener('pointerup', () => { if (c.state !== 'running') void c.resume(); }); // a phone stops the sound when a call or another app comes in
   }
   private buf: Record<string, AudioBuffer[]> = {}; private gainOf: Record<string, number> = {}; private last: Record<string, number> = {}; private loops: Record<string, { s: AudioBufferSourceNode; g: GainNode }> = {};
   private async samples() {
     const c = this.ctx!; let m: Record<string, { f: string[]; v?: number; loop?: string; len?: number }>; try { m = (await (await fetch('assets/snd/sounds.json')).json()).s; } catch { return; }
-    await Promise.all(Object.entries(m).map(async ([n, q]) => { const L = (await Promise.all(q.f.map(async f => { try { return await c.decodeAudioData(await (await fetch('assets/snd/' + f)).arrayBuffer()); } catch { return null; } }))).filter((b): b is AudioBuffer => !!b); if (!L.length) return; this.buf[n] = L; this.gainOf[n] = q.v ?? 1; if (q.loop) { const s = c.createBufferSource(), g = c.createGain(); const end = Math.min(q.len ?? L[0].duration, L[0].duration); s.buffer = L[0]; s.loop = true; s.loopEnd = end; g.gain.value = 0; s.connect(g); g.connect(this.bus[q.loop] ?? this.bus.amb); s.start(0, Math.random() * end * .95); this.loops[n] = { s, g }; } }));
+    const all = Object.entries(m), some = async () => { for (let e = all.shift(); e; e = all.shift()) await one(e); }, one = async ([n, q]: (typeof all)[number]) => { const L = (await Promise.all(q.f.map(async f => { try { return await c.decodeAudioData(await (await fetch('assets/snd/' + f)).arrayBuffer()); } catch { return null; } }))).filter((b): b is AudioBuffer => !!b); if (!L.length) return; this.buf[n] = L; this.gainOf[n] = q.v ?? 1; if (q.loop) { const s = c.createBufferSource(), g = c.createGain(); const end = Math.min(q.len ?? L[0].duration, L[0].duration); s.buffer = L[0]; s.loop = true; s.loopEnd = end; g.gain.value = 0; s.connect(g); g.connect(this.bus[q.loop] ?? this.bus.amb); s.start(0, Math.random() * end * .95); this.loops[n] = { s, g }; } };
+    await Promise.all(Array.from({ length: TOUCH ? 3 : 24 }, some)); // a few at a time, so the undecoded files do not pile up
   }
   /** Plays a recording with slight pitch change and no immediate repeats. False when there is none. */
   private smp(n: string, v = 1, out?: N, rate = 1, vary = .06, at = 0, dur = 0): boolean {
@@ -25,6 +27,8 @@ export class Sound {
     const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + at; s.buffer = L[i]; s.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * vary); g.gain.value = v * this.gainOf[n]; s.connect(g); g.connect(out ?? this.bus.sfx); s.start(t); if (dur) { g.gain.setValueAtTime(v * this.gainOf[n], t + dur); g.gain.linearRampToValueAtTime(0, t + dur + .25); s.stop(t + dur + .3); } return true;
   }
   private level(n: string, v: number, rate = 0, ease = .3) { const l = this.loops[n], t = this.ctx!.currentTime; if (!l) return; l.g.gain.setTargetAtTime(v * this.gainOf[n], t, ease); if (rate) l.s.playbackRate.setTargetAtTime(rate, t, .15); }
+  /** Everything the game plays except other people's voices, for recording. */
+  tap(to: AudioNode) { for (const b of BUS) this.bus[b]?.connect(to); }
   volumes() { if (!this.ctx) return; const s = G.set, q = (x: number) => x <= 0 ? 0 : x * x; this.bus.master.gain.value = q(s.master); this.bus.music.gain.value = q(s.music) * .9; this.bus.sfx.gain.value = q(s.sfx); this.bus.amb.gain.value = q(s.amb); this.bus.ui.gain.value = q(s.sfx) * .8; }
   /** How loud running water is, 0 to 1. Only used on the mountain. */ creek = 0;
   /** Calls of the mountain's animals. The raven is a crow played low; the others are short whistles made here, shaped like the real calls: a pika's nasal squeak, a marmot's long flat whistle, a gray jay's soft falling notes. */
@@ -98,6 +102,13 @@ export class Sound {
   private rail?: { g: GainNode; f: BiquadFilterNode; w: GainNode; o: OscillatorNode };
   /** The Loop: how loud the nearest train is and how fast it goes. Rumble from filtered noise, and the whine of its motors. */
   train(v: number, speed: number) { const c = this.ctx; if (!c) return; if (!this.rail) { if (v < .01) return; const n = c.sampleRate * 3, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let q = 0; for (let i = 0; i < n; i++) { q = q * .985 + (Math.random() * 2 - 1) * .15; d[i] = q * Math.min(1, i / 4000, (n - i) / 4000); } const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), o = c.createOscillator(), w = c.createGain(); s.buffer = b; s.loop = true; f.type = 'lowpass'; g.gain.value = 0; w.gain.value = 0; o.type = 'triangle'; s.connect(f).connect(g).connect(this.bus.amb); o.connect(w).connect(this.bus.amb); s.start(); o.start(); this.rail = { g, f, w, o }; } const t = c.currentTime, k = Math.min(1, speed / 24), r = this.rail; r.g.gain.setTargetAtTime(v * (.05 + k * .9), t, .12); r.f.frequency.setTargetAtTime(160 + k * 900, t, .15); r.w.gain.setTargetAtTime(v * .035 * Math.min(1, speed / 3) * (1 - k * .55), t, .12); r.o.frequency.setTargetAtTime(120 + speed * 34, t, .1); }
+  private sir?: { g: GainNode; o: OscillatorNode }; private rot?: { g: GainNode };
+  /** A chase: the siren of the nearest car and the rotor of the helicopter (v: how near, 0 to 1, every frame), and a jet going over. */
+  chase(n: 'siren' | 'rotor' | 'jet', v: number) {
+    const c = this.ctx; if (!c) return; const t = c.currentTime; if (n === 'jet') { this.smp('jet_start', .7 * v, undefined, 1.5, .04); this.smp('hero_whoosh', v, undefined, .5, .04, 1.7); return; }
+    if (n === 'siren') { if (!this.sir) { if (v < .01) return; const o = c.createOscillator(), l = c.createOscillator(), k = c.createGain(), f = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.value = 850; l.type = 'triangle'; l.frequency.value = .42; k.gain.value = 330; f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = .9; g.gain.value = 0; l.connect(k).connect(o.frequency); o.connect(f).connect(g).connect(this.bus.amb); o.start(); l.start(); this.sir = { g, o }; } this.sir.g.gain.setTargetAtTime(v < .02 ? 0 : v * .11, t, .15); return; }
+    if (!this.rot) { if (v < .01) return; const N = c.sampleRate, b = c.createBuffer(1, N, N), d = b.getChannelData(0); let q = 0; for (let i = 0; i < N; i++) { const p = i / N * 13 % 1; q = q * .93 + (Math.random() * 2 - 1) * .3; d[i] = q * (Math.exp(-p * 7) + .12) + Math.sin(p * 60) * Math.exp(-p * 16) * .6; } const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 0; s.connect(f).connect(g).connect(this.bus.amb); s.start(); this.rot = { g }; } this.rot.g.gain.setTargetAtTime(v < .02 ? 0 : v * .8, t, .2);
+  }
   /** Doors of the Loop: the two-tone chime, the leaves moving, a ticket reader, a lift. */
   loop(n: 'chime' | 'doors' | 'tap' | 'lift' | 'arrive', v = 1) { if (!this.ctx || v < .02) return; if (n === 'chime') for (const [i, r] of [2.32, 1.85, 2.32, 1.85].entries()) this.smp('roy_note', .3 * v, undefined, r, 0, i * .42, .4); else if (n === 'arrive') for (const [i, r] of [1.39, 1.75, 2.08].entries()) this.smp('roy_note', .26 * v, undefined, r, 0, i * .26, .7); else if (n === 'doors') { this.puff(900, .7, 1.1, .16 * v, 420); this.puff(2600, .8, .25, .1 * v, 1400, 1.15); } else if (n === 'tap') this.smp('scan_beep', .7 * v, this.bus.ui, 1.2, .01); else this.smp('roy_note', .3 * v, undefined, 2.6, 0, 0, .8); }
   horn() { this.smp('horn', .8, undefined, 1, .02); }
@@ -113,6 +124,8 @@ export class Sound {
   bell() { this.smp('bikebell', 1, undefined, 1, .02); }
   /** A short hum when someone speaks in a speech bubble. p: how high the voice is. */
   voice(p: number, _len: number) { this.smp(p > 1.15 ? 'voice_f' : 'voice_m', .4, undefined, p > 1.15 ? 1 : p < .7 ? .85 : 1, .04); }
+  /** Someone from Mars says something: p above 1 is small, below 1 is big. */
+  alien(p: number) { const n = 3 + (Math.random() * 4 | 0); for (let i = 0; i < n; i++) this.smp(i % 2 ? 'voice_f' : 'voice_m', .3, undefined, p * (1.5 + Math.random() * .9), .1, i * .11, .1); }
   roll(kind: string, sp: number, ground: boolean) { const c = this.ctx; if (!c) return; this.rollT = c.currentTime; this.level('roll_' + kind, ground ? Math.min(1, sp * .14) : 0, .75 + Math.min(.7, sp * .06), .06); }
   /** Tires sliding, 0 to 1. */
   skid(v: number) { if (this.ctx) this.level('skid', v, 0, .05); }
@@ -196,7 +209,7 @@ export class Sound {
   update(dt: number) {
     const c = this.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime, k = G.world.sky, y = G.player.p, n = G.crowd.list.reduce((a, q) => a + (q.on && q.dist < 22 ? 1 : 0), 0);
     if (t - this.rollT > .12) for (const q of ['roll_bike', 'roll_scooter', 'roll_board', 'skid']) this.level(q, 0, 0, .06); if (this.dance && t - this.danceT > .4) { this.end(this.dance); this.dance = undefined; } if (this.edmNode && (t - this.edmT > .35 || this.mg >= 0)) { this.end(this.edmNode); this.edmNode = undefined; }
-    this.level('rain', k.cur.rain * .8); const hill = !!G.mission?.away; this.level('wind', .25 + k.cur.cloud * .3 * (hill ? .4 : 1) + this.rush * 1.5 + (hill ? Math.min(.55, Math.max(0, y.y - 1250) / 550) : 0), .9 + this.rush * .5); const afar = !!G.mission?.hour || hill; this.level('crowd', hill ? 0 : Math.min(.8, n * .05)); const ave = !hill && (Math.abs(y.x + 572) < 60 || Math.abs(y.x + 430) < 40 || y.z < -330); this.level('city', afar ? 0 : ave ? .75 : .22); this.level('birds', k.night > .5 || k.cur.rain > .4 ? 0 : hill ? Math.max(.08, .4 - Math.max(0, y.y - 1150) / 900) : ave ? .12 : .5); this.level('night', k.night > .5 && k.cur.rain < .3 ? .4 : 0);
+    this.level('rain', k.cur.rain * .8); const hill = !!G.mission?.away && !G.mission.mars.there; this.level('wind', .25 + k.cur.cloud * .3 * (hill ? .4 : 1) + this.rush * 1.5 + (hill ? Math.min(.55, Math.max(0, y.y - 1250) / 550) : 0), .9 + this.rush * .5); const afar = !!G.mission?.hour || hill; this.level('crowd', hill ? 0 : Math.min(.8, n * .05)); const ave = !hill && (Math.abs(y.x + 572) < 60 || Math.abs(y.x + 430) < 40 || y.z < -330); this.level('city', afar ? 0 : ave ? .75 : .22); this.level('birds', G.mission?.mars.there || k.night > .5 || k.cur.rain > .4 ? 0 : hill ? Math.max(.08, .4 - Math.max(0, y.y - 1150) / 900) : ave ? .12 : .5); this.level('night', k.night > .5 && k.cur.rain < .3 ? .4 : 0);
     this.level('fountain', hill ? this.creek : Math.max(0, 1 - Math.hypot(y.x + 161, y.z - 464) / 85) ** 1.6, hill ? .82 : 1); this.level('lake', Math.max(0, 1 - Math.max(0, y.y - 5) / 8) * .6);
     this.bird -= dt; if (this.bird < 0) { this.bird = 9 + Math.random() * 22; if (k.night < .5 && !afar) this.smp(Math.random() < (y.z > 600 ? .6 : .15) ? 'gull' : 'crow', .25 + Math.random() * .4, this.bus.amb, 1, .08); } if (this.mg >= 0) this.el?.pause(); else this.seq();
   }

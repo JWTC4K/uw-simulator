@@ -8,15 +8,17 @@ import { HAIR_TINTS, Person, clip, manifest, type Look, dyeOf, PANTS } from './c
 import { still } from './hair';
 import { along, type NavGraph } from '../vehicles/vehicles';
 import { ridePose, endPose } from '../vehicles/ride';
+import { makeLemon } from '../vehicles/lemon';
 import { lean, limb } from './pose';
 import { loadBaked, type Baked } from '../core/assets';
 import { inPoly } from '../world/types';
+import { OUT, POND, dry, from } from '../world/drumheller/plan';
 import { SHADOW_ONLY, cluster, hidden } from '../core/lod';
 import { CG, grp } from '../world/world';
 
 /** True when a point is within a metre of a building or in a road. */
 const box = new WeakMap<object, number[]>();
-export function blockedAt(x: number, z: number) { if (!G.world.chunkOf(x, z) || onLawn(x, z)) return true; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const b of G.world.chunkOf(x + i * 128, z + j * 128)?.data.b ?? []) if (near(b.p, x, z) && touches(b.p, x, z)) return true; return false; }
+export function blockedAt(x: number, z: number) { if (!G.world.chunkOf(x, z) || onLawn(x, z) || from(x, z) < OUT + 1.4) return true; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const b of G.world.chunkOf(x + i * 128, z + j * 128)?.data.b ?? []) if (near(b.p, x, z) && touches(b.p, x, z)) return true; return false; }
 /** A building is stored with one chunk but can reach into the next, so neighbors are searched too; the box test keeps that cheap. */
 function near(p: number[], x: number, z: number) { let q = box.get(p); if (!q) { q = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < p.length; i += 2) { q[0] = Math.min(q[0], p[i]); q[1] = Math.min(q[1], p[i + 1]); q[2] = Math.max(q[2], p[i]); q[3] = Math.max(q[3], p[i + 1]); } box.set(p, q); } return x > q[0] - 1.2 && x < q[2] + 1.2 && z > q[1] - 1.2 && z < q[3] + 1.2; }
 function touches(p: number[], x: number, z: number) { for (const [i, j] of [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]]) if (inPoly(x + i, z + j, p)) return true; return false; }
@@ -44,7 +46,7 @@ export class Mass {
   idx(n: string) { return Math.max(0, this.clips.findIndex(c => c.n === n)); }
 
   async init(looks: Look[], max: number) {
-    this.max = max; const bike = await loadBaked('bikeA'), sco = await loadBaked('scooter'), shapes = [...new Set(looks.map(l => l.shape))];
+    this.max = max; const bike = await loadBaked('bikeA'), sco = makeLemon('scooter'), shapes = [...new Set(looks.map(l => l.shape))];
     for (const sh of shapes) { const p = await Person.make({ shape: sh, outfit: 0, hair: 0, skin: 0, h: 1 }); if (!this.bones.length) this.bones = p.skel.bones.map(b => b.name); this.tex[sh] = this.bake(p, bike, sco); p.dispose(); }
     for (const look of looks) this.vars.push(await this.variant(look));
     for (const [k, b] of [['bike', bike], ['scooter', sco]] as const) { const g = b.g.clone(); g.setAttribute('aRoll', new THREE.InstancedBufferAttribute(new Float32Array(30), 1)); const m = new THREE.InstancedMesh(g, b.roll, 30); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(90).fill(1), 3); m.count = 0; m.frustumCulled = false; m.castShadow = true; G.scene.add(m); this.wheels[k] = { b, m }; }
@@ -87,6 +89,8 @@ export class Mass {
       for (let i = 0; i < (r > .8 ? 2 : 1); i++) { let vi = V(); if (ride || jog) for (let t = 0; t < 9 && FORMAL(this.vars[vi].look); t++) vi = V(); const a = this.blank(vi), c = ride ? 'ride_' + ride : jog ? 'Jog_Fwd_Loop' : ['Walk_Loop', 'Walk_Loop', 'Walk_Loop', 'Walk_Formal_Loop', 'Walk_Carry_Loop'][(Math.random() * 5) | 0]; Object.assign(a, { e, d: dr, s: dr > 0 ? s : E.l - s, off: of + i * .75 * (of > 0 ? -1 : 1), act: ride ? 'ride' : jog ? 'jog' : 'walk', ride, clip: this.idx(c), vel: ride ? 3.8 + Math.random() * 2 : jog ? 3 + Math.random() * .7 : r > .8 ? 1.25 : 1.1 + Math.random() * .55, yaw: Math.atan2(o.dx * dr, o.dz * dr), until: G.t + 1e9 }); a.x = o.x - o.dz * a.off; a.z = o.z + o.dx * a.off; a.y = o.y ?? G.world.T.at(a.x, a.z); this.list.push(a); } return true;
     } return false;
   }
+  /** The colour of somebody's bike. */
+  paint(a: Agent) { return this.col[(a.tint + 5) % TOPS.length]; }
   free(a: Agent) { a.on = false; if (a.seat) this.seatsUsed.delete(a.seat); }
   update(dt: number, graph: NavGraph, cells: Map<string, number[]>, seats: { x: number; y: number; z: number; yaw: number }[], dens: number) {
     const P = G.player.p, want = Math.round(this.max * dens); this.st -= dt; if (this.st < 0) { this.st = .05; if (this.list.length < want) this.spawn(graph, cells, seats, false); } this.tick++; let k = 0;
@@ -102,9 +106,9 @@ export class Mass {
   }
   private move(a: Agent, dt: number, graph: NavGraph) {
     const c = this.clips[a.clip]; if (a.act === 'stand' || a.act === 'sit') { a.ph = (a.ph + dt / c.d) % 1; return; }
-    const P = G.player, v = a.far < 1.3 && P.mode === 'foot' && !a.ride ? a.vel * .15 : a.vel; a.s += v * dt; if (a.ride) { a.roll += v * dt / (a.ride === 'bike' ? .33 : .11); a.ph = a.ride === 'bike' ? (a.roll * .4 / 6.28318) % 1 : (a.ph + dt / 3.7) % 1; } else a.ph = (a.ph + dt / c.d * v / (a.act === 'jog' ? 3.3 : 1.35)) % 1;
+    const P = G.player, v = a.far < 1.3 && P.mode === 'foot' && !a.ride ? a.vel * .15 : a.vel; a.s += v * dt; if (a.ride) { a.roll += v * dt / (a.ride === 'bike' ? .33 : .128); a.ph = a.ride === 'bike' ? (a.roll * .4 / 6.28318) % 1 : (a.ph + dt / 3.7) % 1; } else a.ph = (a.ph + dt / c.d * v / (a.act === 'jog' ? 3.3 : 1.35)) % 1;
     let E = graph.e[a.e]; if (a.s >= E.l) { const nd = a.d > 0 ? E.b : E.a, opt = graph.adj[nd].filter(i => i !== a.e && (!a.ride || graph.e[i].w > 1.7)), k = opt.length ? opt[(Math.random() * opt.length) | 0] : a.e, N = graph.e[k]; a.s = Math.min(a.s - E.l, N.l * .5); a.d = opt.length ? N.a === nd ? 1 : -1 : -a.d as 1 | -1; a.e = k; a.off = Math.sign(a.off || 1) * Math.min(Math.abs(a.off), N.w * .42); E = N; }
-    const o = this.o; o.y = undefined; along(E, a.d > 0 ? a.s : E.l - a.s, o); let tx = o.x - o.dz * a.off, tz = o.z + o.dx * a.off; if (a.far < 2.2 && !(a.ride && G.rag.open)) { const w = Math.atan2(a.x - P.p.x, a.z - P.p.z); tx += Math.sin(w) * (2.2 - a.far) * .8; tz += Math.cos(w) * (2.2 - a.far) * .8; } if (a.far < 45) { const s = this.shove(a, a.x, a.z, o.dx * a.d, o.dz * a.d, a.ride ? 1.5 : .95); tx += s.x; tz += s.z; } tx = pass(tx, tz); const dx = tx - a.x, dz = tz - a.z, q = damp(a.ride ? 5 : 3.2, dt); if (Math.hypot(dx, dz) > 7) { a.x = tx; a.z = tz; } else { a.x += dx * q; a.z += dz * q; } a.yaw += angDiff(a.yaw, Math.atan2(o.dx * a.d + dx * .5, o.dz * a.d + dz * .5)) * damp(6, dt); const gy = o.y ?? G.world.T.at(a.x, a.z); a.y = Math.abs(gy - a.y) > 2 ? gy : lerp(a.y, gy, damp(14, dt));
+    const o = this.o; o.y = undefined; along(E, a.d > 0 ? a.s : E.l - a.s, o); let tx = o.x - o.dz * a.off, tz = o.z + o.dx * a.off; if (a.far < 2.2 && !(a.ride && G.rag.open)) { const w = Math.atan2(a.x - P.p.x, a.z - P.p.z); tx += Math.sin(w) * (2.2 - a.far) * .8; tz += Math.cos(w) * (2.2 - a.far) * .8; } if (a.far < 45) { const s = this.shove(a, a.x, a.z, o.dx * a.d, o.dz * a.d, a.ride ? 1.5 : .95); tx += s.x; tz += s.z; } tx = pass(tx, tz); const wet = dry(tx, tz); if (wet > 1) { tx = POND.x + (tx - POND.x) * wet; tz = POND.z + (tz - POND.z) * wet; } const dx = tx - a.x, dz = tz - a.z, q = damp(a.ride ? 5 : 3.2, dt); if (Math.hypot(dx, dz) > 7) { a.x = tx; a.z = tz; } else { a.x += dx * q; a.z += dz * q; } a.yaw += angDiff(a.yaw, Math.atan2(o.dx * a.d + dx * .5, o.dz * a.d + dz * .5)) * damp(6, dt); const gy = o.y ?? G.world.T.at(a.x, a.z); a.y = Math.abs(gy - a.y) > 2 ? gy : lerp(a.y, gy, damp(14, dt));
   }
   /** Writes instance data. The nearest people use the dense mesh. */
   draw() {
