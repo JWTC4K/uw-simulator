@@ -11,7 +11,7 @@ const nodes = (p: Person): THREE.Object3D[] => [p.root, p.inner, ...BONES.map(b 
 
 /** True while the player's body is doing something the movement updates cannot describe. */
 export function puppet() {
-  const P = G.player, r = P.person.root; if (G.royale.on || G.duel?.hidden || G.foot?.on || G.mission?.flying || (!r.visible && !P.first) || Math.abs(r.position.x) > 2400 || Math.abs(r.position.z) > 2400) return false;
+  const P = G.player, r = P.person.root; if (G.royale.on || G.duel?.hidden || G.foot?.on || G.mission?.flying && !G.mission.flung || (!r.visible && !P.first) || Math.abs(r.position.x) > 2400 || Math.abs(r.position.z) > 2400) return false;
   return G.rag.down || G.game.scene || G.mog.on || G.undead.on || (P.mode === 'busy' && !G.chess.on && !G.pizza?.perch);
 }
 export function packPose(p: Person, t: number): ArrayBuffer {

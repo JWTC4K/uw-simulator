@@ -1,5 +1,5 @@
 /** The Lemon share fleet, shaped by hand after the scooters and e-bikes that wait on every Seattle corner: white frames with the name up the side, lemon-coloured stems, forks and baskets, black guards.
- * Same shape as the baked models (one mesh, one picture, rolling wheels and cranks), so they ride, park, lean on walls and show up for other players like the rest. Only the lemon-coloured parts take a paint colour. */
+ * Same shape as the baked models (one mesh, one picture, rolling wheels), so they ride, park, lean on walls and show up for other players like the rest. Only the lemon-coloured parts take a paint colour. */
 import { still } from '../core/shed';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -27,7 +27,7 @@ function picture() {
   cell('tag', '#eef0ee', (w, h) => { x.fillStyle = '#1b1a10'; x.font = `800 40px ${F}`; x.textAlign = 'center'; x.fillText('No sidewalks', w / 2, 52, w - 20); x.font = `650 30px ${F}`; x.fillText('You will anyway', w / 2, 94, w - 24); void h; });
   map = still(new THREE.CanvasTexture(c)); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return map;
 }
-/** Gathers parts into one mesh. axle: 0 still, 1 front wheel, 2 rear wheel, 3 crank. */
+/** Gathers parts into one mesh. axle: 0 still, 1 front wheel, 2 rear wheel. */
 class Shop {
   l: THREE.BufferGeometry[] = []; constructor(readonly fine: boolean) { }
   private n(a: number, b: number) { return this.fine ? a : b; }
@@ -81,7 +81,7 @@ function scooter(fine: boolean) {
 }
 /** A share e-bike: a white wedge for a frame, lemon fork and basket, and a black skirt over the back wheel. */
 function bike(fine: boolean) {
-  const k = new Shop(fine), R = .335, F = .575, B = -.545, CY = .295, CZ = -.02;
+  const k = new Shop(fine), R = .335, F = .575, B = -.545, CY = .295, CZ = -.02, /** Where the feet rest. */ PY = .235, PZ = .13;
   for (const [z, a] of [[F, 1], [B, 2]] as const) {
     k.tyre(R, z, R, .05, a); k.add(new THREE.TorusGeometry(R - .049, .0125, fine ? 8 : 4, fine ? 40 : 12).rotateY(Math.PI / 2), 'black', [0, R, z], undefined, [1.35, 1, 1], a).cyl(a === 1 ? .058 : .068, a === 1 ? .058 : .068, .07, 'alloy', [0, R, z], X90, a, 22).cyl(.016, .016, .13, 'steel', [0, R, z], X90, a);
     if (fine) { k.add(new THREE.TorusGeometry(R - .032, .003, 4, 40).rotateY(Math.PI / 2), 'grey', [.0215, R, z], undefined, undefined, a).add(new THREE.TorusGeometry(R - .032, .003, 4, 40).rotateY(Math.PI / 2), 'grey', [-.0215, R, z], undefined, undefined, a); for (let i = 0; i < 24; i++) { const q = i / 24 * Math.PI * 2, s = i % 2 ? 1 : -1, q2 = q + (i % 4 < 2 ? .5 : -.5), r0 = .055, r1 = R - .056, p0 = new T3(s * .03, Math.cos(q2) * r0, Math.sin(q2) * r0), p1 = new T3(0, Math.cos(q) * r1, Math.sin(q) * r1), d = p1.clone().sub(p0), L = d.length(), g = new THREE.CylinderGeometry(.0017, .0017, L, 4, 1, true); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new T3(0, 1, 0), d.normalize())); const m = p0.add(p1).multiplyScalar(.5); k.add(g, 'steel', [m.x, R + m.y, z + m.z], undefined, undefined, a); } }
@@ -106,9 +106,10 @@ function bike(fine: boolean) {
   const H = 1.075, Z = .2; k.bar([[-.3, H, Z - .03], [-.22, H + .002, Z], [-.13, H - .002, Z + .075], [-.05, H - .025, Z + .12], [0, H - .032, Z + .125], [.05, H - .025, Z + .12], [.13, H - .002, Z + .075], [.22, H + .002, Z], [.3, H, Z - .03]], .012, 'black', 34).box(.07, .045, .06, 'black', [0, H - .035, Z + .125], [-.2, 0, 0], .014).box(.075, .02, .1, 'black', [0, H - .002, Z + .115], [-.35, 0, 0], .008).print('screen', [0, H + .0095, Z + .111], [-1, 0, 0], [0, .35, 1], .058, .046);
   for (const s of [-1, 1]) { k.cyl(.0185, .0165, .125, 'rubber', [s * .255, H + .001, Z - .013], [0, -s * .37, Math.PI / 2]); if (fine) k.bar([[s * .16, H - .004, Z + .066], [s * .19, H - .012, Z + .066], [s * .265, H - .012, Z + .03]], .005, 'steel', 8).box(.026, .024, .03, 'black', [s * .165, H + .002, Z + .045], [0, -s * .6, 0], .007).bar([[s * .16, H - .006, Z + .07], [s * .1, H - .06, Z + .16], [s * .04, H - .13, Z + .16], [s * .03, H - .2, Z + .17]], .0032, 'black', 12); }
   if (fine) k.add(new THREE.SphereGeometry(.021, 12, 6, 0, 7, 0, 1.57), 'steel', [.13, H + .014, Z + .076]).print('code', [0, .905, .3215], [-1, 0, 0], [0, 1, -.33], .04, .04).bar([[-.05, .27, -.06], [-.085, .14, -.12], [-.13, .012, -.17]], .008, 'steel', 8).box(.03, .008, .034, 'rubber', [-.133, .006, -.172], undefined, .003);
-  // cranks, chain guard and pedals turn together
-  k.cyl(.07, .07, .012, 'black', [.066, CY, CZ], X90, 3, 26).cyl(.03, .03, .17, 'alloy', [0, CY, CZ], X90, 0).cyl(.078, .078, .01, 'black', [.058, CY, CZ], X90, 0, 26); for (const [s, d] of [[1, 1], [-1, -1]] as const) { k.beam([[CY, CZ, .016, .028, s * .086], [CY + d * .08, CZ, .014, .024, s * .092], [CY + d * .165, CZ, .014, .024, s * .096]], 'alloy', 3); for (const g of [k.l[k.l.length - 1]]) { const a = g.attributes.aB; for (let i = 0; i < a.count; i++) a.setW(i, 1); } k.box(.095, .02, .068, 'rubber', [s * .152, CY + d * .165, CZ], undefined, .007, 3); if (fine) for (const z of [-.036, .036]) k.box(.05, .012, .004, 'amber', [s * .152, CY + d * .165, CZ + z], undefined, .001, 3); }
-  return k.bake('ebike', [F, B, R, CZ, CY], { deck: 0, dx: 0, grip: new T3(.255, H + .001, Z - .013), pedL: [.165, 0], pedR: [-.165, 0], ck: [CY, CZ], seat: new T3(0, .985, -.255) });
+  // a sealed motor where the cranks would be, and two fold-out rests for the feet: it is electric, there is nothing to pedal
+  k.cyl(.082, .082, .104, 'black', [0, CY, CZ], X90, 0, 28).cyl(.066, .07, .124, 'grey', [0, CY, CZ], X90, 0, 28).cyl(.03, .034, .134, 'black', [0, CY, CZ], X90, 0, 22);
+  for (const s of [-1, 1]) { k.beam([[CY - .02, CZ + .05, .03, .05, s * .05], [.262, .1, .026, .04, s * .078], [PY - .012, PZ, .022, .036, s * .1]], 'alloy', 3).cyl(.016, .016, .05, 'steel', [s * .1, PY - .012, PZ], undefined, 0, 14).box(.1, .02, .1, 'black', [s * .155, PY, PZ], undefined, .008); if (fine) for (let i = -2; i < 3; i++) k.box(.084, .006, .009, 'rubber', [s * .155, PY + .012, PZ + i * .019], undefined, .002); }
+  return k.bake('ebike', [F, B, R], { deck: 0, dx: 0, grip: new T3(.255, H + .001, Z - .013), peg: new T3(.155, PY + .014, PZ), seat: new T3(0, .985, -.255) });
 }
 const made = new Map<string, Baked>();
 export function makeLemon(kind: 'scooter' | 'bike'): Baked {

@@ -9,7 +9,8 @@ import type { UI } from './ui';
 import { invite } from './social';
 import { btn, h, paged, seg } from './dom';
 import { news } from './news';
-import { Slides, mark } from './loading';
+import { mark } from './loading';
+import { Home } from './home';
 import { strip } from './strip';
 
 /** A turntable view of a character, drawn with its own small renderer. */
@@ -27,11 +28,13 @@ function foot() { const f = h('footer', '', 'Unofficial fan parody. Not affiliat
 export async function title(ui: UI): Promise<void> {
   const had = await readSave(); const link = Net.invite(); let made = !!had; G.s = had ?? newState('', { ...randomLook(1 + Math.random() * 1e6 | 0), h: 1 });
   return new Promise(ok => {
-    let poll = 0; const done = () => { clearInterval(poll); pics.stop(); ui.covered = false; ui.closeAll(); if (!G.net.on) G.net.rest(); ok(); }, sure = (f: () => void) => { if (made) f(); else character(ui, () => { made = true; void writeSave(G.s).catch(() => { }); f(); }); };
-    const m = ui.modal('title', undefined, { esc: () => { } }); m.className = 'title'; const t = h('h1'), n = h('nav'), st = h('p', 'stl'); t.append(mark()); st.setAttribute('role', 'status'); m.append(t, st, n); const pics = new Slides(m, 3); ui.covered = true;
+    let poll = 0; const done = () => { clearInterval(poll); home.stop(); ui.home = undefined; ui.closeAll(); if (!G.net.on) G.net.rest(); ok(); }, sure = (f: () => void) => { if (made) f(); else character(ui, () => { made = true; void writeSave(G.s).catch(() => { }); f(); }); };
+    const m = ui.modal('title', undefined, { esc: () => { } }); m.className = 'title'; const t = h('h1'), n = h('nav'), st = h('p', 'stl'); t.append(mark()); st.setAttribute('role', 'status'); m.append(t, st, n); const home = ui.home = new Home(), bar = h('i', 'bar'); n.append(bar);
     let busy = false; const go = async (w: Want) => { if (busy) return; busy = true; st.textContent = 'Joining…'; const e = await ui.soc.join(w); busy = false; if (!e) { done(); return; } if (e !== 'left') { st.textContent = e === 'off' ? 'Server unreachable' : why(e); G.snd.ui('fail'); } else st.textContent = ''; };
-    const bt = (a: string, f: () => void, s = '') => { const b = btn(a, () => { G.snd.start(); G.snd.ui('click'); f(); }, ''); if (s) b.append(h('small', '', s)); n.append(b); return b; }; const main = link ? bt(`Join ${link}`, () => sure(() => void go({ code: link }))) : bt('Play', () => sure(() => void go({}))); if (link) bt('Play anywhere', () => sure(() => void go({})));
-    bt('Campuses', () => sure(() => ui.soc.campuses(() => done()))); const roy = bt('UW Royale', () => { }); roy.disabled = true; roy.classList.add('soon'); roy.append(h('span', 'soonb', 'Coming soon')); bt('Play alone', () => sure(done)); bt('Character', () => character(ui, () => { made = true; void writeSave(G.s).catch(() => { }); })); bt('Settings', () => settings(ui)); bt('Credits', () => credits(ui)); m.append(news(), foot()); main.focus();
+    // one purple bar slides to the entry in focus
+    const on = (b: HTMLElement) => { bar.style.cssText = `top:${b.offsetTop}px;height:${b.offsetHeight}px;opacity:1`; for (const q of n.children) q.classList.toggle('on', q === b); };
+    const bt = (a: string, f: () => void, s = '') => { const b = btn(a, () => { G.snd.start(); G.snd.ui('click'); f(); }, ''); if (s) b.append(h('small', '', s)); b.onfocus = () => on(b); b.onpointerenter = e => { if (e.pointerType === 'mouse' && !b.disabled) { b.focus({ preventScroll: true }); on(b); } }; n.append(b); return b; }; const main = link ? bt(`Join ${link}`, () => sure(() => void go({ code: link }))) : bt('Play', () => sure(() => void go({}))); if (link) bt('Play anywhere', () => sure(() => void go({})));
+    bt('Campuses', () => sure(() => ui.soc.campuses(() => done()))); const roy = bt('UW Royale', () => { }); roy.disabled = true; roy.classList.add('soon'); roy.append(h('span', 'soonb', 'Coming soon')); bt('Play alone', () => sure(done)); bt('Character', () => character(ui, () => { made = true; home.dress(); void writeSave(G.s).catch(() => { }); })); bt('Settings', () => settings(ui)); bt('Credits', () => credits(ui)); main.classList.add('big'); m.append(news(), foot()); main.focus(); on(main); void document.fonts?.ready.then(() => { const b = n.querySelector<HTMLElement>('.on'); if (b) on(b); }); const fit = new ResizeObserver(() => { const b = n.querySelector<HTMLElement>('.on'); if (b) bar.style.cssText = `top:${b.offsetTop}px;height:${b.offsetHeight}px;opacity:1`; }); fit.observe(n);
     const load = async () => { if (busy || G.net.queue) return; const r = await G.net.servers(); if (busy || !st.isConnected || G.net.on) return; st.textContent = !r ? 'Server offline' : r.players ? `${r.players} online` : ''; }; void load(); poll = window.setInterval(() => void load(), 15000);
   });
 }
