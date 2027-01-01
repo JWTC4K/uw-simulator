@@ -124,6 +124,8 @@ export class Sound {
   bell() { this.smp('bikebell', 1, undefined, 1, .02); }
   /** A short hum when someone speaks in a speech bubble. p: how high the voice is. */
   voice(p: number, _len: number) { this.smp(p > 1.15 ? 'voice_f' : 'voice_m', .4, undefined, p > 1.15 ? 1 : p < .7 ? .85 : 1, .04); }
+  /** Someone from Mars says something: p above 1 is small, below 1 is big. */
+  alien(p: number) { const n = 3 + (Math.random() * 4 | 0); for (let i = 0; i < n; i++) this.smp(i % 2 ? 'voice_f' : 'voice_m', .3, undefined, p * (1.5 + Math.random() * .9), .1, i * .11, .1); }
   roll(kind: string, sp: number, ground: boolean) { const c = this.ctx; if (!c) return; this.rollT = c.currentTime; this.level('roll_' + kind, ground ? Math.min(1, sp * .14) : 0, .75 + Math.min(.7, sp * .06), .06); }
   /** Tires sliding, 0 to 1. */
   skid(v: number) { if (this.ctx) this.level('skid', v, 0, .05); }
@@ -207,7 +209,7 @@ export class Sound {
   update(dt: number) {
     const c = this.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime, k = G.world.sky, y = G.player.p, n = G.crowd.list.reduce((a, q) => a + (q.on && q.dist < 22 ? 1 : 0), 0);
     if (t - this.rollT > .12) for (const q of ['roll_bike', 'roll_scooter', 'roll_board', 'skid']) this.level(q, 0, 0, .06); if (this.dance && t - this.danceT > .4) { this.end(this.dance); this.dance = undefined; } if (this.edmNode && (t - this.edmT > .35 || this.mg >= 0)) { this.end(this.edmNode); this.edmNode = undefined; }
-    this.level('rain', k.cur.rain * .8); const hill = !!G.mission?.away; this.level('wind', .25 + k.cur.cloud * .3 * (hill ? .4 : 1) + this.rush * 1.5 + (hill ? Math.min(.55, Math.max(0, y.y - 1250) / 550) : 0), .9 + this.rush * .5); const afar = !!G.mission?.hour || hill; this.level('crowd', hill ? 0 : Math.min(.8, n * .05)); const ave = !hill && (Math.abs(y.x + 572) < 60 || Math.abs(y.x + 430) < 40 || y.z < -330); this.level('city', afar ? 0 : ave ? .75 : .22); this.level('birds', k.night > .5 || k.cur.rain > .4 ? 0 : hill ? Math.max(.08, .4 - Math.max(0, y.y - 1150) / 900) : ave ? .12 : .5); this.level('night', k.night > .5 && k.cur.rain < .3 ? .4 : 0);
+    this.level('rain', k.cur.rain * .8); const hill = !!G.mission?.away && !G.mission.mars.there; this.level('wind', .25 + k.cur.cloud * .3 * (hill ? .4 : 1) + this.rush * 1.5 + (hill ? Math.min(.55, Math.max(0, y.y - 1250) / 550) : 0), .9 + this.rush * .5); const afar = !!G.mission?.hour || hill; this.level('crowd', hill ? 0 : Math.min(.8, n * .05)); const ave = !hill && (Math.abs(y.x + 572) < 60 || Math.abs(y.x + 430) < 40 || y.z < -330); this.level('city', afar ? 0 : ave ? .75 : .22); this.level('birds', G.mission?.mars.there || k.night > .5 || k.cur.rain > .4 ? 0 : hill ? Math.max(.08, .4 - Math.max(0, y.y - 1150) / 900) : ave ? .12 : .5); this.level('night', k.night > .5 && k.cur.rain < .3 ? .4 : 0);
     this.level('fountain', hill ? this.creek : Math.max(0, 1 - Math.hypot(y.x + 161, y.z - 464) / 85) ** 1.6, hill ? .82 : 1); this.level('lake', Math.max(0, 1 - Math.max(0, y.y - 5) / 8) * .6);
     this.bird -= dt; if (this.bird < 0) { this.bird = 9 + Math.random() * 22; if (k.night < .5 && !afar) this.smp(Math.random() < (y.z > 600 ? .6 : .15) ? 'gull' : 'crow', .25 + Math.random() * .4, this.bus.amb, 1, .08); } if (this.mg >= 0) this.el?.pause(); else this.seq();
   }

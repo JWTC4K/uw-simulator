@@ -144,7 +144,7 @@ export class SS {
   }
   /** Prompts while he is around. Returns true when nothing else may be offered. */
   prompts(L: { label: string; go: () => void; d: number; key?: 'ride' | 'use' }[]) {
-    if (this.flying) { if (this.aloft && this.wantDown) { L.push({ label: 'Head back down', d: 0, go: () => this.wantDown?.(null) }, { label: 'Fly somewhere', d: 1, key: 'ride', go: () => void G.ui.pickPlace('Where to?', 'Fly').then(p => { if (p) this.wantDown?.(this.resolve(p)); }) }); } return true; }
+    if (this.flying) { if (this.aloft && this.wantDown) { L.push({ label: 'Go back down', d: 0, go: () => this.wantDown?.(null) }, { label: 'Pick a place to fly to', d: 1, key: 'ride', go: () => void G.ui.pickPlace('Where to?', 'Fly').then(p => { if (p) this.wantDown?.(this.resolve(p)); }) }); } return true; }
     if (this.on && !this.busy && this.dist() < 3 && Math.abs(this.pl.y - this.p.y) < 2) L.push({ label: 'Talk to Siddarth', d: this.dist() - 1.4, go: () => void this.script(() => this.talk()) }); return false;
   }
   /** A point inside a building becomes its front door. */
@@ -155,18 +155,19 @@ export class SS {
   private async talk() {
     const h = this.hero!, U = G.ui; if (G.veh.cur) G.veh.leave(true); this.face3();
     for (; ;) {
-      h.go('stand', .35); const i = await U.choose('Siddarth', ['Fly', 'View', 'Powers', G.net.on ? '' : 'Sky', 'Ask', this.follow ? 'Stay' : 'Follow', 'Bye']); let a: Ask | null = null;
-      if (i === 0) a = { do: 'fly' }; else if (i === 1) a = { do: 'up' }; else if (i === 5) a = { do: this.follow ? 'stay' : 'follow' }; else if (i === 6) a = { do: 'bye' };
-      else if (i === 2) { const k = await U.choose('Show me…', ['Lift a car', 'Heat vision', 'Super speed', 'That landing again', 'A backflip', 'Dance', 'Never mind']); a = ([{ do: 'car' }, { do: 'laser' }, { do: 'lap' }, { do: 'land' }, { do: 'flip' }, { do: 'dance' }] as Ask[])[k] ?? null; if (!a) continue; }
-      else if (i === 3) { const k = await U.choose('Change…', ['The weather', 'The time of day', 'Never mind']); if (k === 0) { const w = await U.choose('Make it…', ['Clear', 'Cloudy', 'Rain', 'Fog']); a = w < 0 ? null : { do: 'weather', w: (['clear', 'cloudy', 'rain', 'fog'] as const)[w] }; } else if (k === 1) { const w = await U.choose('Make it…', ['Morning', 'Noon', 'Sunset', 'Night']); a = w < 0 ? null : { do: 'time', t: (['morning', 'noon', 'sunset', 'night'] as const)[w] }; } if (!a) continue; }
-      else if (i === 4) { const t = await U.ask('Ask Siddarth anything', 'Fly me to Suzzallo. Do a backflip. Why the lowercase s?'); if (!t) continue; a = understand(t, [...G.world.reg.filter(r => r.named && !G.world.outside(r.x, r.z)).flatMap(r => [r.name, ...r.aliases]), ...G.world.meta.places.filter(p => !G.world.outside(p.x, p.z)).map(p => p.n)].map(n => n.toLowerCase())); }
+      h.go('stand', .35); const i = await U.choose('Siddarth', ['Fly me somewhere', 'Take me up high to look around', 'Show me one of your powers', G.net.on ? '' : 'Change the weather', G.net.on ? '' : 'Change the time of day', 'Type what you want', this.follow ? 'Stop following me' : 'Walk with me', 'Goodbye']); let a: Ask | null = null;
+      if (i === 0) a = { do: 'fly' }; else if (i === 1) a = { do: 'up' }; else if (i === 6) a = { do: this.follow ? 'stay' : 'follow' }; else if (i === 7) a = { do: 'bye' };
+      else if (i === 2) { const k = await U.choose('Which one?', ['Lift a parked car', 'Burn the ground with your eyes', 'Run laps around me', 'Fly up and land hard again', 'Do a backflip', 'Dance', 'Go back']); a = ([{ do: 'car' }, { do: 'laser' }, { do: 'lap' }, { do: 'land' }, { do: 'flip' }, { do: 'dance' }] as Ask[])[k] ?? null; if (!a) continue; }
+      else if (i === 3) { const w = (['clear', 'cloudy', 'rain', 'fog'] as const)[await U.choose('What weather do you want?', ['Sunny', 'Cloudy', 'Rain', 'Fog', 'Go back'])]; if (!w) continue; a = { do: 'weather', w }; }
+      else if (i === 4) { const t = (['morning', 'noon', 'sunset', 'night'] as const)[await U.choose('What time should it be?', ['8 in the morning', 'Noon', 'Sunset', '10 at night', 'Go back'])]; if (!t) continue; a = { do: 'time', t }; }
+      else if (i === 5) { const t = await U.ask('Say something to Siddarth', 'fly me to Suzzallo'); if (!t) continue; a = understand(t, [...G.world.reg.filter(r => r.named && !G.world.outside(r.x, r.z)).flatMap(r => [r.name, ...r.aliases]), ...G.world.meta.places.filter(p => !G.world.outside(p.x, p.z)).map(p => p.n)].map(n => n.toLowerCase())); }
       if (!a) { h.go('stand', .4); return; } const r = a.do === 'say' ? a.t : await this.act(a); if (r) this.say(r); return;
     }
   }
   /** Does one thing. A returned line is spoken over his head. */
   private async act(a: Ask): Promise<string | undefined> {
     const h = this.hero!, g = G.game, s = G.s, P = G.player, U = G.ui, me = (t: string) => { h.go('talk', .35); return U.dialogue(['them|' + t], 'Siddarth'); };
-    if (G.net.on && (a.do === 'weather' || a.do === 'time')) return 'Everyone here shares one sky. I do not pick favorites. Ask me when you are alone.';
+    if (G.net.on && (a.do === 'weather' || a.do === 'time')) return 'Not here. Everybody on this campus has the same sky. I can do it when you play alone.';
     switch (a.do) {
       case 'fly': { let p = a.place ? this.place(a.place) : null; if (!p) { const q = await U.pickPlace('Where to?', 'Fly'); if (!q) return 'Changed your mind? The sky is not going anywhere.'; p = this.resolve(q); } if (Math.hypot(p.x - P.p.x, p.z - P.p.z) < 18) return `${p.n === 'your pin' ? 'That' : p.n} is right there. I will not enable this.`; this.say(p.n === 'your pin' ? 'Hold on tight.' : `${p.n}. Hold on tight.`); await this.fly(p); return; }
       case 'up': this.say('Do not look down. Actually, do.'); await this.fly(null); return;

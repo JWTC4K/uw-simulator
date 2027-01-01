@@ -13,7 +13,7 @@ export function registerSockets(io, lobby, cfg) {
   io.on('connection', s => {
     // Everything one connection sends, whatever it is called: a flood is dropped before any handler runs.
     const all = new Bucket(150, 400); s.use((_p, next) => { if (all.take()) next(); });
-    const B = { tp: new Bucket(.25, 4), join: new Bucket(.5, 6), ask: new Bucket(2, 10), move: new Bucket(cfg.tickRate * 1.6, 40), pose: new Bucket(20, 40), chat: new Bucket(.7, 5), look: new Bucket(.3, 4), rtc: new Bucket(60, 240), vr: new Bucket(26, 60), race: new Bucket(2, 8), pizza: new Bucket(2, 8), barber: new Bucket(2, 8), snip: new Bucket(10, 20), foot: new Bucket(6, 20), kit: new Bucket(10, 30), kitp: new Bucket(24, 48), footin: new Bucket(32, 60), roy: new Bucket(5, 16), duel: new Bucket(8, 24), pal: new Bucket(2, 8), palp: new Bucket(12, 24), mis: new Bucket(10, 24), misb: new Bucket(12, 24), toss: new Bucket(3, 10), post: new Bucket(.1, 4), piece: new Bucket(30, 70), look2: new Bucket(1, 14), like: new Bucket(2, 10) };
+    const B = { tp: new Bucket(.25, 4), join: new Bucket(.5, 6), ask: new Bucket(2, 10), move: new Bucket(cfg.tickRate * 1.6, 40), pose: new Bucket(20, 40), chat: new Bucket(.7, 5), look: new Bucket(.3, 4), rtc: new Bucket(60, 240), vr: new Bucket(26, 60), race: new Bucket(2, 8), pizza: new Bucket(2, 8), barber: new Bucket(2, 8), snip: new Bucket(10, 20), foot: new Bucket(6, 20), kit: new Bucket(10, 30), kitp: new Bucket(24, 48), footin: new Bucket(32, 60), roy: new Bucket(5, 16), duel: new Bucket(8, 24), storm: new Bucket(.5, 4), pal: new Bucket(2, 8), palp: new Bucket(12, 24), mis: new Bucket(10, 24), misb: new Bucket(12, 24), toss: new Bucket(3, 10), post: new Bucket(.1, 4), piece: new Bucket(30, 70), look2: new Bucket(1, 14), like: new Bucket(2, 10) };
     /** Wraps a handler: rate limit, no exceptions out, and an answer when the browser asked for one. */
     const on = (ev, bucket, fn) => s.on(ev, (...a) => { const ack = typeof a.at(-1) === 'function' ? a.pop() : null; if (!B[bucket].take()) return ack?.({ ok: false, err: 'slow' }); try { const r = fn(a[0]); ack?.(r ?? { ok: true }); } catch (e) { console.error(ev, e); ack?.({ ok: false, err: 'server' }); } });
     const me = () => s.data.member, here = () => s.data.campus;
@@ -78,6 +78,7 @@ export function registerSockets(io, lobby, cfg) {
       return { ok: false };
     });
     // Side missions. Positions come from the movement updates, so a browser cannot claim to stand somewhere else.
+    on('bolt', 'storm', () => { const m = me(), c = here(); return { ok: !!m && !!c && c.sky.hit(m.pid) }; });
     on('mis', 'mis', d => { const m = me(), c = here(); if (!m || !c || c.roy || !isObj(d)) return { ok: false }; const st = m.state, q = cleanMission(d); m.activeAt = Date.now(); const ok = c.mis.op(m.pid, m.name, q, st ? [st.readFloatLE(0), st.readFloatLE(4), st.readFloatLE(8)] : null, Date.now()); if (ok) c.sendMis(); return { ok }; });
     // Things picked up, carried and thrown (server/toss.js).
     on('toss', 'toss', d => { const m = me(), c = here(); if (!m || !c || c.roy) return; const r = toss(m, d, Date.now(), c.members.values()); if (r?.op === 'taken') s.emit('toss', { from: m.pid, ...r }); else if (r) s.to(c.code).emit('toss', { from: m.pid, ...r }); });

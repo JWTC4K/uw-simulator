@@ -89,6 +89,8 @@ export class Mass {
       for (let i = 0; i < (r > .8 ? 2 : 1); i++) { let vi = V(); if (ride || jog) for (let t = 0; t < 9 && FORMAL(this.vars[vi].look); t++) vi = V(); const a = this.blank(vi), c = ride ? 'ride_' + ride : jog ? 'Jog_Fwd_Loop' : ['Walk_Loop', 'Walk_Loop', 'Walk_Loop', 'Walk_Formal_Loop', 'Walk_Carry_Loop'][(Math.random() * 5) | 0]; Object.assign(a, { e, d: dr, s: dr > 0 ? s : E.l - s, off: of + i * .75 * (of > 0 ? -1 : 1), act: ride ? 'ride' : jog ? 'jog' : 'walk', ride, clip: this.idx(c), vel: ride ? 3.8 + Math.random() * 2 : jog ? 3 + Math.random() * .7 : r > .8 ? 1.25 : 1.1 + Math.random() * .55, yaw: Math.atan2(o.dx * dr, o.dz * dr), until: G.t + 1e9 }); a.x = o.x - o.dz * a.off; a.z = o.z + o.dx * a.off; a.y = o.y ?? G.world.T.at(a.x, a.z); this.list.push(a); } return true;
     } return false;
   }
+  /** The colour of somebody's bike. */
+  paint(a: Agent) { return this.col[(a.tint + 5) % TOPS.length]; }
   free(a: Agent) { a.on = false; if (a.seat) this.seatsUsed.delete(a.seat); }
   update(dt: number, graph: NavGraph, cells: Map<string, number[]>, seats: { x: number; y: number; z: number; yaw: number }[], dens: number) {
     const P = G.player.p, want = Math.round(this.max * dens); this.st -= dt; if (this.st < 0) { this.st = .05; if (this.list.length < want) this.spawn(graph, cells, seats, false); } this.tick++; let k = 0;
